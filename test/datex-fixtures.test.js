@@ -62,19 +62,11 @@ test('datex fixtures: SHA256SUMS matches and lists every file', () => {
 for (const [name, file, parse, shape] of [
   ['status', 'status.xml', parseStatus, toStatus],
 ]) {
-  const got = async () => diff(expected[name], shape(await parse(chunks(read(file)))));
-
   test(`datex fixtures: ${name} matches expected.json`, async () => {
-    const d = await got();
+    const d = diff(expected[name], shape(await parse(chunks(read(file)))));
     const unexpected = Object.fromEntries([...d].filter(([p]) => !(p in KNOWN[name])));
     assert.deepEqual(unexpected, {}, 'differs from expected.json: [expected, actual]');
     const fixed = Object.keys(KNOWN[name]).filter(p => !d.has(p));
     assert.deepEqual(fixed, [], 'known difference no longer differs: remove it from KNOWN');
   });
-
-  for (const [path, reason] of Object.entries(KNOWN[name])) {
-    test(`datex fixtures: ${name} ${path}`, { todo: reason }, async () => {
-      assert.equal((await got()).get(path), undefined);
-    });
-  }
 }
