@@ -31,6 +31,7 @@ import { siteOpen } from './hours.js';
 import { bringsCable, chargerSpec, COMMON_CAR_VOLTS, forCarFields, gridOf, kwForCar, plugLabel } from './socket.js';
 import { describePlan } from './opc.js';
 import { byBest, feePlan, priceType, privateCharger, quotePoint, rank, rankingSlot, tariffKey } from './quote.js';
+import { operatorKey } from './lookup.js';
 import { fold } from './text.js';
 import { MAX_SESSION_HOURS } from './profile.js';
 import { logged } from './stats.js';
@@ -578,9 +579,36 @@ function siteCard(h, live, t, audiences = [], notes = [], carVolts, usage) {
     payment: site.payment?.length ? site.payment : undefined,
     osm: site.osm,
     places: site.places,
+    location: site.location,
     ...units,
     sockets: [...groups.values()].sort((a, b) => (b.named ? 1 : 0) - (a.named ? 1 : 0) || (b.kw ?? 0) - (a.kw ?? 0)),
   };
+}
+
+// The hubs and charging stations the sites shown belong to (data.js
+// locationsOf), each with every operator there: all the location's sites, not
+// only the ones shown, so the assistant can set the operators at one place
+// side by side ("which is cheaper at the Colombo?") and price each with
+// estimate_charging_cost.
+export function locationsTable(ds, hits) {
+  const seen = new Map();
+  for (const h of hits) {
+    const loc = h.site.location && ds.locations?.get(h.site.location.id);
+    if (!loc || seen.has(loc.id)) continue;
+    const ops = new Map();
+    for (const site of loc.sites) {
+      const k = operatorKey(site);
+      const o = ops.get(k) ?? { operator: site.operator, operatorId: site.operatorId ?? undefined, sites: 0, sockets: 0, maxKw: null, siteIds: [] };
+      o.sites++;
+      o.sockets += site.points.length;
+      for (const p of site.points) if (p.kw != null && (o.maxKw == null || p.kw > o.maxKw)) o.maxKw = p.kw;
+      o.siteIds.push(site.id);
+      ops.set(k, o);
+    }
+    seen.set(loc.id, { id: loc.id, level: loc.level, name: loc.name, sites: loc.sites.length,
+      operators: [...ops.values()].sort((a, b) => b.sites - a.sites || (b.maxKw ?? 0) - (a.maxKw ?? 0)) });
+  }
+  return seen.size ? [...seen.values()] : undefined;
 }
 
 // find_chargers lists many sites, so a site's sockets are grouped like
@@ -993,14 +1021,16 @@ export function createServer(getDataset, live, usage) {
     // only, so a CHAdeMO driver's assistant knows to ask again with CHADEMO.
     if (!a.connectors?.length && results.slice(0, a.limit).some(h => h.site.points.some(p => p.connector === 'CHADEMO'))) notes.push(t('note.chademoHidden'));
     if (results.slice(0, a.limit).some(h => napNote(h.site)?.timeOfUse)) notes.push(t('assume.napTimeOfUse'));
+    const locations = locationsTable(ds, results.slice(0, a.limit));
     return ok({
       ...meta(ds, status, lang), query: a.query, total: results.length,
       notes: notes.length ? [...new Set(notes)] : undefined, directionNeeded: directionNeeded || undefined,
       orderedFrom: near ? undefined : r.town,
       sites: cards,
+      locations,
       // OpenStreetMap's licence (ODbL) asks for this wherever its data shows.
       credit: r.results.some(h => h.site.osm) ? t('credit.osm') : undefined,
-    }, [...new Set(notes), ...cards.map(c => `${c.siteId}: ${operatorText(c, t)}, ${c.address ?? ''}, ${c.city ?? ''} · ${c.sockets.map(g => `${g.count}× ${socketLine(g, t)}`).join(', ')}`)].join('\n'));
+    }, [...new Set(notes), ...(locations ?? []).map(l => t('summary.location', { name: l.name ?? l.id, level: l.level, n: l.sites, ops: l.operators })), ...cards.map(c => `${c.siteId}: ${operatorText(c, t)}, ${c.address ?? ''}, ${c.city ?? ''} · ${c.sockets.map(g => `${g.count}× ${socketLine(g, t)}`).join(', ')}`)].join('\n'));
   });
 
   server.registerTool('find_chargers', {
@@ -1047,6 +1077,7 @@ export function createServer(getDataset, live, usage) {
         siteId: r.site.id, code: r.site.code, operator: r.site.operator, address: r.site.address, city: r.site.city, region: r.site.region,
         place: r.site.osm?.name ?? r.site.osm?.brand ?? r.site.places?.[0]?.name,
         places: r.site.places,
+        location: r.site.location,
         lat: r.site.lat, lon: r.site.lon, km: rnd(r.km), offRouteKm: rnd(r.offRouteKm), alongKm: rnd(r.alongKm),
         direction: r.direction, otherSide: r.otherSide,
         ...facts[i].facts,
