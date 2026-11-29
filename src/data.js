@@ -22,6 +22,14 @@
 // = inside), worked out by nap-dashboard; OSM doesn't say which a charger is at.
 // All of this is third-party text and numbers: see clean.js for what's kept.
 //
+// `stationAreas` and `hubs` (optional, Architecture Docs/hubs.md): the
+// locations nap-dashboard groups sites into. A station area (EST-w…) is the
+// OSM area around one group of chargers; a hub (HUB-w…) a place such as a
+// shopping centre with several of them, usually of several operators. Each
+// site gets `location` (its hub, else its station area): "Colombo" then finds
+// the Galp sites there, which only carry a code, and lookup_charger can set
+// the operators at one place side by side.
+//
 // The sites fit in memory easily, and the linear scan that filters them per
 // query takes a few milliseconds, so that scan has no spatial index. Grouping
 // what it found into places does: see mapSquares in direction.js.
@@ -29,7 +37,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { cleanSite, reportLine } from './clean.js';
+import { cleanSite, cleanText, reportLine } from './clean.js';
 
 import { clusterPlaces, serviceAreas, sideFor } from './direction.js';
 import { haversineKm, routeDistance } from './geo.js';
@@ -102,7 +110,7 @@ export class Dataset {
     this.cleaned = {};
     for (const s of this.sites) cleanSite(s, this.cleaned);
     lendOperators(this.sites);
-    this.siteById = new Map();
+    this.siteById = new Map(this.sites.map(x => [x.id, x]));
     this.pointById = new Map();
     for (const s of this.sites) {
       this.siteById.set(s.id, s);
@@ -140,6 +148,7 @@ export class Dataset {
         this.pointById.set(p.id, bare === undefined ? { site: s, point: p } : null);
       }
     }
+    this.locations = locationsOf(raw, this.siteById);
     // ~150 ms, so it's built here (at boot and on the weekly swap), not on
     // somebody's first question.
     this.index = new Index(this.sites);
@@ -453,4 +462,25 @@ export function cardPayment(site) {
   const osm = typeof site.osm?.cards === 'boolean' ? site.osm.cards : null;
   const value = nap === true || osm === true ? true : nap === false || osm === false ? false : null;
   return { value, nap, osm, disagree: nap !== null && osm !== null && nap !== osm };
+}
+
+// id -> { id, level: 'hub' | 'stationArea', name, sites: [site] }, and each
+// site's `location` ({ id, level, name }). A hub without a name (a car park)
+// goes by its address. Names are OSM's: cleaned like the other third-party text.
+const LOCATION_ID = /^(HUB|EST)-[wr]\d+$/;
+export function locationsOf(raw, siteById) {
+  const out = new Map();
+  const add = (x, level) => {
+    if (!x || !LOCATION_ID.test(String(x.id)) || !Array.isArray(x.sites)) return;
+    const name = cleanText(x.name, 120) ?? cleanText([x.address, x.city].filter(Boolean).join(', '), 120) ?? null;
+    const sites = x.sites.map(id => siteById.get(id)).filter(Boolean);
+    if (sites.length >= 2) out.set(x.id, { id: x.id, level, name, sites });
+  };
+  for (const h of Array.isArray(raw.hubs) ? raw.hubs : []) add(h, 'hub');
+  for (const a of Array.isArray(raw.stationAreas) ? raw.stationAreas : []) add(a, 'stationArea');
+  // The hub first: it is the place the driver names.
+  for (const loc of [...out.values()].sort((a, b) => (a.level === 'hub' ? 0 : 1) - (b.level === 'hub' ? 0 : 1))) {
+    for (const site of loc.sites) site.location ??= { id: loc.id, level: loc.level, name: loc.name };
+  }
+  return out;
 }

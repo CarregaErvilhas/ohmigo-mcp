@@ -158,6 +158,8 @@ export class Index {
         hardware: words((site.osm?.hardware ?? []).join(' ')).filter(w => /[a-z]/.test(w)),
         // "Mar Shopping" finds the chargers inside it, though none is named so.
         place: words(glued((site.places ?? []).map(p => p.name).join(' '))),
+        // The hub or charging station it is part of (data.js locationsOf).
+        location: words(glued(site.location?.name ?? '')),
         city: words(site.city),
         address: words(site.address),
       };
