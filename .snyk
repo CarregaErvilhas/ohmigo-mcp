@@ -1,0 +1,11 @@
+# Snyk (https://snyk.io): paths Snyk Code skips.
+# brand/ and voltaria/ are submodules, scanned in their own repositories.
+# test/ and evals/ run local HTTP servers and read files named on the command
+# line on purpose.
+version: v1.25.0
+exclude:
+  global:
+    - brand/**
+    - voltaria/**
+    - test/**
+    - evals/**
