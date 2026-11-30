@@ -83,8 +83,9 @@ import { fold } from './text.js';
 const NO_OPC_TARIFF_MAX = 20;
 
 export const DEFAULT_URL = 'https://postos.ocarroeletrico.com/ohmigo/chargers.json';
-// The photo thumbnails (photos/<id>.jpg) are published at the root of the
+// The copied thumbnails (photos/<id>.jpg) are published at the root of the
 // same site as the dataset: nap-dashboard's Pages deploy puts them there.
+// olh'o'posto's come as absolute links (clean.js) and stay as they are.
 export const photoUrl = src => new URL(src, new URL('/', process.env.DATASET_URL || DEFAULT_URL)).href;
 // The dataset format this code understands. nap-dashboard bumps SCHEMA in
 // ohmigo_dataset.py when the format changes incompatibly.

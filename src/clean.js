@@ -320,16 +320,23 @@ function cleanHistory(s, report) {
 }
 
 // Photos (nap-dashboard's charger_photos.py): a thumbnail it publishes next
-// to the dataset (`src`, photos/<16 hex>.jpg), or only a link (Mapillary),
-// with the author, the licence and the original's page, which the licence
-// asks to credit. A photo whose source is not a plain https link goes.
+// to the dataset (`src`, photos/<16 hex>.jpg; OSM and Commons photos, copied),
+// a direct link to olh'o'posto's own (its static link on pictures.*, or its
+// Panoramax thumbnail: never copied), or only a link (Mapillary), with the
+// author, the licence and the original's page, which the licence asks to
+// credit. Any other source goes, and so does a photo without one or an https page.
 const PHOTO_SRC = /^photos\/[0-9a-f]{16}\.jpg$/;
+const OOP_SRC = [
+  /^https:\/\/pictures\.ocarroeletrico\.com\/[A-Za-z0-9*._-]{1,80}\.thumb\.jpg(\?v=[A-Za-z0-9-]{1,40})?$/,
+  /^https:\/\/panoramax\.ocarroeletrico\.com\/api\/pictures\/[0-9a-f-]{36}\/thumb\.jpg$/,
+];
+const photoSrc = v => typeof v === 'string' && (PHOTO_SRC.test(v) || OOP_SRC.some(re => re.test(v))) ? v : undefined;
 export function cleanPhotos(list, max, report) {
   if (list == null) return undefined;
   const out = [];
   for (const x of Array.isArray(list) ? list.slice(0, 10) : []) {
     if (out.length >= max) break;
-    const src = typeof x?.src === 'string' && PHOTO_SRC.test(x.src) ? x.src : undefined;
+    const src = photoSrc(x?.src);
     let page;
     try { page = typeof x?.page === 'string' && new URL(x.page).protocol === 'https:' && x.page.length <= 300 ? x.page : undefined; } catch { page = undefined; }
     if (!src && !page) { count(report, 'dropped photos'); continue; }
