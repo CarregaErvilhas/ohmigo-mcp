@@ -3,7 +3,7 @@
 // answers. These tests hold what a bad edit can do once the file is loaded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Dataset } from '../src/data.js';
+import { Dataset, photoUrl } from '../src/data.js';
 import { parseHours } from '../src/hours.js';
 import { LiveStatus, parseStatus } from '../src/live.js';
 import { rank } from '../src/quote.js';
@@ -290,4 +290,21 @@ test('third-party: photos need our thumbnail path or an https page', () => {
   assert.equal(s.photos.length, 2);
   assert.equal(s.photos[0].src, 'photos/0123456789abcdef.jpg');
   assert.equal(s.photos[1].src, undefined);
+});
+
+test("third-party: olh'o'posto photos come as direct links to pictures.* or its Panoramax", () => {
+  const s = load({ photos: [
+    { src: 'https://pictures.ocarroeletrico.com/EZC-AMD-00051.thumb.jpg?v=eddfb41c', page: 'https://olhaoposto.ocarroeletrico.com/p/1', credit: 'Ana' },
+    { src: 'https://panoramax.ocarroeletrico.com/api/pictures/3d725423-0960-44ad-96a9-93547c059a87/thumb.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/2' },
+    { src: 'https://pictures.ocarroeletrico.com/EZC-AMD-00051.full.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/3' },
+    { src: 'https://evil.example/x.thumb.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/4' },
+  ] });
+  assert.deepEqual(s.photos.map(p => p.src), [
+    'https://pictures.ocarroeletrico.com/EZC-AMD-00051.thumb.jpg?v=eddfb41c',
+    'https://panoramax.ocarroeletrico.com/api/pictures/3d725423-0960-44ad-96a9-93547c059a87/thumb.jpg',
+    undefined, undefined,
+  ]);
+  // The MCP gives the link as it is; a copied one still resolves on the dataset's site.
+  assert.equal(photoUrl(s.photos[0].src), 'https://pictures.ocarroeletrico.com/EZC-AMD-00051.thumb.jpg?v=eddfb41c');
+  assert.match(photoUrl('photos/0123456789abcdef.jpg'), /^https:\/\/postos\.ocarroeletrico\.com\/photos\/0123456789abcdef\.jpg$/);
 });
