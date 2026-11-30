@@ -386,12 +386,15 @@ export function chargerUnits(site, live) {
   return { chargers: list, ...(busy && free.length && { pickCharger: free }) };
 }
 
-// Photos to recognise the charger: the site's own (OSM: Panoramax, Commons)
-// and one of each model (Commons: the same model, not this site). url is a
-// thumbnail; source, the original's page; credit and license, what to cite.
-function sitePhotos(site) {
+// Photos to recognise the charger: the site's own (olh'o'posto, OSM:
+// Panoramax, Commons), its location's as a whole (olh'o'posto's «Local»: the
+// way in, the overview; data.js locationsOf) and one of each model (Commons:
+// the same model, not this site). url is a thumbnail; source, the original's
+// page; credit and license, what to cite.
+export function sitePhotos(site) {
   const one = (p, kind) => ({ kind, ...(p.src && { url: photoUrl(p.src) }), source: p.page, credit: p.credit, license: p.license, taken: p.taken });
   const out = [...(site.photos ?? []).map(p => one(p, 'site')),
+    ...(site.locationPhotos ?? []).map(p => ({ ...one(p, 'location'), location: site.location?.name ?? site.location?.id })),
     ...(site.models ?? []).filter(m => m.photo).map(m => ({ ...one(m.photo, 'model'), model: m.name }))];
   return out.length ? out : undefined;
 }
@@ -416,7 +419,7 @@ function siteFacts(site, t, at = new Date(), usage) {
   const history = siteHistory(site, at, usage);
   if (history) notes.push(t('note.history'));
   if (site.nearby) notes.push(t('note.nearby'));
-  if (site.photos?.some(p => p.src) || site.models?.some(m => m.photo)) notes.push(t('note.photos'));
+  if (site.photos?.some(p => p.src) || site.locationPhotos?.some(p => p.src) || site.models?.some(m => m.photo)) notes.push(t('note.photos'));
   const phone = site.phone ?? site.osm?.phone;
   return {
     facts: {

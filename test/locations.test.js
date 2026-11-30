@@ -66,3 +66,33 @@ test('lookup_charger lists every operator at the location of the sites shown', a
     [['Galp Power OPC', 2, 4, 22], ['EDP Comercial', 2, 4, 11], ['Capwatt Services, S.A.', 1, 2, 150]]);
   assert.equal(locationsTable(ds, ds.lookup('Porto', { limit: Infinity }).results), undefined);
 });
+
+test("lookup_charger shows the location's photos, a hub's with its station areas'", async () => {
+  const withPhotos = raw();
+  const ph = (n, credit) => ({ src: `photos/${String(n).repeat(16)}.jpg`, page: `https://olhaoposto.ocarroeletrico.com/p/${n}`, credit, license: 'CC BY-SA 4.0' });
+  withPhotos.hubs[0].stationAreas = ['EST-w1', 'EST-w2'];
+  withPhotos.hubs[0].photos = [ph(1, 'Ana')];
+  withPhotos.stationAreas[1].photos = [ph(2, 'Rui'), { src: '../evil.jpg' }];
+  const ds = new Dataset(withPhotos);
+  assert.deepEqual(ds.locations.get('HUB-w9').photos.map(p => p.credit), ['Ana', 'Rui']);
+  assert.deepEqual(ds.locations.get('EST-w2').photos.map(p => p.credit), ['Rui']);
+  assert.equal(ds.locations.get('EST-w1').photos, undefined);
+  const s = ds.siteById.get('GLP-LSB-00516');
+  assert.deepEqual(s.locationPhotos.map(p => p.credit), ['Ana', 'Rui']);
+  assert.equal(ds.siteById.get('EDP-PRT-00001').locationPhotos, undefined);
+  // Not in what find_chargers shows for each site.
+  assert.deepEqual(s.location, { id: 'HUB-w9', level: 'hub', name: 'Centro Comercial Colombo' });
+});
+
+test('lookup_charger: a location photo says it is of the location, never of this site', async () => {
+  const { sitePhotos } = await import('../src/mcp.js');
+  const withPhotos = raw();
+  withPhotos.stationAreas[1].photos = [{ src: 'photos/2222222222222222.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/2', credit: 'Rui', license: 'CC BY-SA 4.0' }];
+  const ds = new Dataset({ ...withPhotos, hubs: [] });
+  const [p] = sitePhotos(ds.siteById.get('GLP-LSB-00516'));
+  assert.equal(p.kind, 'location');
+  assert.equal(p.location, 'Centro Comercial Colombo');
+  assert.match(p.url, /photos\/2222222222222222\.jpg$/);
+  assert.equal(p.credit, 'Rui');
+  assert.equal(sitePhotos(ds.siteById.get('CAP-LSB-00379')), undefined);
+});

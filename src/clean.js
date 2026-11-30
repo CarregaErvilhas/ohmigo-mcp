@@ -251,7 +251,7 @@ export function cleanSite(s, report = {}) {
 // version left goes.
 const MODELS_MAX = 4;
 const VARIANTS_MAX = 6;
-const PHOTOS_MAX = 4;
+export const PHOTOS_MAX = 4;
 const num = max => v => (Number.isFinite(v) && v > 0 && v <= max ? v : undefined);
 const VARIANT_FIELDS = {
   totalKw: num(1500), acKw: num(50), acSockets: v => (Number.isInteger(v) && v > 0 && v <= 8 ? v : undefined),
@@ -324,7 +324,7 @@ function cleanHistory(s, report) {
 // with the author, the licence and the original's page, which the licence
 // asks to credit. A photo whose source is not a plain https link goes.
 const PHOTO_SRC = /^photos\/[0-9a-f]{16}\.jpg$/;
-function cleanPhotos(list, max, report) {
+export function cleanPhotos(list, max, report) {
   if (list == null) return undefined;
   const out = [];
   for (const x of Array.isArray(list) ? list.slice(0, 10) : []) {

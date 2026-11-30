@@ -37,7 +37,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { cleanSite, cleanText, reportLine } from './clean.js';
+import { PHOTOS_MAX, cleanPhotos, cleanSite, cleanText, reportLine } from './clean.js';
 
 import { clusterPlaces, serviceAreas, sideFor } from './direction.js';
 import { haversineKm, routeDistance } from './geo.js';
@@ -464,9 +464,12 @@ export function cardPayment(site) {
   return { value, nap, osm, disagree: nap !== null && osm !== null && nap !== osm };
 }
 
-// id -> { id, level: 'hub' | 'stationArea', name, sites: [site] }, and each
-// site's `location` ({ id, level, name }). A hub without a name (a car park)
-// goes by its address. Names are OSM's: cleaned like the other third-party text.
+// id -> { id, level: 'hub' | 'stationArea', name, sites: [site], photos }, and
+// each site's `location` ({ id, level, name }). A hub without a name (a car
+// park) goes by its address. Names are OSM's: cleaned like the other
+// third-party text. `photos` are olh'o'posto's «Local» ones (the location as a
+// whole: the way in, the overview; nap-dashboard's ohmigo_dataset.py), cleaned
+// like a site's; a hub's own first, then its station areas'.
 const LOCATION_ID = /^(HUB|EST)-[wr]\d+$/;
 export function locationsOf(raw, siteById) {
   const out = new Map();
@@ -474,13 +477,23 @@ export function locationsOf(raw, siteById) {
     if (!x || !LOCATION_ID.test(String(x.id)) || !Array.isArray(x.sites)) return;
     const name = cleanText(x.name, 120) ?? cleanText([x.address, x.city].filter(Boolean).join(', '), 120) ?? null;
     const sites = x.sites.map(id => siteById.get(id)).filter(Boolean);
-    if (sites.length >= 2) out.set(x.id, { id: x.id, level, name, sites });
+    const photos = cleanPhotos(x.photos, PHOTOS_MAX, {}) ?? [];
+    if (sites.length >= 2) out.set(x.id, { id: x.id, level, name, sites, photos, areas: Array.isArray(x.stationAreas) ? x.stationAreas : [] });
   };
   for (const h of Array.isArray(raw.hubs) ? raw.hubs : []) add(h, 'hub');
   for (const a of Array.isArray(raw.stationAreas) ? raw.stationAreas : []) add(a, 'stationArea');
+  for (const loc of out.values()) {
+    const all = [...loc.photos, ...loc.areas.flatMap(id => out.get(id)?.photos ?? [])].slice(0, PHOTOS_MAX);
+    delete loc.areas;
+    if (all.length) loc.photos = all; else delete loc.photos;
+  }
   // The hub first: it is the place the driver names.
   for (const loc of [...out.values()].sort((a, b) => (a.level === 'hub' ? 0 : 1) - (b.level === 'hub' ? 0 : 1))) {
-    for (const site of loc.sites) site.location ??= { id: loc.id, level: loc.level, name: loc.name };
+    for (const site of loc.sites) {
+      if (site.location) continue;
+      site.location = { id: loc.id, level: loc.level, name: loc.name };
+      if (loc.photos) site.locationPhotos = loc.photos;
+    }
   }
   return out;
 }
