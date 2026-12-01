@@ -15,11 +15,12 @@
 // and dropped: the 256 files hold ~90 MB of JSON, the summaries a few MB.
 import { gunzipSync } from 'node:zlib';
 import { DEFAULT_URL } from './data.js';
+import { envNumber, MAX_TIMER_MS } from './env.js';
 
-const TTL_MS = Number(process.env.SITE_USAGE_TTL_SECONDS || 3600) * 1000;
+const TTL_MS = envNumber('SITE_USAGE_TTL_SECONDS', 3600) * 1000;
 // A file that failed is not asked for again for a while.
 const RETRY_MS = 5 * 60_000;
-const TIMEOUT_MS = Number(process.env.SITE_USAGE_TIMEOUT_MS || 4000);
+const TIMEOUT_MS = envNumber('SITE_USAGE_TIMEOUT_MS', 4000, { min: 1, max: MAX_TIMER_MS, integer: true });
 const MAX_BYTES = 3 * 1024 * 1024;   // pages.yml refuses bigger files
 const SHARDS = 256;
 // Below this many days with a read, the history says nothing (as the dataset's did).
