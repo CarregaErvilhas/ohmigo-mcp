@@ -30,14 +30,15 @@
 
 import { SaxesParser } from 'saxes';
 import { gunzipSync } from 'node:zlib';
+import { envNumber, MAX_TIMER_MS } from './env.js';
 
 const URL_ = process.env.NAP_STATUS_URL || 'https://pgm.mobie.pt/integration/nap/evActualStatus';
 const ARCHIVE_URL = process.env.ARCHIVE_STATUS_URL || '';
-const ARCHIVE_MAX_AGE_MS = Number(process.env.ARCHIVE_MAX_AGE_SECONDS || 900) * 1000;
+const ARCHIVE_MAX_AGE_MS = envNumber('ARCHIVE_MAX_AGE_SECONDS', 900) * 1000;
 const ARCHIVE_MAX_BYTES = 32 * 1024 * 1024;
-const TTL_MS = Number(process.env.LIVE_TTL_SECONDS || 300) * 1000;
-const WAIT_MS = Number(process.env.LIVE_WAIT_SECONDS || 25) * 1000;
-const MAX_STALE_MS = Number(process.env.LIVE_MAX_STALE_SECONDS || 3600) * 1000;
+const TTL_MS = envNumber('LIVE_TTL_SECONDS', 300) * 1000;
+const WAIT_MS = envNumber('LIVE_WAIT_SECONDS', 25, { max: Math.floor(MAX_TIMER_MS / 1000) }) * 1000;
+const MAX_STALE_MS = envNumber('LIVE_MAX_STALE_SECONDS', 3600) * 1000;
 // The NAP regenerates the feed about every 5 minutes.
 const PUBLISH_MS = 6 * 60_000;
 

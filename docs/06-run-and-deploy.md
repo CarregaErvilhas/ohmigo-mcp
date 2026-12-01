@@ -78,6 +78,8 @@ Chat apps need a public HTTPS URL, so they only work once it's deployed.
 | `ARCHIVE_STATUS_URL` | unset | AmpereArchive's `v1/PT/status.json.gz`: read first, the NAP stays the fallback ([03](03-live-status.md)) |
 | `ARCHIVE_MAX_AGE_SECONDS` | `900` | an archive status published longer ago than this counts as stalled and the NAP is used |
 
+A numeric variable that doesn't parse or is out of range is ignored with a warning, and the default applies (`src/env.js`).
+
 Secrets (`CEME_API_KEY`, `HEALTHZ_TOKEN`) go in the hosting platform's secret variables, never in the repo.
 
 ## Deploy (Zerops + Cloudflare)

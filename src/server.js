@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { cemeHealth } from './ceme.js';
 import { Dataset, DatasetRefused } from './data.js';
+import { envNumber, MAX_TIMER_MS } from './env.js';
 import { LiveStatus } from './live.js';
 import { chargers, dump, forgetDump } from './dump.js';
 import { createServer, QA } from './mcp.js';
@@ -31,11 +32,11 @@ import { INDEXNOW_KEY, indexNowSubmit } from './indexnow.js';
 import { statsSummary } from './stats.js';
 import { COMMIT, SOURCE_URL, VERSION } from './version.js';
 
-const PORT = Number(process.env.PORT || 3002);
+const PORT = envNumber('PORT', 3002, { max: 65535, integer: true });
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 256 * 1024;
 // How often to ask whether a new dataset is out. See below.
-const DATASET_CHECK_MS = Number(process.env.DATASET_CHECK_HOURS || 1) * 3600_000;
+const DATASET_CHECK_MS = envNumber('DATASET_CHECK_HOURS', 1, { min: 1 / 36_000, max: Math.floor(MAX_TIMER_MS / 3600_000) }) * 3600_000;
 
 // A CDN hiccup at boot shouldn't crash-loop the container. 4 tries of 15 s
 // with 2/4/8 s between them is ~74 s, inside Zerops' 120 s readiness

@@ -85,6 +85,7 @@ Whether a model actually follows all this is what `evals/` checks: a model plays
 | `src/offers.js` | Loads the direct offers, picks the ones for a charger; finds missing operators |
 | `src/promos.js` | CEME promotions at one network: which hold at a charger, and what they do to the price |
 | `src/offers-parse.js` | Parses the custofinal blog's price tables |
+| `src/env.js` | Numbers from environment variables, checked against bounds |
 | `src/text.js` | `fold`: text matching without accents or case |
 | `src/view.js` | Builds the inline results page with the MCP Apps bridge |
 | `src/voltaria.js` | Reads the Voltaria guides and dated facts from the `voltaria/` submodule, for `ev_rules_portugal` and as MCP skills |
