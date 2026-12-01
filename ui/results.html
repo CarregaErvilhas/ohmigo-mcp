@@ -89,7 +89,7 @@
       foot: (at, stale, day) => `Estimates. ${at ? `Status from the NAP at ${at}${stale ? ' (may be stale)' : ''}.` : 'Live status unavailable.'} Chargers as of ${day}.`,
       credit: 'Direct prices: Preços (finais) kWh Portugal, by Alexandre Moleiro (custofinal.blogspot.com).',
       status: { available: 'Available', charging: 'In use', otherSocketCharging: 'Busy (shared socket)', outOfOrder: 'Out of order', inoperative: 'Out of order', blocked: 'Blocked', unknown: 'Status unknown', planned: 'Planned', other: 'Check on site' },
-      na: 'n/a', forCar: kw => `(${kw} kW for your car)`, at400v: kw => `(${kw} kW at 400 V)`,
+      na: 'n/a', forCar: kw => `(up to ${kw} kW at car voltage)`, at400v: kw => `(${kw} kW at 400 V)`,
     },
     pt: {
       waiting: 'À espera dos resultados…', none: 'Sem resultados.', away: 'km daqui',
@@ -106,7 +106,7 @@
       foot: (at, stale, day) => `Estimativas. ${at ? `Estado do PAN às ${at}${stale ? ' (pode estar desactualizado)' : ''}.` : 'Estado em tempo real indisponível.'} Postos de ${day}.`,
       credit: 'Preços directos: Preços (finais) kWh Portugal, de Alexandre Moleiro (custofinal.blogspot.com).',
       status: { available: 'Livre', charging: 'Ocupado', otherSocketCharging: 'Ocupado (tomada partilhada)', outOfOrder: 'Avariado', inoperative: 'Avariado', blocked: 'Bloqueado', unknown: 'Estado desconhecido', planned: 'Planeado', other: 'Confirmar no local' },
-      na: 'n/d', forCar: kw => `(${kw} kW no teu carro)`, at400v: kw => `(${kw} kW a 400 V)`,
+      na: 'n/d', forCar: kw => `(até ${kw} kW na tensão do carro)`, at400v: kw => `(${kw} kW a 400 V)`,
     },
   };
   let lang = 'en';
@@ -196,7 +196,7 @@
       </div>`;
     }).join('');
     const lv = data.live || {};
-    const at = lv.publishedAt ? new Date(lv.publishedAt).toLocaleTimeString(lang === 'pt' ? 'pt-PT' : 'en', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }) : null;
+    const at = lv.publishedAt ? new Date(lv.publishedAt).toLocaleTimeString(lang === 'pt' ? 'pt-PT' : 'en', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon', timeZoneName: 'short' }) : null;
     const hasDirect = rows.some(q => [q.best, ...(q.options || [])].some(o => o?.kind === 'direct'));
     document.getElementById('foot').textContent = (rows.some(q => q.unlistedCheaper) ? s.unlistedAsk + ' ' : '')
       + (data.private ? s.estimates : s.foot(at, !lv.fresh || !!lv.outdated, (data.dataAsOf || '').slice(0, 10)))

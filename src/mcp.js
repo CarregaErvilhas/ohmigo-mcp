@@ -1244,7 +1244,7 @@ export function createServer(getDataset, live, usage) {
     const where = targetsFor(ds, a, t);
     if (where.error) return err(where.error, where.code);
     const status = await withLive(live, ctx, t, ds);
-    const targets = socketsFor(where, status).slice(0, MAX_KINDS * 2);
+    const targets = socketsFor(where, status);
     const assumptions = [...(where.assumptions ?? []), ...filterNotes(ds, a, t)];
     const signal = ctx?.mcpReq?.signal;
     const opts = { at: a.at ? new Date(a.at) : undefined, tariffIds: a.tariff_ids, shown: a.tariffs_shown, live: status, lang, audiences: a.audiences, detail: !!a.detail, qa: QA, simCache: new Map(),

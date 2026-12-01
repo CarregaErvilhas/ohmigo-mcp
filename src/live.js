@@ -94,6 +94,7 @@ export async function parseStatus(chunks) {
   const p = new SaxesParser({ xmlns: true });
   const stack = [];
   let text = '';
+  let textOverflow = false;
   let site = null, point = null, policy = null, fee = null;
   let otherStatuses = 0;
 
@@ -101,6 +102,7 @@ export async function parseStatus(chunks) {
     stack.push(n.local);
     if (stack.length > MAX_XML_DEPTH) throw new Error('status XML too deep');
     text = '';
+    textOverflow = false;
     if (n.local === 'energyInfrastructureSiteStatus') site = null;
     else if (n.local === 'refillPointStatus') point = { status: null, fees: [] };
     // The first <reference> inside a site / refill point is its own id.
@@ -109,12 +111,16 @@ export async function parseStatus(chunks) {
       else site ??= n.attributes.id?.value;
     } else if (n.local === 'energyPricingPolicy') { policy = null; fee = null; }
   });
-  p.on('text', t => { if (text.length < MAX_TEXT_LEN) text += t.slice(0, MAX_TEXT_LEN - text.length); });
+  p.on('text', t => {
+    if (textOverflow) return;
+    if (text.length + t.length > MAX_TEXT_LEN) { textOverflow = true; text = ''; return; }
+    text += t;
+  });
   p.on('closetag', n => {
     stack.pop();
-    const v = text.trim();
+    const v = textOverflow ? '' : text.trim();
     switch (n.local) {
-      case 'publicationTime': if (stack.length === 1) publicationTime = v; break;
+      case 'publicationTime': if (stack.length === 1 && v) publicationTime = v; break;
       case 'status':
         if (point) point.status = v;
         break;
