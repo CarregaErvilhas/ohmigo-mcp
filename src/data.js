@@ -150,7 +150,7 @@ export class Dataset {
       }
     }
     this.locations = locationsOf(raw, this.siteById);
-    // ~150 ms, so it's built here (at boot and on the weekly swap), not on
+    // ~150 ms, so it's built here (at boot and on each dataset swap), not on
     // somebody's first question.
     this.index = new Index(this.sites);
     // Datasets built before nap-dashboard published v/a have no voltages:

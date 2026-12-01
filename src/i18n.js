@@ -351,7 +351,7 @@ export const MESSAGES = {
     'option.cashback': ({ pct, eur, spendAt, until }) => `Devolve ${fmt('pt', pct, 0)} % (${fmt('pt', eur, 2, 2)} €) em crédito na app, para gastar em carregamentos seguintes nos postos ${spendAt}${until ? `, em carregamentos iniciados até ${until}` : ''}. Não é dinheiro e só vale se voltares a carregar lá: nunca o subtraias a este preço nem apresentes um custo líquido.`,
     'option.signupFee': ({ eur, per, from, until, locked }) => `Quem aderir entre ${from} e ${until} paga ${fmt('pt', eur, 2, 2)} €/${per === 'year' ? 'ano' : 'mês'}${locked ? ' enquanto mantiver a subscrição' : ''}, só para novas adesões.`,
     'option.stale': () => '(verificado há algum tempo: pode estar desactualizado)',
-    'option.islandVat': () => '(preço com IVA do continente; nas ilhas o IVA é mais baixo, confirme o preço na app ou no posto)',
+    'option.islandVat': () => '(preço com IVA do continente; nas ilhas o IVA é mais baixo, confirma o preço na app ou no posto)',
 
     'promo.label': ({ ceme, network, amount }) => `${ceme} nos postos ${network}: ${amount}`,
     'promo.energy': ({ eur }) => `−${eur} €/kWh na energia`,
@@ -452,7 +452,7 @@ export const MESSAGES = {
     'assume.sharedModel': ({ model, kw }) => `com outro carro ligado ao mesmo ${model}, cada um recebe ${fmt('pt', kw, 1)} kW e a sessão demora mais`,
     'note.wheelchairFew': () => 'Só aparecem os postos que o operador ou o OpenStreetMap dizem acessíveis em cadeira de rodas; a maioria não tem esta informação, o que não quer dizer que não seja acessível. Di-lo.',
     'note.domestic': () => 'Nenhum posto público do PAN tem tomada doméstica (Schuko); estas são tomadas CEE azuis (industriais, de campismo). Diz ao utilizador que uma ficha doméstica não entra nelas: precisa de um cabo de carregamento portátil com ficha CEE azul (um adaptador só se for feito para carregar carros). Diz onde ficam as mais próximas.',
-    'note.nearPlace': () => 'Alguns postos coincidiram num local onde estão (places: nome, tipo, m = metros ao limite, 0 = dentro). Diz que o posto está no ou junto ao local, com a distância, e que é o contorno do local no OpenStreetMap que o diz: nem o operador nem o NAP.',
+    'note.nearPlace': () => 'Alguns postos coincidiram num local onde estão (places: nome, tipo, m = metros ao limite, 0 = dentro). Diz que o posto está no ou junto ao local, com a distância, e que é o contorno do local no OpenStreetMap que o diz: nem o operador nem o PAN.',
     'note.placeUnknown': ({ words }) => `Nada tem o nome "${words}" no NAP nem no OpenStreetMap: estes postos só coincidiram na localidade ou na rua, por isso o local (um centro comercial, um parque) não é nome de posto aqui, e os postos podem estar noutro ponto da localidade. Não digas que o local tem ou não tem posto. Se sabes onde fica, chama outra vez com lat/lon e radius_km 0.5; senão pede a morada, ou procura os operadores que o utilizador nomeou (Tesla, Galp, EDP...) nessa localidade.`,
     'assume.voltage': () => 'A tensão é a que o OpenStreetMap tem para a tomada (lida no posto pela comunidade) ou, onde não tem, a que o operador declara no PAN, onde algumas tomadas DC têm um valor de reserva (750 ou 600 V) em vez do real. As tomadas sem tensão conhecida ficam de fora.',
     'note.osmSockets': () => 'Onde aparecem napKw, napVolts ou napAmps, kw/volts/amps vêm do OpenStreetMap (lidos no posto pela comunidade), que costuma estar mais certo do que o que o operador declara no PAN (o valor nap*).',

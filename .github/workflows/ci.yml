@@ -31,5 +31,5 @@ jobs:
         run: |
           python3 brand/check.py
           python3 brand/check.py --against brand grupo install
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm test

@@ -186,9 +186,15 @@ function forget(key) {
   cache.delete(key);
 }
 
-// Oldest first: a refreshed entry goes back to the end (see cached).
+// LRU eviction: keep hot catalog endpoints (tariffs/promos) pinned ahead of
+// individual simulation entries.
+const PINNED_KEYS = new Set(['tariffs', 'promos']);
 function evict() {
-  while (cache.size > MAX_CACHE_ENTRIES || cacheBytes > MAX_CACHE_BYTES) forget(cache.keys().next().value);
+  while (cache.size > MAX_CACHE_ENTRIES || cacheBytes > MAX_CACHE_BYTES) {
+    let victim = null;
+    for (const k of cache.keys()) { if (!PINNED_KEYS.has(k)) { victim = k; break; } }
+    forget(victim ?? cache.keys().next().value);
+  }
 }
 
 // A copy of the last good answer that says so. A reply can be a bare list, which
@@ -211,7 +217,7 @@ function cached(fullKey, fn, { maxBytes = MAX_CACHE_BYTES, signal } = {}) {
   const key = cacheKey(fullKey);
   const hit = cache.get(key);
   if (hit?.pending) { join(hit.flight, signal); return hit.pending; }
-  if (hit && isFresh(hit)) return Promise.resolve(hit.value);
+  if (hit && isFresh(hit)) { cache.delete(key); cache.set(key, hit); return Promise.resolve(hit.value); }
   const entry = hit ?? { at: 0, value: undefined, bytes: 0, pending: null, flight: null };
   entry.flight = { waiters: 0, stop: new AbortController() };
   join(entry.flight, signal);

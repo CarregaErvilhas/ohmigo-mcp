@@ -158,11 +158,12 @@ jobs:
           SCRAPE_CODE: ${{ steps.compare.outputs.scrape-code }}
           TESTS: ${{ steps.compare.outputs.tests }}
         run: |
-          # The token is in this one command's URL, not in the remote. Forced
+          # The token is passed via an ephemeral auth header (not CLI URL argv). Forced
           # because the branch may be left over from a closed PR or a failed
           # run; it's named after these same prices.
-          git push --force \
-            "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" push --force \
+            "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
           {
             echo "Weekly scrape of custofinal.blogspot.com."
             echo

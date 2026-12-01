@@ -146,7 +146,7 @@ const Car = {
   tariff_ids: z.array(z.string().max(100)).max(20).optional().describe("The user's CEME tariffs (ids from list_ceme_tariffs), only those they hold: each charger uses the cheapest. Omit for the popular ones"),
   tariffs_shown: z.number().int().min(1).max(20).default(QA ? QA_SHOWN : 3).describe('Without tariff_ids: popular tariffs per charger'),
   at: isoAt('at').describe(`When the charge starts, ISO 8601 with offset (default now; ${AT_PAST_DAYS} days back to ${AT_AHEAD_DAYS} ahead)`),
-  month_kwh: z.record(z.string().max(64), z.number().min(0).max(100000)).optional()
+  month_kwh: z.record(z.string().max(64), z.number().min(0).max(100000)).refine(o => Object.keys(o).length <= 50, 'At most 50 tariffs in month_kwh').optional()
     .describe('Tariffs with a monthly free-kWh promotion: kWh charged with each this calendar month (Portugal time), by tariff_id, e.g. {"goldenergy-bt-clientesgold": 12.4}. Keep your own log of the user\'s sessions (kWh from their invoice/app, else the kwhBilled you estimated), reset on the 1st; with no count, ask'),
 };
 
@@ -155,7 +155,8 @@ const Where = {
   lon: z.number().min(-32).max(-6).optional().describe('Longitude of the place searched'),
   place: z.string().max(200).optional().describe('Town or municipality, when lat/lon are unknown (e.g. "Leiria"). Only towns and NAP addresses: for a shopping centre, street or service area, pass lat/lon'),
   radius_km: z.number().positive().max(50).default(5).describe('Search radius, km'),
-  route: z.array(z.object({ lat: z.number(), lon: z.number() })).min(2).max(200).optional()
+  route: z.array(z.object({ lat: z.number(), lon: z.number() })).min(2).max(200)
+    .refine(pts => pts.every(p => p.lat >= 30 && p.lat <= 43 && p.lon >= -32 && p.lon <= -6), 'Route waypoints must be in Portugal').optional()
     .describe('Waypoints from origin to destination, to search along the route instead'),
   corridor_km: z.number().positive().max(20).default(2).describe('Max distance from the route, km'),
   query: z.string().max(200).optional().describe('Only chargers whose operator, brand, name or address match these words, e.g. "IONITY", "Lidl"; a town in it is the place when none is given'),
@@ -709,7 +710,7 @@ export const operatorInferredNote = (results, t) => [...new Set(results.filter(q
 // What a support question needs to reproduce an answer: which server, which
 // data, which live copy.
 const meta = (ds, live, lang) => ({ version: VERSION, lang, dataAsOf: ds.generatedAt, live: liveMeta(live), ...(QA && { qa: true }) });
-const liveMeta = live => { const { publishedAt, checkedAt, fresh, outdated, refreshing, points, error, source } = live.info(); return { publishedAt, checkedAt, fresh, outdated, refreshing, points, error, source }; };
+const liveMeta = live => { const { publishedAt, checkedAt, fresh, outdated, refreshing, points, source } = live.info(); return { publishedAt, checkedAt, fresh, outdated, refreshing, points, source }; };
 
 // Gets the live status to answer with, which is all a tool should read from
 // then on (see LiveStatus.snapshot). If that means waiting for the feed, tell
@@ -945,7 +946,7 @@ export function createServer(getDataset, live, usage) {
     // `name` is Portuguese; the cost tools give translated labels).
     const cemes = new Set(rows.map(r => r.ceme));
     const names = new Map((all.data ?? all).map(t => [t.ceme_id, t.ceme_name]));
-    const promoRows = (current.data ?? []).filter(p => !q || cemes.has(names.get(p.ceme)))
+    const promoRows = (current.data ?? (Array.isArray(current) ? current : [])).filter(p => !q || cemes.has(names.get(p.ceme)))
       .map(p => ({ id: p.id, ceme: names.get(p.ceme) ?? p.ceme, name: p.name, network: p.network, target: p.target,
         ...(p.eurKwh != null && { eurKwh: p.eurKwh }), ...(p.pct != null && { pct: p.pct }),
         ...(p.freeKwh != null && { freeKwhPerMonth: p.freeKwh }),

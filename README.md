@@ -41,6 +41,7 @@ Everything is an estimate, and every assumption comes back with the price so the
 Node.js 24:
 
 ```bash
+git submodule update --init   # voltaria/ and brand/
 npm ci
 npm test
 npm start                 # http://127.0.0.1:3002/mcp
@@ -57,6 +58,7 @@ node scripts/call.mjs find_cheapest_charging '{"place":"Leiria","battery_kwh":58
 | `find_chargers` | chargers near a place, along a route, or in the whole country by filter (power, voltage, plug, operator, bank card, fixed cable, open now), with live status, no prices |
 | `list_operators` | the companies that operate chargers on the NAP, biggest first, with their sites, sockets, power, voltage and regions |
 | `list_ceme_tariffs` | turns "EDP" or "Via Verde" into tariff ids |
+| `ev_rules_portugal` | Portugal's EV rules and know-how (home/condo charging, electrical installation, grants, tax, DL 93/2025) from the Voltaria guides |
 
 ## Known limits
 
@@ -73,7 +75,7 @@ The code, docs and evals are licensed under the [GNU Affero General Public Licen
 
 Copyright (C) 2026 Fernando Miguel and contributors.
 
-The repository is the Corresponding Source for what runs at ohmigo.pt: [github.com/CarregaErvilhas/ohmigo-mcp](https://github.com/CarregaErvilhas/ohmigo-mcp).
+The repository is the Corresponding Source for what runs at [ohmigo.ocarroeletrico.com](https://ohmigo.ocarroeletrico.com): [github.com/CarregaErvilhas/ohmigo-mcp](https://github.com/CarregaErvilhas/ohmigo-mcp).
 
 Not covered by that license:
 

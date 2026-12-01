@@ -83,18 +83,26 @@ export function withShared(snap, siteById) {
 }
 
 // Parses the feed from an async iterable of byte chunks.
+const MAX_NAP_BYTES = 96 * 1024 * 1024;
+const MAX_XML_DEPTH = 32;
+const MAX_TEXT_LEN = 1024;
+const okFee = eur => Number.isFinite(eur) && eur >= 0 && eur <= 5;
+
 export async function parseStatus(chunks) {
   const points = new Map();
   let publicationTime = null;
   const p = new SaxesParser({ xmlns: true });
   const stack = [];
   let text = '';
+  let textOverflow = false;
   let site = null, point = null, policy = null, fee = null;
   let otherStatuses = 0;
 
   p.on('opentag', n => {
     stack.push(n.local);
+    if (stack.length > MAX_XML_DEPTH) throw new Error('status XML too deep');
     text = '';
+    textOverflow = false;
     if (n.local === 'energyInfrastructureSiteStatus') site = null;
     else if (n.local === 'refillPointStatus') point = { status: null, fees: [] };
     // The first <reference> inside a site / refill point is its own id.
@@ -103,19 +111,23 @@ export async function parseStatus(chunks) {
       else site ??= n.attributes.id?.value;
     } else if (n.local === 'energyPricingPolicy') { policy = null; fee = null; }
   });
-  p.on('text', t => { text += t; });
+  p.on('text', t => {
+    if (textOverflow) return;
+    if (text.length + t.length > MAX_TEXT_LEN) { textOverflow = true; text = ''; return; }
+    text += t;
+  });
   p.on('closetag', n => {
     stack.pop();
-    const v = text.trim();
+    const v = textOverflow ? '' : text.trim();
     switch (n.local) {
-      case 'publicationTime': if (stack.length === 1) publicationTime = v; break;
+      case 'publicationTime': if (stack.length === 1 && v) publicationTime = v; break;
       case 'status':
         if (point) point.status = v;
         break;
       case 'pricingPolicy': policy = v; break;
       case 'minimumDeliveryFee': fee = v ? Number(v) : null; break;
       case 'energyPricingPolicy':
-        if (point && policy && Number.isFinite(fee)) point.fees.push({ policy, eur: fee });
+        if (point && policy && okFee(fee)) point.fees.push({ policy, eur: fee });
         break;
       case 'refillPointStatus':
         // No point id, no site id, or a slash that would make SITE/POINT
@@ -131,10 +143,13 @@ export async function parseStatus(chunks) {
     text = '';
   });
   let err = null;
-  p.on('error', e => { err = e; });
+  p.on('error', e => { err ??= e; });
 
   const dec = new TextDecoder();
+  let bytes = 0;
   for await (const c of chunks) {
+    bytes += c.length;
+    if (bytes > MAX_NAP_BYTES) throw new Error('NAP status feed too large');
     p.write(dec.decode(c, { stream: true }));
     if (err) throw err;
   }
@@ -148,7 +163,7 @@ export async function parseStatus(chunks) {
 // Same output as parseStatus. Statuses go through the same allow-list, so a
 // word we don't know is `other`, never read as usable.
 export function parseArchive(buf) {
-  const raw = buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf, { maxOutputLength: 4 * ARCHIVE_MAX_BYTES }) : buf;
+  const raw = buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf, { maxOutputLength: 64 * 1024 * 1024 }) : buf;
   const obj = JSON.parse(raw.toString('utf8'));
   if (!obj || typeof obj.points !== 'object' || obj.points === null || typeof obj.publishedAt !== 'string') {
     throw new Error('archive status: unexpected shape');
@@ -159,7 +174,7 @@ export function parseArchive(buf) {
     if (!v || typeof v !== 'object') continue;
     const status = STATUSES.has(v.s) ? v.s : 'other';
     if (status === 'other') otherStatuses++;
-    const fees = (Array.isArray(v.f) ? v.f : []).filter(f => f && typeof f.policy === 'string' && Number.isFinite(f.eur));
+    const fees = (Array.isArray(v.f) ? v.f : []).filter(f => f && typeof f.policy === 'string' && okFee(f.eur));
     points.set(k, { status, fees: fees.map(f => ({ policy: f.policy, eur: f.eur })) });
   }
   return { publicationTime: obj.publishedAt, points, otherStatuses };

@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
+import { fold } from './text.js';
 
 const ROOT = new URL('../voltaria/', import.meta.url);
 const SAFE = /^[a-z0-9][a-z0-9-]*$/;
@@ -71,11 +72,11 @@ export const getGuide = topic => {
 export const getFacts = (topic, query, lang = 'pt', now = new Date()) => {
   const entries = load().facts.get(topic);
   if (!entries) throw new Error(`Unknown facts topic "${topic}".`);
-  const words = (query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const words = fold(query).split(/\s+/).filter(Boolean);
   return entries
     .filter(e => !e.validFrom || new Date(e.validFrom) <= now)
     .map(e => ({ e, text: e.text?.[lang] ?? e.text?.pt ?? e.text?.en ?? '' }))
-    .filter(({ text }) => words.every(w => text.toLowerCase().includes(w)))
+    .filter(({ text }) => { const hay = fold(text); return words.every(w => hay.includes(w)); })
     .map(({ e, text }) => ({
       id: e.id, text, source: e.source, checkedAt: e.checkedAt,
       validFrom: e.validFrom, validTo: e.validTo,
