@@ -48,6 +48,8 @@ So new data shows up at most an hour after each refresh, for almost no traffic: 
 
 ## The format
 
+nap-dashboard writes this file, and its [`docs/network-model.md`](https://github.com/CarregaErvilhas/nap-dashboard/blob/main/docs/network-model.md) is the producer's spec: how each block is built, joined and guarded. This section is the consumer's side: the fields ohmigo reads and what it does with them. When the two disagree, the producer is right and this page is stale.
+
 ```json
 {
   "schema": 1,
