@@ -18,13 +18,7 @@ const expected = JSON.parse(read('expected.json'));
 // listed path must keep differing, so a fix shows up as a failure here and
 // the entry gets removed. Fixing the behaviour is a separate decision.
 const KNOWN = {
-  status: {
-    'points["QA0002/5"].status': 'an empty <status/> stays an empty string, not "other"',
-    'points["QA0002/6"].status': 'a point with no <status> gets null, not "other"',
-    'points["QA0002/8"].fees': 'an empty <minimumDeliveryFee/> is read as 0 € (Number("") is 0), not as no fee',
-    'points["QA0002/A/B"]': 'a slash in a point id is kept, so the SITE/POINT key is ambiguous',
-    'points["null/Z1"]': 'a point in a site with no reference is keyed "null/Z1" instead of dropped',
-  },
+  status: {},
 };
 
 // Small odd-sized chunks, so text and multi-byte characters split across writes.

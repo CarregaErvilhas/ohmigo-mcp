@@ -52,7 +52,8 @@ export const revalidate = etag => ({ 'if-none-match': etag, 'cache-control': 'ma
 export const pointKey = (siteId, pointId) => `${siteId}/${pointId}`;
 
 // What the feed says about a socket (docs/03-live-status.md has what each
-// means). It goes into answers as it is, so anything else becomes `other`:
+// means). It goes into answers as it is, so anything else, empty or missing
+// included, becomes `other`:
 // not `unknown`, which counts as usable and could send a driver to a socket
 // reporting a fault under a word we've never seen.
 const STATUSES = new Set(['available', 'charging', 'unknown', 'outOfOrder', 'inoperative', 'blocked', 'planned']);
@@ -109,17 +110,21 @@ export async function parseStatus(chunks) {
     switch (n.local) {
       case 'publicationTime': if (stack.length === 1) publicationTime = v; break;
       case 'status':
-        if (!point) break;
-        point.status = !v || STATUSES.has(v) ? v : 'other';
-        if (point.status === 'other') otherStatuses++;
+        if (point) point.status = v;
         break;
       case 'pricingPolicy': policy = v; break;
-      case 'minimumDeliveryFee': fee = Number(v); break;
+      case 'minimumDeliveryFee': fee = v ? Number(v) : null; break;
       case 'energyPricingPolicy':
         if (point && policy && Number.isFinite(fee)) point.fees.push({ policy, eur: fee });
         break;
       case 'refillPointStatus':
-        if (point?.id) points.set(pointKey(site, point.id), { status: point.status, fees: point.fees });
+        // No point id, no site id, or a slash that would make SITE/POINT
+        // ambiguous: nothing to key it by.
+        if (point?.id && site && !point.id.includes('/')) {
+          const status = STATUSES.has(point.status) ? point.status : 'other';
+          if (status === 'other') otherStatuses++;
+          points.set(pointKey(site, point.id), { status, fees: point.fees });
+        }
         point = null;
         break;
     }
@@ -152,8 +157,8 @@ export function parseArchive(buf) {
   let otherStatuses = 0;
   for (const [k, v] of Object.entries(obj.points)) {
     if (!v || typeof v !== 'object') continue;
-    let status = typeof v.s === 'string' ? v.s : null;
-    if (status && !STATUSES.has(status)) { status = 'other'; otherStatuses++; }
+    const status = STATUSES.has(v.s) ? v.s : 'other';
+    if (status === 'other') otherStatuses++;
     const fees = (Array.isArray(v.f) ? v.f : []).filter(f => f && typeof f.policy === 'string' && Number.isFinite(f.eur));
     points.set(k, { status, fees: fees.map(f => ({ policy: f.policy, eur: f.eur })) });
   }
