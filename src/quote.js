@@ -357,7 +357,7 @@ function directOptions(direct, session, t, region, mine = new Set(), minutes = s
     return {
     kind: 'direct', offerId: offer.id, label: offer.label, provider: offer.provider, ...(offer.audience && { audience: offer.audience }),
     ...(offer.cemeTariffs?.some(k => mine.has(k)) && { listed: true, viaTariff: true }),
-    total, eurPerKwh, ...(eurPerMin && { eurPerMin }), ...(offer.sessionEur && { sessionEur: offer.sessionEur }), walkUp: !!offer.walkUp, ...(offer.until && { until: offer.until }),
+    total, eurPerKwh, ...(eurPerMin && { eurPerMin }), ...(offer.sessionEur && { sessionEur: offer.sessionEur }), walkUp: !!offer.walkUp, ...(offer.until && { until: offer.until }), ...(offer.priceChange && { priceChange: true }),
     subscription: offer.subscription ? { ...(offer.fee || {}), text: offer.fee ? t('option.fee', offer.fee) : t('option.feeUnknown') } : null,
     ...(back && { cashback: back }), ...(signupFee && { signupFee }),
     // What holds for every direct price (outside the CEME system, final with
@@ -369,7 +369,7 @@ function directOptions(direct, session, t, region, mine = new Set(), minutes = s
       offer.walkUp && t('option.walkUp'),
       eurPerMin && t('option.minuteFee', { eur: eurPerMin, minutes: Math.round(minutes) }),
       offer.sessionEur && t('option.sessionFee', { eur: offer.sessionEur }),
-      offer.until && t('option.until', { until: offer.until }),
+      offer.until && t(offer.priceChange ? 'option.priceChange' : 'option.until', { until: offer.until }),
       back && t('option.cashback', back),
       signupFee && t('option.signupFee', signupFee),
       isStale(offer) && t('option.stale'),

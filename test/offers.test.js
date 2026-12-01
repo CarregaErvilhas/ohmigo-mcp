@@ -287,6 +287,25 @@ test('offersAt: operator offers + MOBI.E-wide ones, priced for the band', () => 
   assert.ok(!offersAt(ionity, { kw: 22, dc: false, regime: 'mobie' }).some(x => x.offer.id === 'ionity-tpa-ionity'));
 });
 
+test('offersAt: Atlante\'s app prices switch to the 2027 single price on 1 Jan', () => {
+  const dc = { kw: 150, dc: true, regime: 'mobie' };
+  const priceOf = (site, id, at) => offersAt(site, dc, [], new Date(at)).find(x => x.offer.id === id)?.eurPerKwh;
+  const atla = { id: 'ATL-X', operatorId: 'ATLA', region: 'CONT' }, other = { id: 'OTH-X', operatorId: 'XXXX', region: 'CONT' };
+  const dec = '2026-12-31T23:30:00Z', jan = '2027-01-01T00:30:00Z';
+  assert.equal(priceOf(other, 'atlante-app-myatlante-rede-mobi-e', dec), 0.55);
+  assert.equal(priceOf(other, 'atlante-app-myatlante-rede-mobi-e', jan), undefined);
+  assert.equal(priceOf(other, 'atlante-app-myatlante-2027', dec), undefined);
+  assert.equal(priceOf(other, 'atlante-app-myatlante-2027', jan), 0.6);
+  assert.equal(priceOf(other, 'atlante-atlante-go-8-mes-rede-mobi-e', dec), 0.49);
+  assert.equal(priceOf(other, 'atlante-atlante-go-2027', jan), 0.54);
+  // Business keeps its two scopes; both are 0.54 from 1 Jan.
+  assert.equal(priceOf(atla, 'atlante-app-myatlante-business-atlante', dec), 0.45);
+  assert.equal(priceOf(atla, 'atlante-app-myatlante-business-2027-atlante', jan), 0.54);
+  assert.equal(priceOf(other, 'atlante-app-myatlante-business-rede-mobi-e', dec), 0.49);
+  assert.equal(priceOf(other, 'atlante-app-myatlante-business-2027-rede-mobi-e', jan), 0.54);
+  assert.equal(priceOf(atla, 'atlante-app-myatlante-business-2027-atlante', dec), undefined);
+});
+
 test('offersAt: a promotion ends on its `until` day and the regular price takes over', () => {
   const telpark = { id: 'EPK-X', operatorId: 'EPKS', region: 'CONT' }, ac = { kw: 22, dc: false, regime: 'mobie_sem_tarifa' };
   const own = at => offersAt(telpark, ac, [], new Date(at)).filter(x => x.offer.scope.operatorIds?.includes('EPKS'));
@@ -435,7 +454,7 @@ test('cashback and signupFee: checked, picked by the day and the network, never 
   assert.equal(go(other, '2026-11-28').cashback.pct, 40);
   assert.equal(go(atlante, '2026-12-05').cashback.pct, 50);
   assert.equal(go(other, '2026-12-05').cashback.pct, 20);
-  assert.equal(go(atlante, '2027-01-02').cashback, undefined);
+  assert.equal(go(atlante, '2027-01-02'), undefined, 'atlante-atlante-go-2027 takes over, with no ChargeBack');
   // The lower fee is for signing up by its last day.
   assert.equal(go(atlante, '2026-11-30').signupFee.eur, 5.99);
   assert.equal(go(atlante, '2026-12-01').signupFee, undefined);
@@ -446,6 +465,10 @@ test('cashback and signupFee: checked, picked by the day and the network, never 
   assert.deepEqual(o.cashback, { pct: 100, eur: 19.6, spendAt: 'Atlante', until: '2026-11-30' });
   assert.equal(o.subscription.eur, 7.99);
   assert.match(o.note, /Devolve 100 % \(19,60 €\) em crédito na app, para gastar em carregamentos seguintes nos postos Atlante, em carregamentos iniciados até 2026-11-30\. Não é dinheiro e só vale se voltares a carregar lá: nunca o subtraias a este preço nem apresentes um custo líquido\./);
+  // A regular price with an announced change is not called a promotion.
+  assert.match(o.note, /Preço atual, para carregamentos iniciados até 2026-12-31; o fornecedor anunciou um preço novo a partir do dia seguinte\./);
+  assert.doesNotMatch(o.note, /promocional/);
+  assert.equal(o.priceChange, true);
   assert.match(o.note, /Quem aderir entre 2026-11-27 e 2026-11-30 paga 5,99 €\/mês enquanto mantiver a subscrição, só para novas adesões\./);
   const [en] = directOptionsForTest([x], { kwh: 40 }, 'en', 'CONT');
   assert.match(en.note, /Gives back 100 % of it \(19.60 €\) as credit/);

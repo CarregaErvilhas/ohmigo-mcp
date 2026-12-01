@@ -78,6 +78,8 @@ Never edit `custofinal.json` by hand: the next scrape would overwrite it. Use `m
 
 `"until"` / `"from"` (optional, `YYYY-MM-DD`, both days included): when the offer applies, by the civil day the charge starts where the charger is. A launch promotion is two offers: the discounted price with `until`, the regular one with `from` the next day (Telpark's app). The option then says it's a promotion and until when (`until` on it), and a charge planned after that day gets the regular price.
 
+`"priceChange": true` (optional, with `until`): the price isn't a promotion, the provider has announced a new regular price from the day after `until` (Atlante's single 2027 price). It's the same pair of offers, but the option says it's the current price and that a new one starts the next day (`priceChange` on it), instead of calling it promotional. Give the outgoing offer its `prices` explicitly, even when it comes from the blog: the scrape may pick up the new price before the switch.
+
 Two extras never change the total, so the option's note says what they are and that they're left out of it:
 
 - `"cashback"`: part of what you pay comes back as credit in the provider's app for later charges (Atlante's ChargeBack, paid in GreenGems). It's a list of rows `{ pct, network?, from?, until?, spendAt }`; the first row active on the charge's day whose `network` (a label of `networks.json`; none = any charger) holds the site wins, so put a short campaign that raises it before the regular rows. `spendAt` names where the credit can be spent. Credit isn't money, so it never comes off the total; the option gets `cashback: { pct, eur, spendAt, until }`.
