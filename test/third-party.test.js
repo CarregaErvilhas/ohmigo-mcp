@@ -184,11 +184,11 @@ test('third-party: words that hide nothing visible go: default ignorables and bl
 const feed = status => `<?xml version="1.0"?><p xmlns="urn:d" xmlns:n="urn:e"><n:energyInfrastructureSiteStatus><n:reference id="S"/><n:refillPointStatus><n:reference id="P"/><n:status>${status}</n:status></n:refillPointStatus></n:energyInfrastructureSiteStatus></p>`;
 const parsed = v => parseStatus([new TextEncoder().encode(feed(v))]);
 
-test('third-party: a live status outside the known values is `other`, and an empty one stays empty', async () => {
+test('third-party: a live status outside the known values or empty is `other`', async () => {
   const status = async v => (await parsed(v)).points.get('S/P').status;
   assert.equal(await status('faulted'), 'other');
   assert.equal((await parsed('faulted')).otherStatuses, 1);
-  assert.equal(await status(''), '');
+  assert.equal(await status(''), 'other');
   for (const known of ['available', 'charging', 'unknown', 'outOfOrder', 'inoperative', 'blocked', 'planned']) assert.equal(await status(known), known);
 });
 
