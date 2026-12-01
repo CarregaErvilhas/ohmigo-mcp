@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { onNetwork, promosHere, promoTips, withPromos } from '../src/promos.js';
+import { forgetUnknownNetworks, onNetwork, promosHere, promoTips, unknownNetworks, withPromos } from '../src/promos.js';
 import { translator } from '../src/i18n.js';
 
 // What ceme-v2 sends in each tariff's `promos` (see its docs/04).
@@ -15,6 +15,17 @@ test('onNetwork: by the operator ids in offers/networks.json', () => {
   assert.equal(onNetwork(galp, 'Rede Mobi.E'), true, 'scope mobie = every MOBI.E charger');
   assert.equal(onNetwork(powerdot, 'Alguns Mobi.E'), false, "scope unknown: can't tell which, so none");
   assert.equal(onNetwork(powerdot, 'Rede Inventada'), false, 'a label networks.json lacks matches nothing');
+});
+
+test('onNetwork: a label networks.json lacks is remembered for /healthz', () => {
+  forgetUnknownNetworks();
+  assert.equal(onNetwork(powerdot, 'Rede Inventada'), false);
+  assert.equal(onNetwork(powerdot, null), true);
+  assert.equal(onNetwork(powerdot, 'Powerdot'), true);
+  assert.deepEqual(unknownNetworks(), ['Rede Inventada'], 'only the unknown label, not null or a known one');
+  onNetwork(powerdot, 'Outra', { Powerdot: { operatorIds: ['HORZ'] } });
+  assert.deepEqual(unknownNetworks(), ['Rede Inventada'], "a test's own networks are not the real file");
+  forgetUnknownNetworks();
 });
 
 test('promosHere: only the ones at this network', () => {

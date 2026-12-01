@@ -26,6 +26,7 @@ import { envNumber, MAX_TIMER_MS } from './env.js';
 import { LiveStatus } from './live.js';
 import { chargers, dump, forgetDump } from './dump.js';
 import { createServer, QA } from './mcp.js';
+import { unknownNetworks } from './promos.js';
 import { SiteUsage } from './usage.js';
 import { GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MANIFEST, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL } from './site.js';
 import { INDEXNOW_KEY, indexNowSubmit } from './indexnow.js';
@@ -236,12 +237,15 @@ function health(detail) {
   // hours late, but past 2 days the pipeline is broken.
   if (ageH > 2 * 24) problems.push('dataset: older than 2 days');
   if (datasetRefused) problems.push('dataset: last update refused');
+  const unknownLabels = unknownNetworks();
+  if (unknownLabels.length) problems.push('promos: network label not in offers/networks.json');
   const summary = {
     ok: true, status: problems.length ? 'degraded' : 'ok', problems, version: VERSION, commit: COMMIT, source: SOURCE_URL,
     dataAsOf: ds.generatedAt, dataAgeHours: Math.round(ageH * 10) / 10,
   };
   if (!detail) return summary;
   if (datasetRefused) summary.datasetRefused = datasetRefused;
+  if (unknownLabels.length) summary.promoNetworksUnknown = unknownLabels;
   const mem = process.memoryUsage();
   return {
     ...summary, live: lv, ceme, tools: statsSummary(),
