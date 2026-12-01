@@ -234,7 +234,7 @@ export function render(lang) {
     .replace(/<html lang="[^"]*">/, `<html lang="${HTML_LANG[lang]}">`)
     .replace(/<title>[^<]*<\/title>/, `<title>${attr(text(t['meta.title']))}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(text(t['meta.desc']))}">`)
-    .replace(/<!-- seo:[^>]*-->/, head(lang))
+    .replace(/<!-- seo:[^>]*-->/, () => head(lang))
     // Every data-i element is empty in the source (test/site.test.js).
     .replace(/(<(\w+)\b[^>]*\bdata-i="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => open + (t[key] ?? '') + close)
     // Names for screen readers: an attribute, so data-i can't fill them.

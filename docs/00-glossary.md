@@ -58,7 +58,7 @@ Everything above except the OPC fee (energy, TAR, IEC, EGME, VAT on the energy) 
 
 **MOBI.E code** — the site code on the charger's sticker, a municipality code plus a number (`LRA-00156` is in Leiria). The NAP site id adds the operator's prefix (`GLP-LRA-00156`); each socket adds its number (`LRA-00156-02`).
 
-**nap-dashboard** — a sibling project that downloads and cleans the NAP and MOBI.E files every week. It builds the dataset ohmigo loads ([05](05-dataset.md)).
+**nap-dashboard** — a sibling project that downloads and cleans the NAP and MOBI.E files four times a day. It builds the dataset ohmigo loads ([05](05-dataset.md)).
 
 **operator_id** — the NAP's short code for an operator (IONY = IONITY, HORZ = Powerdot, ATLA = Atlante). More reliable than the name: Atlante appears under seven spellings, all with the same id.
 

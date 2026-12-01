@@ -54,6 +54,21 @@ test('usage: too little behind it says nothing; an hour with under two days per 
   assert.equal(summarise(thin).busy.wd[10], null);
 });
 
+test('usage: 5-element buckets (with shared-socket occupancy) and invalid tz are handled safely', () => {
+  const v5 = structuredClone(entry);
+  for (const p of Object.values(v5.p)) {
+    p.d = p.d.map(b => (b ? [...b, 50] : b));
+    p.w = p.w.map(b => [...b, 0]);
+  }
+  const s = summarise(v5, 28);
+  assert.equal(s.days, 28);
+  assert.equal(s.down, 12.5);
+  assert.equal(s.busy.wd[10], 50);
+  const badTz = structuredClone(v5);
+  badTz.tz = 'Not/A_Zone';
+  assert.equal(summarise(badTz, 28).tz, undefined);
+});
+
 const file = sites => gzipSync(Buffer.from(JSON.stringify({ v: 1, heat: { days: 28 }, sites })));
 const reply = (buf, status = 200) => ({ ok: status === 200, status, body: [buf] });
 

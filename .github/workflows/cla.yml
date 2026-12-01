@@ -38,6 +38,6 @@ jobs:
         and sign it by commenting on this pull request with exactly the sentence below.
         You only sign once.
       allsigned-comment: All contributors have signed the CLA. Thanks!
-      allowlist: FernandoMiguel,*[bot]
+      allowlist: FernandoMiguel,dependabot[bot],github-actions[bot]
       signatures-path: signatures/v1/cla.json
       branch: cla-signatures

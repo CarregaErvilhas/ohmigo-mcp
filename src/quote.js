@@ -586,7 +586,7 @@ export async function quotePoint(hit, car, opts = {}) {
     if (e.refused) base.cemeHeldBack = true;
     base.note = t(e.refused ? 'note.cemeBusy' : 'note.noCeme');
     base.driverNote = t(e.refused ? 'note.cemeBusy.driver' : 'note.noCeme.driver');
-    base.options.push(...(adhoc ? [adhoc] : []), ...directOptions(direct, session, t, base.region, undefined, pluggedMinutes));
+    base.options.push(...(adhoc ? [adhoc] : []), ...directOptions(direct, session, t, base.region, mine, pluggedMinutes));
     base.options.sort((a, b) => a.total - b.total);
     base.best = bestOption(base.options, null);
     return base;

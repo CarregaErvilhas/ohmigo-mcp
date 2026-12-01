@@ -49,7 +49,7 @@
   .banner { font-size: 12.5px; padding: 6px 10px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 6px; }
   .st { font-weight: 600; }
   .st-available { color: var(--accent); }
-  .st-charging, .st-outOfOrder, .st-inoperative, .st-blocked, .st-other { color: #c0392b; }
+  .st-charging, .st-otherSocketCharging, .st-outOfOrder, .st-inoperative, .st-blocked, .st-other { color: #c0392b; }
 </style>
 </head>
 <body>
@@ -88,7 +88,8 @@
       estimates: 'Estimates.',
       foot: (at, stale, day) => `Estimates. ${at ? `Status from the NAP at ${at}${stale ? ' (may be stale)' : ''}.` : 'Live status unavailable.'} Chargers as of ${day}.`,
       credit: 'Direct prices: Preços (finais) kWh Portugal, by Alexandre Moleiro (custofinal.blogspot.com).',
-      status: { available: 'Available', charging: 'In use', outOfOrder: 'Out of order', inoperative: 'Out of order', blocked: 'Blocked', unknown: 'Status unknown', planned: 'Planned', other: 'Check on site' },
+      status: { available: 'Available', charging: 'In use', otherSocketCharging: 'Busy (shared socket)', outOfOrder: 'Out of order', inoperative: 'Out of order', blocked: 'Blocked', unknown: 'Status unknown', planned: 'Planned', other: 'Check on site' },
+      na: 'n/a', forCar: kw => `(${kw} kW for your car)`, at400v: kw => `(${kw} kW at 400 V)`,
     },
     pt: {
       waiting: 'À espera dos resultados…', none: 'Sem resultados.', away: 'km daqui',
@@ -104,7 +105,8 @@
       estimates: 'Estimativas.',
       foot: (at, stale, day) => `Estimativas. ${at ? `Estado do PAN às ${at}${stale ? ' (pode estar desactualizado)' : ''}.` : 'Estado em tempo real indisponível.'} Postos de ${day}.`,
       credit: 'Preços directos: Preços (finais) kWh Portugal, de Alexandre Moleiro (custofinal.blogspot.com).',
-      status: { available: 'Livre', charging: 'Ocupado', outOfOrder: 'Avariado', inoperative: 'Avariado', blocked: 'Bloqueado', unknown: 'Estado desconhecido', planned: 'Planeado', other: 'Confirmar no local' },
+      status: { available: 'Livre', charging: 'Ocupado', otherSocketCharging: 'Ocupado (tomada partilhada)', outOfOrder: 'Avariado', inoperative: 'Avariado', blocked: 'Bloqueado', unknown: 'Estado desconhecido', planned: 'Planeado', other: 'Confirmar no local' },
+      na: 'n/d', forCar: kw => `(${kw} kW no teu carro)`, at400v: kw => `(${kw} kW a 400 V)`,
     },
   };
   let lang = 'en';
@@ -112,7 +114,7 @@
   const setLang = l => { lang = String(l || '').toLowerCase().startsWith('pt') ? 'pt' : 'en'; document.documentElement.lang = lang; };
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const eur = v => v == null ? 'n/a' : v.toLocaleString(lang === 'pt' ? 'pt-PT' : 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const eur = v => v == null ? S().na : v.toLocaleString(lang === 'pt' ? 'pt-PT' : 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   // Coordinates go into an attribute: numbers only.
   const coord = v => Number.isFinite(Number(v)) ? Number(v) : '';
   const km = v => v.toLocaleString(lang === 'pt' ? 'pt-PT' : 'en', { maximumFractionDigits: 1 });
@@ -135,7 +137,8 @@
   // hangs from (BT or MT), as the text summary writes it.
   const socket = q => {
     const plug = q.connector ?? null;
-    return `${esc(q.kw ?? '?')} kW ${esc(plug ?? '?')}${plug == null ? '' : q.dc ? ' DC' : ' AC'}${q.tar ? ` · ${esc(q.tar)}` : ''}`;
+    const cap = q.kwForCar != null ? ` ${esc(S().forCar(q.kwForCar))}` : q.kwAt400V != null ? ` ${esc(S().at400v(q.kwAt400V))}` : '';
+    return `${esc(q.kw ?? '?')} kW${cap} ${esc(plug ?? '?')}${plug == null ? '' : q.dc ? ' DC' : ' AC'}${q.tar ? ` · ${esc(q.tar)}` : ''}`;
   };
 
   function render(data, meta) {
@@ -189,11 +192,11 @@
           <dt>${s.assumes}</dt><dd>${assumptions.map(esc).join('; ')}</dd>
           ${q.private ? '' : `<dt>${s.point}</dt><dd>${esc(q.pointId)}</dd>`}
         </dl>
-        ${q.private ? '' : `<button data-lat="${coord(q.lat)}" data-lon="${coord(q.lon)}">${s.directions}</button>`}</details>
+        ${q.private ? '' : `<button data-lat="${coord(q.lat)}" data-lon="${coord(q.lon)}" aria-label="${esc(`${s.directions}: ${q.operator || q.pointId}`)}">${s.directions}</button>`}</details>
       </div>`;
     }).join('');
     const lv = data.live || {};
-    const at = lv.publishedAt ? new Date(lv.publishedAt).toLocaleTimeString(lang === 'pt' ? 'pt-PT' : 'en', { hour: '2-digit', minute: '2-digit' }) : null;
+    const at = lv.publishedAt ? new Date(lv.publishedAt).toLocaleTimeString(lang === 'pt' ? 'pt-PT' : 'en', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }) : null;
     const hasDirect = rows.some(q => [q.best, ...(q.options || [])].some(o => o?.kind === 'direct'));
     document.getElementById('foot').textContent = (rows.some(q => q.unlistedCheaper) ? s.unlistedAsk + ' ' : '')
       + (data.private ? s.estimates : s.foot(at, !lv.fresh || !!lv.outdated, (data.dataAsOf || '').slice(0, 10)))

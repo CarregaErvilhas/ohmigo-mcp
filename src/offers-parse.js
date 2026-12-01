@@ -150,7 +150,7 @@ const BAND_KEYS = new Set(Object.values(BANDS));
 const decode = s => s
   .replace(/<[^>]+>/g, '')
   .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&le;/g, '≤').replace(/&ge;/g, '≥').replace(/&nbsp;/g, ' ')
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&')
+  .replace(/&#(\d+);/g, (_, n) => { const c = Number(n); return c >= 0 && c <= 0x10FFFF ? String.fromCodePoint(c) : ''; }).replace(/&amp;/g, '&')
   .replace(/\s+/g, ' ').trim();
 
 const cells = rowHtml => [...rowHtml.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(m => decode(m[1]));

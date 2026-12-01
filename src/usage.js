@@ -4,8 +4,9 @@
 // A site's file is the FNV-1a hash of its NAP id, mod 256 (shardOf; the
 // site's uso.js and site_history.shard_of hash the same way).
 //
-// Each socket has buckets [cells, charging, available, down]: cells is how many
-// socket-hours had a status read, the other three are hundredths of a cell. So
+// Each socket has buckets [cells, charging, available, down] (or 5 elements with
+// shared-socket occupancy appended): cells is how many
+// socket-hours had a status read, the other elements are hundredths of a cell. So
 // charging / cells is already a percentage, and buckets of different sockets
 // add up. `w` is the last 4 weeks by local weekday x hour (Monday 0:00 first),
 // `d` the last 30 local days. An hour nobody read is no cell at all, never 0 %.
@@ -13,9 +14,14 @@
 // lookup_charger asks for the few sites it shows. A file is fetched on demand,
 // turned at once into one small summary per site (the shape siteHistory reads)
 // and dropped: the 256 files hold ~90 MB of JSON, the summaries a few MB.
-import { gunzipSync } from 'node:zlib';
+import { gunzip as gunzipCb } from 'node:zlib';
+import { promisify } from 'node:util';
 import { DEFAULT_URL } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
+
+const gunzip = promisify(gunzipCb);
+const MAX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
+const MAX_SHARD_CONCURRENCY = 4;
 
 const TTL_MS = envNumber('SITE_USAGE_TTL_SECONDS', 3600) * 1000;
 // A file that failed is not asked for again for a while.
@@ -38,8 +44,12 @@ export function shardOf(id) {
   return (h % SHARDS).toString(16).padStart(2, '0');
 }
 
-const okBucket = b => Array.isArray(b) && b.length === 4 && b.every(v => Number.isFinite(v) && v >= 0) && b[0] > 0;
+const okBucket = b => Array.isArray(b) && b.length >= 4 && b.every(v => Number.isFinite(v) && v >= 0) && b[0] > 0;
 const pct = (part, cells) => Math.round((part / cells) * 10) / 10;
+const validTz = tz => {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
+  try { new Intl.DateTimeFormat('en-GB', { timeZone: tz }); return true; } catch { return false; }
+};
 
 // One site of a file -> { days, down, busy: { wd, we }, tz }, or undefined.
 // days and down cover the same 4 weeks as the profile.
@@ -77,7 +87,7 @@ export function summarise(entry, heatDays = 28) {
   return {
     days, down: pct(down, cells),
     ...(busy && (busy.wd.some(v => v != null) || busy.we.some(v => v != null)) && { busy }),
-    ...(typeof entry.tz === 'string' && { tz: entry.tz }),
+    ...(validTz(entry.tz) && { tz: entry.tz }),
   };
 }
 
@@ -103,7 +113,7 @@ export class SiteUsage {
     }
     const buf = Buffer.concat(chunks);
     // GitHub Pages serves .json.gz as a gzip file, not as gzip-encoded JSON.
-    const raw = buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf, { maxOutputLength: 64 * MAX_BYTES }) : buf;
+    const raw = buf[0] === 0x1f && buf[1] === 0x8b ? await gunzip(buf, { maxOutputLength: MAX_UNCOMPRESSED_BYTES }) : buf;
     const obj = JSON.parse(raw.toString('utf8'));
     if (obj?.v !== 1 || typeof obj.sites !== 'object' || obj.sites === null) throw new Error(`site usage ${xx}: unexpected shape`);
     const heatDays = Number.isInteger(obj.heat?.days) && obj.heat.days > 0 ? obj.heat.days : 28;
@@ -135,8 +145,12 @@ export class SiteUsage {
   async get(ids) {
     const out = new Map();
     const want = [...new Set(ids)];
-    const shards = await Promise.all([...new Set(want.map(shardOf))].map(xx => this.shard(xx).then(s => [xx, s])));
-    const by = new Map(shards);
+    const needed = [...new Set(want.map(shardOf))];
+    const by = new Map();
+    for (let i = 0; i < needed.length; i += MAX_SHARD_CONCURRENCY) {
+      const batch = await Promise.all(needed.slice(i, i + MAX_SHARD_CONCURRENCY).map(xx => this.shard(xx).then(s => [xx, s])));
+      for (const [xx, s] of batch) by.set(xx, s);
+    }
     for (const id of want) {
       const s = by.get(shardOf(id))?.sites?.get(id);
       if (s) out.set(id, s);

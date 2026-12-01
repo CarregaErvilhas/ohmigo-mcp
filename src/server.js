@@ -208,7 +208,7 @@ Preferred-Languages: pt, en
 // The detail on /healthz is for whoever runs the server. Hashing first gives
 // timingSafeEqual two buffers of the same length, whatever was sent. No token
 // configured means nobody gets the detail.
-const HEALTHZ_TOKEN = process.env.HEALTHZ_TOKEN || null;
+const HEALTHZ_TOKEN = (process.env.HEALTHZ_TOKEN || '').trim() || null;
 // OpenAI's plugin directory proves we own the domain by fetching a token it
 // hands out during submission, as plain text. It isn't a secret (anyone can
 // read it here), but it changes per submission, so it lives in the
@@ -282,8 +282,8 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   // Health check for the hosting platform (and for you: it shows how fresh
   // the data is).
-  if (url.pathname === '/healthz') return send(res, 200, health(healthzAllowed(req.headers['x-healthz-token'])));
   const get = req.method === 'GET' || req.method === 'HEAD';
+  if (url.pathname === '/healthz' && get) return send(res, 200, health(healthzAllowed(req.headers['x-healthz-token'])));
   if ((url.pathname === '/' || url.pathname === '/en') && get) {
     // Old links chose the language with ?lang=; each language has its own URL now.
     const want = url.searchParams.get('lang');

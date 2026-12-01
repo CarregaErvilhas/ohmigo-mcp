@@ -69,7 +69,7 @@ const CEME_DOWN = 'ceme-v2 indisponível de momento.';
 const cemeStale = () => (D.staleSince ? `<p class="err">Dados do ceme-v2 de ${esc(D.staleSince)}: o serviço está a limitar pedidos, por isso podem estar desatualizados.</p>` : '');
 const PERIODS = ['VAZIO', 'FORA_VAZIO', 'CHEIAS', 'PONTA', 'SIMPLES'];
 const REGIME = { mobie: 'MOBI.E', mobie_sem_tarifa: 'MOBI.E sem tarifa OPC', sem_ceme: 'fora MOBI.E' };
-let D, tab = location.hash.slice(1) || 'resumo', q = '';
+let D, rawTab = location.hash.slice(1), tab = Object.hasOwn({ resumo: 1, tarifarios: 1, promos: 1, ofertas: 1, operadores: 1, notas: 1 }, rawTab) ? rawTab : 'resumo', q = '';
 const opOpen = new Map(); // operator key -> chargers (loaded on demand)
 const opLoad = new Map(); // operator key -> the latest request, so a late answer can't win
 
