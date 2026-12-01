@@ -47,6 +47,13 @@ export const NETWORKS = JSON.parse(readFileSync(new URL('../offers/networks.json
 
 const r2 = x => Math.round(x * 100) / 100;
 
+// Promotion network labels seen that networks.json doesn't have (onNetwork).
+// Capped: the labels come from another server.
+const MAX_UNKNOWN = 20;
+const unknown = new Set();
+export const unknownNetworks = () => [...unknown].sort();
+export const forgetUnknownNetworks = () => unknown.clear();
+
 // Is this site on the network a promotion names? An unknown label, or one we
 // can't pin to operators (scope "unknown"), matches nothing: better to miss a
 // discount than to promise one that isn't there.
@@ -58,7 +65,14 @@ export function onNetwork(site, network, networks = NETWORKS) {
   if (network == null) return true; // any MOBI.E charger
   if (site.private) return false;
   const n = networks[network];
-  if (!n) return false;
+  if (!n) {
+    // The label comes from ceme-v2's PROMOS and networks.json lives here, so
+    // nothing in CI ties the two. Remember it for /healthz, which is how a
+    // promotion that silently matches nothing gets noticed. Only for the real
+    // file: tests pass their own `networks`.
+    if (networks === NETWORKS && unknown.size < MAX_UNKNOWN) unknown.add(String(network).slice(0, 80));
+    return false;
+  }
   if (n.scope === 'mobie') return true;
   return !!n.operatorIds?.includes(site.operatorId);
 }
