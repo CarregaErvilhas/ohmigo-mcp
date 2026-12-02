@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Dataset, photoUrl } from '../src/data.js';
 import { parseHours } from '../src/hours.js';
-import { LiveStatus, parseStatus } from '../src/live.js';
+import { LiveStatus, SHARED, parseArchive, parseStatus, withShared } from '../src/live.js';
 import { rank } from '../src/quote.js';
 import { INSTRUCTIONS } from '../src/mcp.js';
 
@@ -307,4 +307,58 @@ test("third-party: olh'o'posto photos come as direct links to pictures.* or its 
   // The MCP gives the link as it is; a copied one still resolves on the dataset's site.
   assert.equal(photoUrl(s.photos[0].src), 'https://pictures.ocarroeletrico.com/EZC-AMD-00051.thumb.jpg?v=eddfb41c');
   assert.match(photoUrl('photos/0123456789abcdef.jpg'), /^https:\/\/postos\.ocarroeletrico\.com\/photos\/0123456789abcdef\.jpg$/);
+});
+
+test('third-party: site ids, point ids, connector and opc fees are sanitized', async () => {
+  const s = load({
+    id: 'A\u200b\n1', code: 'C\u0000D', region: 'CO\nNT',
+  }, [{
+    id: '1\u200d\n', kw: 50, connector: 'CCS\u200b\nCombo',
+    opc: {
+      REGULAR: { flat: [0.5, -1, 999], energy: [0.2], time: [{ eur: 0.1, from: 0, to: 10 }, { eur: 99, from: 0 }] },
+      AD_HOC_PAYMENT: {},
+      EVIL: { flat: [1] },
+    },
+  }]);
+  assert.equal(s.id, 'A 1');
+  assert.equal(s.code, 'CD');
+  assert.equal(s.region, 'CO NT');
+  assert.equal(s.points[0].id, '1');
+  assert.equal(s.points[0].connector, 'CCS Combo');
+  assert.deepEqual(s.points[0].opc, {
+    REGULAR: { flat: [0.5], energy: [0.2], time: [{ eur: 0.1, from: 0, to: 10 }] },
+    AD_HOC_PAYMENT: {},
+  });
+  const { NAP_NOTES } = await import('../src/offers.js');
+  for (const n of NAP_NOTES) assert.doesNotMatch(n.why, /[\x00-\x1f\u200b]/);
+});
+
+test('third-party: non-empty opc plans with all components invalid are dropped, while {} and 0 stay', () => {
+  assert.equal(load({}, [{ id: '1', kw: 50, opc: { AD_HOC_PAYMENT: { energy: [99] } } }]).points[0].opc, undefined);
+  assert.equal(load({}, [{ id: '1', kw: 50, opc: { REGULAR: { time: [{ eur: 99, from: 0 }] }, AD_HOC_PAYMENT: { bad: [1] } } }]).points[0].opc, undefined);
+  assert.deepEqual(load({}, [{ id: '1', kw: 50, opc: { AD_HOC_PAYMENT: { flat: [], energy: [], time: [] } } }]).points[0].opc, { AD_HOC_PAYMENT: {} });
+  assert.deepEqual(load({}, [{ id: '1', kw: 50, opc: { AD_HOC_PAYMENT: { energy: [0] } } }]).points[0].opc, { AD_HOC_PAYMENT: { energy: [0] } });
+});
+
+test('third-party: cleaned site/point ids and pairs match parseStatus, parseArchive and withShared', async () => {
+  const ds = new Dataset({
+    sites: [site({ id: 'S\u200b 1' }, [
+      { id: 'P\u200b 1', kw: 50, pair: ['P\u200b 2', 7] },
+      { id: 'P\u200d 2', kw: 50 },
+    ])],
+  });
+  const xml = `<?xml version="1.0"?><p xmlns="urn:d" xmlns:n="urn:e"><n:energyInfrastructureSiteStatus><n:reference id="S\u200b 1"/>`
+    + `<n:refillPointStatus><n:reference id="P\u200b 1"/><n:status>outOfOrder</n:status></n:refillPointStatus>`
+    + `<n:refillPointStatus><n:reference id="P\u200d 2"/><n:status>charging</n:status></n:refillPointStatus>`
+    + `</n:energyInfrastructureSiteStatus></p>`;
+  const st = await parseStatus([new TextEncoder().encode(xml)]);
+  const shared = withShared({ get: (sid, pid) => st.points.get(`${sid}/${pid}`) || null, info: () => ({}) }, ds.siteById);
+  assert.equal(shared.get(ds.sites[0].id, ds.sites[0].points[0].id)?.status, SHARED);
+
+  const arch = parseArchive(Buffer.from(JSON.stringify({
+    publishedAt: '2026-12-02T00:00:00Z',
+    points: { 'S\u200b 1/P\u200b 1': { s: 'outOfOrder', f: [] }, 'S\u200b 1/P\u200d 2': { s: 'charging', f: [] } },
+  })));
+  const sharedArch = withShared({ get: (sid, pid) => arch.points.get(`${sid}/${pid}`) || null, info: () => ({}) }, ds.siteById);
+  assert.equal(sharedArch.get(ds.sites[0].id, ds.sites[0].points[0].id)?.status, SHARED);
 });

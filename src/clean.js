@@ -23,6 +23,10 @@ const PHONE_MAX = 50; // two numbers: OSM lists them with a ';'
 const EMAIL_MAX = 100;
 const WEBSITE_MAX = 200;
 const CAPACITY_MAX = 200; // cars charging at once
+const ID_MAX = 60;
+const REGION_MAX = 20;
+const OPC_FEE_MAX = 50;
+const OPC_TIERS_MAX = 20;
 
 // Whitespace, listed: what counts as a space is not left to \s, which turns
 // U+FEFF (an invisible format character) into one and skips NEL (U+0085).
@@ -54,6 +58,7 @@ const text = max => (value, onCut) => cleanText(value, max, onCut);
 // as MOBI.E with no assumption saying so. Capped, it stays what it was: a code
 // nothing here knows, handled as today.
 const code = max => (value, onCut) => cleanText(String(value), max, onCut) ?? '?';
+export const cleanId = code(ID_MAX);
 
 // One value, or a few with ';' between them, which is how OSM lists a second
 // phone or email. All of them have to fit, or none is passed on.
@@ -82,6 +87,7 @@ const OPERATOR_ID_MAX = 12; // real ones have 4 characters
 const gridLevel = v => typeof v === 'string' && /^[A-Z]{2,3}$/.test(v) ? v : undefined;
 
 const NAP_FIELDS = {
+  id: cleanId, code: cleanId, region: code(REGION_MAX),
   name: text(NAME_MAX), operator: text(NAME_MAX), city: text(NAME_MAX),
   address: text(PLACE_MAX), locationDescription: text(PLACE_MAX),
   hours: text(HOURS_MAX), phone, website, operatorId: code(OPERATOR_ID_MAX),
@@ -174,7 +180,67 @@ function napFees(v, report) {
   return Object.keys(out).length ? out : undefined;
 }
 
+const opcFee = v => Number.isFinite(v) && v >= 0 && v <= OPC_FEE_MAX;
+function cleanOpcPlan(plan) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return undefined;
+  const out = {};
+  let hadInput = false;
+  for (const [k, v] of Object.entries(plan)) {
+    if (k === 'flat' || k === 'energy') {
+      if (!Array.isArray(v)) { hadInput = true; continue; }
+      if (v.length) hadInput = true;
+      const xs = v.slice(0, OPC_TIERS_MAX).filter(opcFee);
+      if (xs.length) out[k] = xs;
+    } else if (k === 'time') {
+      if (!Array.isArray(v)) { hadInput = true; continue; }
+      if (v.length) hadInput = true;
+      const tiers = v.slice(0, OPC_TIERS_MAX).filter(t =>
+        t && typeof t === 'object' && !Array.isArray(t)
+        && opcFee(t.eur)
+        && Number.isFinite(t.from) && t.from >= 0
+        && (t.to == null || (Number.isFinite(t.to) && t.to >= 0)),
+      ).map(t => ({ eur: t.eur, from: t.from, to: t.to ?? null }));
+      if (tiers.length) out.time = tiers;
+    } else {
+      hadInput = true;
+    }
+  }
+  return hadInput && !Object.keys(out).length ? undefined : out;
+}
+
+function cleanOpc(v, report) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out = {};
+  for (const [k, plan] of Object.entries(v)) {
+    if (k !== 'REGULAR' && k !== 'AD_HOC_PAYMENT') {
+      count(report, 'dropped point.opc key');
+      continue;
+    }
+    const clean = cleanOpcPlan(plan);
+    if (clean !== undefined) out[k] = clean;
+    else count(report, 'dropped point.opc plan');
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function cleanPoint(p, report) {
+  if (p.id != null) p.id = checked(cleanId, p.id, 'point.id', report);
+  if (p.pair != null) {
+    if (!Array.isArray(p.pair)) {
+      count(report, 'dropped point.pair');
+      delete p.pair;
+    } else {
+      if (p.pair.length > 20) count(report, 'cut point.pair');
+      const pair = [];
+      for (const x of p.pair.slice(0, 20)) {
+        const v = cleanText(x, ID_MAX, () => count(report, 'cut point.pair'));
+        if (v) pair.push(v);
+        else count(report, 'dropped point.pair');
+      }
+      if (pair.length) p.pair = pair;
+      else delete p.pair;
+    }
+  }
   // A blank level is how the NAP's blanks already arrive; the quote says so.
   if (p.level != null) p.level = checked(gridLevel, p.level, 'point.level', report) ?? null;
   if (p.regime != null) p.regime = checked(code(TAG_MAX), p.regime, 'point.regime', report);
@@ -182,6 +248,9 @@ function cleanPoint(p, report) {
   // written as a string upstream). It is no plug: null, like a blank level,
   // so the answers and filters never show or match the word.
   if (typeof p.connector === 'string' && /^(nan|none|null)?$/i.test(p.connector.trim())) p.connector = null;
+  if (p.connector != null) p.connector = checked(text(TAG_MAX), p.connector, 'point.connector', report) ?? null;
+  if (p.opc != null) p.opc = checked(v => cleanOpc(v, report), p.opc, 'point.opc', report);
+  if (p.opc === undefined) delete p.opc;
   // The NAP's fees for a MOBI.E socket MOBI.E has no tariff for (regime
   // mobie_sem_tarifa): { kwh, min, flat }, each optional, € without VAT. The
   // live feed's own numbers win (quote.js feePlan); these stand in when it has

@@ -123,10 +123,17 @@ function hitQuota(r, path) {
 function authHeaders() {
   if (KEY) return { 'x-api-key': KEY };
   if (session && session.until >= Date.now()) return { authorization: `Bearer ${session.token}` };
-  authing ??= fetch(`${BASE}/v1/session`, { method: 'POST', signal: AbortSignal.timeout(10_000) })
+  authing ??= fetch(`${BASE}/v1/session`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000) })
     .then(async r => {
-      if (r.status === 429) throw hitQuota(r, '/v1/session');
-      if (!r.ok) throw new Error(`ceme-v2 session: HTTP ${r.status}`);
+      if (r.status === 429) {
+        const err = hitQuota(r, '/v1/session');
+        await r.body?.cancel?.().catch(() => {});
+        throw err;
+      }
+      if (!r.ok) {
+        await r.body?.cancel?.().catch(() => {});
+        throw new Error(`ceme-v2 session: HTTP ${r.status}`);
+      }
       const { token, expires_in } = await r.json();
       session = { token, until: Date.now() + (expires_in - 60) * 1000 };
       return { authorization: `Bearer ${token}` };
@@ -155,9 +162,17 @@ async function attempt(path, init) {
     let r = await send(path, init);
     // An expired anonymous session: get a new one and try once more (the
     // body is a string, so it can be sent again).
-    if (r.status === 401 && !KEY) { session = null; r = await send(path, init); }
+    if (r.status === 401 && !KEY) {
+      await r.body?.cancel?.().catch(() => {});
+      session = null;
+      r = await send(path, init);
+    }
     if (r.status === 401 && !KEY) session = null;
-    if (r.status === 429) throw hitQuota(r, path);
+    if (r.status === 429) {
+      const err = hitQuota(r, path);
+      await r.body?.cancel?.().catch(() => {});
+      throw err;
+    }
     // A 4xx is our request's fault, not ceme-v2 being down: it answered.
     const down = r.status >= 500;
     if (!down) breaker.failures = 0;
@@ -174,6 +189,7 @@ async function attempt(path, init) {
 async function send(path, init) {
   return fetch(`${BASE}${path}`, {
     ...init,
+    redirect: 'error',
     headers: { 'content-type': 'application/json', ...(await authHeaders()), ...init.headers },
     signal: AbortSignal.timeout(10_000),
   });

@@ -27,6 +27,7 @@
 // those bands are priced again, the minutes included.
 
 import { readFileSync } from 'node:fs';
+import { cleanText } from './clean.js';
 import { bandFor, bandPrice } from './offers-parse.js';
 import { REGION_TZ } from './profile.js';
 import { onNetwork } from './promos.js';
@@ -83,7 +84,11 @@ export const forAudiences = (x, audiences = []) => !x.audience || audiences.incl
 // hand-made like manual.json). Outside MOBI.E the NAP's price is shown as the
 // operator's price unless a note here says otherwise; scope by operator id or
 // by site id.
-export const NAP_NOTES = read('nap-notes.json').notes;
+const NAP_NOTE_MAX = 1000;
+export const NAP_NOTES = read('nap-notes.json').notes.map(n => ({
+  ...n,
+  why: cleanText(n.why, NAP_NOTE_MAX) ?? '',
+}));
 export const noteFor = (notes, site) => notes.find(n =>
   n.scope.siteIds?.includes(site.id) || n.scope.operatorIds?.includes(site.operatorId)) ?? null;
 export const napNote = site => noteFor(NAP_NOTES, site);

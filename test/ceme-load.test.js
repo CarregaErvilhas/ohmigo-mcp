@@ -192,6 +192,15 @@ test('a call that waited in line checks the breaker before it goes out', async (
   assert.equal(calls.length, MAX_CONCURRENT);
 });
 
+test('ceme fetches set redirect: error', async () => {
+  const { simulate } = await fresh();
+  const inits = [];
+  globalThis.fetch = async (_url, init) => { inits.push(init); return new Response(JSON.stringify({ at: 'x', data: [] })); };
+  await simulate({ kwh: 5, at: at(0) });
+  assert.ok(inits.length >= 1);
+  for (const init of inits) assert.equal(init.redirect, 'error');
+});
+
 test('the cache is capped by total bytes, oldest out first', async () => {
   const { simulate, cemeHealth, MAX_CACHE_BYTES } = await fresh();
   const reply = JSON.stringify({ at: 'x', data: [], pad: 'x'.repeat(1024 * 1024) });
