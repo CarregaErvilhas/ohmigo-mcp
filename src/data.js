@@ -182,9 +182,19 @@ export class Dataset {
     const path = process.env.DATASET_PATH || (process.env.DATASET_URL ? null : localFile());
     if (path) return Dataset.check(JSON.parse(await readFile(path, 'utf8')));
     const url = process.env.DATASET_URL || DEFAULT_URL;
-    const res = await fetch(url, { headers: etag ? revalidate(etag) : {}, signal: AbortSignal.timeout(timeoutMs) });
-    if (res.status === 304) return null;
-    if (!res.ok) throw new Error(`dataset ${url}: HTTP ${res.status}`);
+    const res = await fetch(url, {
+      headers: etag ? revalidate(etag) : {},
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.status === 304) {
+      await res.body?.cancel?.().catch(() => {});
+      return null;
+    }
+    if (!res.ok) {
+      await res.body?.cancel?.().catch(() => {});
+      throw new Error(`dataset ${url}: HTTP ${res.status}`);
+    }
     const raw = JSON.parse(await readCapped(res, MAX_DATASET_BYTES));
     if (previous) notShrunk(raw, previous);
     const ds = Dataset.check(raw, { minSites: MIN_SITES });

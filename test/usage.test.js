@@ -92,3 +92,13 @@ test('usage: a file of the wrong shape or too big is refused', async () => {
   const big = new SiteUsage({ baseUrl: 'https://example.test/', fetchImpl: async () => ({ ok: true, status: 200, body: [Buffer.alloc(4 * 1024 * 1024)] }) });
   assert.equal((await big.get(['GLP-GDM-00060'])).size, 0);
 });
+
+test('usage: passes redirect: error to fetch', async () => {
+  const inits = [];
+  const u = new SiteUsage({
+    baseUrl: 'https://example.test/data/sites/',
+    fetchImpl: async (_url, init) => { inits.push(init); return reply(file({ 'GLP-GDM-00060': entry })); },
+  });
+  await u.get(['GLP-GDM-00060']);
+  assert.equal(inits[0]?.redirect, 'error');
+});

@@ -308,3 +308,27 @@ test("third-party: olh'o'posto photos come as direct links to pictures.* or its 
   assert.equal(photoUrl(s.photos[0].src), 'https://pictures.ocarroeletrico.com/EZC-AMD-00051.thumb.jpg?v=eddfb41c');
   assert.match(photoUrl('photos/0123456789abcdef.jpg'), /^https:\/\/postos\.ocarroeletrico\.com\/photos\/0123456789abcdef\.jpg$/);
 });
+
+test('third-party: site ids, point ids, connector and opc fees are sanitized', async () => {
+  const s = load({
+    id: 'A\u200b\n1', code: 'C\u0000D', region: 'CO\nNT',
+  }, [{
+    id: '1\u200d\n', kw: 50, connector: 'CCS\u200b\nCombo',
+    opc: {
+      REGULAR: { flat: [0.5, -1, 999], energy: [0.2], time: [{ eur: 0.1, from: 0, to: 10 }, { eur: 99, from: 0 }] },
+      AD_HOC_PAYMENT: {},
+      EVIL: { flat: [1] },
+    },
+  }]);
+  assert.equal(s.id, 'A 1');
+  assert.equal(s.code, 'CD');
+  assert.equal(s.region, 'CO NT');
+  assert.equal(s.points[0].id, '1');
+  assert.equal(s.points[0].connector, 'CCS Combo');
+  assert.deepEqual(s.points[0].opc, {
+    REGULAR: { flat: [0.5], energy: [0.2], time: [{ eur: 0.1, from: 0, to: 10 }] },
+    AD_HOC_PAYMENT: {},
+  });
+  const { NAP_NOTES } = await import('../src/offers.js');
+  for (const n of NAP_NOTES) assert.doesNotMatch(n.why, /[\x00-\x1f\u200b]/);
+});

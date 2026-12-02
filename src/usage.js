@@ -102,13 +102,19 @@ export class SiteUsage {
   }
 
   async loadShard(xx) {
-    const res = await this.fetch(new URL(`${xx}.json.gz`, this.baseUrl), { signal: AbortSignal.timeout(this.timeoutMs) });
-    if (!res.ok) throw new Error(`site usage ${xx}: HTTP ${res.status}`);
+    const res = await this.fetch(new URL(`${xx}.json.gz`, this.baseUrl), { redirect: 'error', signal: AbortSignal.timeout(this.timeoutMs) });
+    if (!res.ok) {
+      await res.body?.cancel?.().catch(() => {});
+      throw new Error(`site usage ${xx}: HTTP ${res.status}`);
+    }
     const chunks = [];
     let size = 0;
     for await (const c of res.body) {
       size += c.length;
-      if (size > MAX_BYTES) throw new Error(`site usage ${xx}: too large`);
+      if (size > MAX_BYTES) {
+        await res.body?.cancel?.().catch(() => {});
+        throw new Error(`site usage ${xx}: too large`);
+      }
       chunks.push(c);
     }
     const buf = Buffer.concat(chunks);
