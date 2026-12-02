@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Dataset, photoUrl } from '../src/data.js';
 import { parseHours } from '../src/hours.js';
-import { LiveStatus, parseStatus } from '../src/live.js';
+import { LiveStatus, SHARED, parseArchive, parseStatus, withShared } from '../src/live.js';
 import { rank } from '../src/quote.js';
 import { INSTRUCTIONS } from '../src/mcp.js';
 
@@ -331,4 +331,34 @@ test('third-party: site ids, point ids, connector and opc fees are sanitized', a
   });
   const { NAP_NOTES } = await import('../src/offers.js');
   for (const n of NAP_NOTES) assert.doesNotMatch(n.why, /[\x00-\x1f\u200b]/);
+});
+
+test('third-party: non-empty opc plans with all components invalid are dropped, while {} and 0 stay', () => {
+  assert.equal(load({}, [{ id: '1', kw: 50, opc: { AD_HOC_PAYMENT: { energy: [99] } } }]).points[0].opc, undefined);
+  assert.equal(load({}, [{ id: '1', kw: 50, opc: { REGULAR: { time: [{ eur: 99, from: 0 }] }, AD_HOC_PAYMENT: { bad: [1] } } }]).points[0].opc, undefined);
+  assert.deepEqual(load({}, [{ id: '1', kw: 50, opc: { AD_HOC_PAYMENT: { flat: [], energy: [], time: [] } } }]).points[0].opc, { AD_HOC_PAYMENT: {} });
+  assert.deepEqual(load({}, [{ id: '1', kw: 50, opc: { AD_HOC_PAYMENT: { energy: [0] } } }]).points[0].opc, { AD_HOC_PAYMENT: { energy: [0] } });
+});
+
+test('third-party: cleaned site/point ids and pairs match parseStatus, parseArchive and withShared', async () => {
+  const ds = new Dataset({
+    sites: [site({ id: 'S\u200b 1' }, [
+      { id: 'P\u200b 1', kw: 50, pair: ['P\u200b 2', 7] },
+      { id: 'P\u200d 2', kw: 50 },
+    ])],
+  });
+  const xml = `<?xml version="1.0"?><p xmlns="urn:d" xmlns:n="urn:e"><n:energyInfrastructureSiteStatus><n:reference id="S\u200b 1"/>`
+    + `<n:refillPointStatus><n:reference id="P\u200b 1"/><n:status>outOfOrder</n:status></n:refillPointStatus>`
+    + `<n:refillPointStatus><n:reference id="P\u200d 2"/><n:status>charging</n:status></n:refillPointStatus>`
+    + `</n:energyInfrastructureSiteStatus></p>`;
+  const st = await parseStatus([new TextEncoder().encode(xml)]);
+  const shared = withShared({ get: (sid, pid) => st.points.get(`${sid}/${pid}`) || null, info: () => ({}) }, ds.siteById);
+  assert.equal(shared.get(ds.sites[0].id, ds.sites[0].points[0].id)?.status, SHARED);
+
+  const arch = parseArchive(Buffer.from(JSON.stringify({
+    publishedAt: '2026-12-02T00:00:00Z',
+    points: { 'S\u200b 1/P\u200b 1': { s: 'outOfOrder', f: [] }, 'S\u200b 1/P\u200d 2': { s: 'charging', f: [] } },
+  })));
+  const sharedArch = withShared({ get: (sid, pid) => arch.points.get(`${sid}/${pid}`) || null, info: () => ({}) }, ds.siteById);
+  assert.equal(sharedArch.get(ds.sites[0].id, ds.sites[0].points[0].id)?.status, SHARED);
 });

@@ -37,7 +37,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { PHOTOS_MAX, cleanPhotos, cleanSite, cleanText, reportLine } from './clean.js';
+import { PHOTOS_MAX, cleanId, cleanPhotos, cleanSite, cleanText, reportLine } from './clean.js';
 
 import { clusterPlaces, serviceAreas, sideFor } from './direction.js';
 import { haversineKm, routeDistance } from './geo.js';
@@ -487,7 +487,7 @@ export function locationsOf(raw, siteById) {
   const add = (x, level) => {
     if (!x || !LOCATION_ID.test(String(x.id)) || !Array.isArray(x.sites)) return;
     const name = cleanText(x.name, 120) ?? cleanText([x.address, x.city].filter(Boolean).join(', '), 120) ?? null;
-    const sites = x.sites.map(id => siteById.get(id)).filter(Boolean);
+    const sites = x.sites.map(id => (typeof id === 'string' ? siteById.get(cleanId(id)) : undefined)).filter(Boolean);
     const photos = cleanPhotos(x.photos, PHOTOS_MAX, {}) ?? [];
     if (sites.length >= 2) out.set(x.id, { id: x.id, level, name, sites, photos, areas: Array.isArray(x.stationAreas) ? x.stationAreas : [] });
   };

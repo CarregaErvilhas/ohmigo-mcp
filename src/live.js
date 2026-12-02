@@ -30,6 +30,7 @@
 
 import { SaxesParser } from 'saxes';
 import { gunzipSync } from 'node:zlib';
+import { cleanId } from './clean.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
 
 const URL_ = process.env.NAP_STATUS_URL || 'https://pgm.mobie.pt/integration/nap/evActualStatus';
@@ -49,7 +50,7 @@ export const revalidate = etag => ({ 'if-none-match': etag, 'cache-control': 'ma
 
 // Point ids are only unique within a site (some operators publish bare
 // numbers that repeat), so entries are keyed "SITE/POINT".
-export const pointKey = (siteId, pointId) => `${siteId}/${pointId}`;
+export const pointKey = (siteId, pointId) => `${cleanId(siteId)}/${cleanId(pointId)}`;
 
 // What the feed says about a socket (docs/03-live-status.md has what each
 // means). It goes into answers as it is, so anything else, empty or missing
@@ -75,8 +76,9 @@ export function withShared(snap, siteById) {
     get(siteId, pointId) {
       const lp = snap.get(siteId, pointId);
       if (!lp || !SHARED_FROM.has(lp.status)) return lp;
-      const pair = siteById.get(siteId)?.points.find(p => p.id === pointId)?.pair;
-      if (!pair?.length || !pair.some(q => snap.get(siteId, q)?.status === 'charging')) return lp;
+      const sid = cleanId(siteId), pid = cleanId(pointId);
+      const pair = siteById.get(sid)?.points.find(p => p.id === pid)?.pair;
+      if (!pair?.length || !pair.some(q => snap.get(sid, q)?.status === 'charging')) return lp;
       return { ...lp, status: SHARED, declared: lp.status };
     },
   };
@@ -172,10 +174,12 @@ export function parseArchive(buf) {
   let otherStatuses = 0;
   for (const [k, v] of Object.entries(obj.points)) {
     if (!v || typeof v !== 'object') continue;
+    const slash = k.lastIndexOf('/');
+    if (slash <= 0 || slash === k.length - 1) continue;
     const status = STATUSES.has(v.s) ? v.s : 'other';
     if (status === 'other') otherStatuses++;
     const fees = (Array.isArray(v.f) ? v.f : []).filter(f => f && typeof f.policy === 'string' && okFee(f.eur));
-    points.set(k, { status, fees: fees.map(f => ({ policy: f.policy, eur: f.eur })) });
+    points.set(pointKey(k.slice(0, slash), k.slice(slash + 1)), { status, fees: fees.map(f => ({ policy: f.policy, eur: f.eur })) });
   }
   return { publicationTime: obj.publishedAt, points, otherStatuses };
 }

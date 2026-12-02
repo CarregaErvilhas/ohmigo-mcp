@@ -58,6 +58,7 @@ const text = max => (value, onCut) => cleanText(value, max, onCut);
 // as MOBI.E with no assumption saying so. Capped, it stays what it was: a code
 // nothing here knows, handled as today.
 const code = max => (value, onCut) => cleanText(String(value), max, onCut) ?? '?';
+export const cleanId = code(ID_MAX);
 
 // One value, or a few with ';' between them, which is how OSM lists a second
 // phone or email. All of them have to fit, or none is passed on.
@@ -86,7 +87,7 @@ const OPERATOR_ID_MAX = 12; // real ones have 4 characters
 const gridLevel = v => typeof v === 'string' && /^[A-Z]{2,3}$/.test(v) ? v : undefined;
 
 const NAP_FIELDS = {
-  id: code(ID_MAX), code: code(ID_MAX), region: code(REGION_MAX),
+  id: cleanId, code: cleanId, region: code(REGION_MAX),
   name: text(NAME_MAX), operator: text(NAME_MAX), city: text(NAME_MAX),
   address: text(PLACE_MAX), locationDescription: text(PLACE_MAX),
   hours: text(HOURS_MAX), phone, website, operatorId: code(OPERATOR_ID_MAX),
@@ -183,22 +184,28 @@ const opcFee = v => Number.isFinite(v) && v >= 0 && v <= OPC_FEE_MAX;
 function cleanOpcPlan(plan) {
   if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return undefined;
   const out = {};
-  for (const k of ['flat', 'energy']) {
-    if (Array.isArray(plan[k])) {
-      const xs = plan[k].slice(0, OPC_TIERS_MAX).filter(opcFee);
+  let hadInput = false;
+  for (const [k, v] of Object.entries(plan)) {
+    if (k === 'flat' || k === 'energy') {
+      if (!Array.isArray(v)) { hadInput = true; continue; }
+      if (v.length) hadInput = true;
+      const xs = v.slice(0, OPC_TIERS_MAX).filter(opcFee);
       if (xs.length) out[k] = xs;
+    } else if (k === 'time') {
+      if (!Array.isArray(v)) { hadInput = true; continue; }
+      if (v.length) hadInput = true;
+      const tiers = v.slice(0, OPC_TIERS_MAX).filter(t =>
+        t && typeof t === 'object' && !Array.isArray(t)
+        && opcFee(t.eur)
+        && Number.isFinite(t.from) && t.from >= 0
+        && (t.to == null || (Number.isFinite(t.to) && t.to >= 0)),
+      ).map(t => ({ eur: t.eur, from: t.from, to: t.to ?? null }));
+      if (tiers.length) out.time = tiers;
+    } else {
+      hadInput = true;
     }
   }
-  if (Array.isArray(plan.time)) {
-    const tiers = plan.time.slice(0, OPC_TIERS_MAX).filter(t =>
-      t && typeof t === 'object' && !Array.isArray(t)
-      && opcFee(t.eur)
-      && Number.isFinite(t.from) && t.from >= 0
-      && (t.to == null || (Number.isFinite(t.to) && t.to >= 0)),
-    ).map(t => ({ eur: t.eur, from: t.from, to: t.to ?? null }));
-    if (tiers.length) out.time = tiers;
-  }
-  return out;
+  return hadInput && !Object.keys(out).length ? undefined : out;
 }
 
 function cleanOpc(v, report) {
@@ -217,7 +224,23 @@ function cleanOpc(v, report) {
 }
 
 function cleanPoint(p, report) {
-  if (p.id != null) p.id = checked(code(ID_MAX), p.id, 'point.id', report);
+  if (p.id != null) p.id = checked(cleanId, p.id, 'point.id', report);
+  if (p.pair != null) {
+    if (!Array.isArray(p.pair)) {
+      count(report, 'dropped point.pair');
+      delete p.pair;
+    } else {
+      if (p.pair.length > 20) count(report, 'cut point.pair');
+      const pair = [];
+      for (const x of p.pair.slice(0, 20)) {
+        const v = cleanText(x, ID_MAX, () => count(report, 'cut point.pair'));
+        if (v) pair.push(v);
+        else count(report, 'dropped point.pair');
+      }
+      if (pair.length) p.pair = pair;
+      else delete p.pair;
+    }
+  }
   // A blank level is how the NAP's blanks already arrive; the quote says so.
   if (p.level != null) p.level = checked(gridLevel, p.level, 'point.level', report) ?? null;
   if (p.regime != null) p.regime = checked(code(TAG_MAX), p.regime, 'point.regime', report);
