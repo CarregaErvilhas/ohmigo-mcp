@@ -5,7 +5,7 @@
 //
 // What happens on boot:
 //   1. load the charger dataset (data.js), from a local file in development or
-//      from nap-dashboard's Pages copy in production;
+//      from nap-dashboard's published copy in production;
 //   2. start one download of the live status feed (live.js), a few seconds
 //      later on each instance, so the first user after a deploy doesn't have
 //      to wait for it;

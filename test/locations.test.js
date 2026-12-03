@@ -69,7 +69,7 @@ test('lookup_charger lists every operator at the location of the sites shown', a
 
 test("lookup_charger shows the location's photos, a hub's with its station areas'", async () => {
   const withPhotos = raw();
-  const ph = (n, credit) => ({ src: `photos/${String(n).repeat(16)}.jpg`, page: `https://olhaoposto.ocarroeletrico.com/p/${n}`, credit, license: 'CC BY-SA 4.0' });
+  const ph = (n, credit) => ({ src: `https://pictures.ocarroeletrico.com/L-${n}.thumb.jpg`, page: `https://olhaoposto.ocarroeletrico.com/p/${n}`, credit, license: 'CC BY-SA 4.0' });
   withPhotos.hubs[0].stationAreas = ['EST-w1', 'EST-w2'];
   withPhotos.hubs[0].photos = [ph(1, 'Ana')];
   withPhotos.stationAreas[1].photos = [ph(2, 'Rui'), { src: '../evil.jpg' }];
@@ -87,12 +87,12 @@ test("lookup_charger shows the location's photos, a hub's with its station areas
 test('lookup_charger: a location photo says it is of the location, never of this site', async () => {
   const { sitePhotos } = await import('../src/mcp.js');
   const withPhotos = raw();
-  withPhotos.stationAreas[1].photos = [{ src: 'photos/2222222222222222.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/2', credit: 'Rui', license: 'CC BY-SA 4.0' }];
+  withPhotos.stationAreas[1].photos = [{ src: 'https://pictures.ocarroeletrico.com/L-2.thumb.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/2', credit: 'Rui', license: 'CC BY-SA 4.0' }];
   const ds = new Dataset({ ...withPhotos, hubs: [] });
   const [p] = sitePhotos(ds.siteById.get('GLP-LSB-00516'));
   assert.equal(p.kind, 'location');
   assert.equal(p.location, 'Centro Comercial Colombo');
-  assert.match(p.url, /photos\/2222222222222222\.jpg$/);
+  assert.match(p.url, /\/L-2\.thumb\.jpg$/);
   assert.equal(p.credit, 'Rui');
   assert.equal(sitePhotos(ds.siteById.get('CAP-LSB-00379')), undefined);
 });

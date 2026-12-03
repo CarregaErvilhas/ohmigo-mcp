@@ -26,7 +26,7 @@ import { haversineKm } from './geo.js';
 import { pickLang, translator } from './i18n.js';
 import { napEurPerKwh, withShared } from './live.js';
 import { AUDIENCES, forAudiences, napNote, OFFERS, offersAt, perMinuteAt, SOURCE } from './offers.js';
-import { cardPayment, photoUrl, wheelchair } from './data.js';
+import { cardPayment, wheelchair } from './data.js';
 import { siteOpen } from './hours.js';
 import { bringsCable, chargerSpec, COMMON_CAR_VOLTS, forCarFields, gridOf, kwForCar, plugLabel } from './socket.js';
 import { describePlan } from './opc.js';
@@ -393,7 +393,7 @@ export function chargerUnits(site, live) {
 // the same model, not this site). url is a thumbnail; source, the original's
 // page; credit and license, what to cite.
 export function sitePhotos(site) {
-  const one = (p, kind) => ({ kind, ...(p.src && { url: photoUrl(p.src) }), source: p.page, credit: p.credit, license: p.license, taken: p.taken });
+  const one = (p, kind) => ({ kind, ...(p.src && { url: p.src }), source: p.page, credit: p.credit, license: p.license, taken: p.taken });
   const out = [...(site.photos ?? []).map(p => one(p, 'site')),
     ...(site.locationPhotos ?? []).map(p => ({ ...one(p, 'location'), location: site.location?.name ?? site.location?.id })),
     ...(site.models ?? []).filter(m => m.photo).map(m => ({ ...one(m.photo, 'model'), model: m.name }))];

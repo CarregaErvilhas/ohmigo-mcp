@@ -388,18 +388,17 @@ function cleanHistory(s, report) {
   s.history = Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
 
-// Photos (nap-dashboard's charger_photos.py): a thumbnail it publishes next
-// to the dataset (`src`, photos/<16 hex>.jpg; OSM and Commons photos, copied),
-// a direct link to olh'o'posto's own (its static link on pictures.*, or its
-// Panoramax thumbnail: never copied), or only a link (Mapillary), with the
-// author, the licence and the original's page, which the licence asks to
-// credit. Any other source goes, and so does a photo without one or an https page.
-const PHOTO_SRC = /^photos\/[0-9a-f]{16}\.jpg$/;
-const OOP_SRC = [
+// Photos (nap-dashboard's charger_photos.py): a direct link to olh'o'posto's
+// thumbnail (its static link on pictures.*, or its Panoramax one), or only a
+// link (Mapillary), with the author, the licence and the original's page, which
+// the licence asks to credit. Any other src goes (a relative one too: nothing
+// serves it next to the dataset), and so does a photo left without a src or an
+// https page.
+const PHOTO_SRC = [
   /^https:\/\/pictures\.ocarroeletrico\.com\/[A-Za-z0-9*._-]{1,80}\.thumb\.jpg(\?v=[A-Za-z0-9-]{1,40})?$/,
   /^https:\/\/panoramax\.ocarroeletrico\.com\/api\/pictures\/[0-9a-f-]{36}\/thumb\.jpg$/,
 ];
-const photoSrc = v => typeof v === 'string' && (PHOTO_SRC.test(v) || OOP_SRC.some(re => re.test(v))) ? v : undefined;
+const photoSrc = v => typeof v === 'string' && PHOTO_SRC.some(re => re.test(v)) ? v : undefined;
 export function cleanPhotos(list, max, report) {
   if (list == null) return undefined;
   const out = [];

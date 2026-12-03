@@ -3,7 +3,7 @@
 // answers. These tests hold what a bad edit can do once the file is loaded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Dataset, photoUrl } from '../src/data.js';
+import { Dataset } from '../src/data.js';
 import { parseHours } from '../src/hours.js';
 import { LiveStatus, SHARED, parseArchive, parseStatus, withShared } from '../src/live.js';
 import { rank } from '../src/quote.js';
@@ -281,14 +281,16 @@ test('third-party: charger models keep sane numbers, and a socket points at one 
   assert.equal(bad.models, undefined);
 });
 
-test('third-party: photos need our thumbnail path or an https page', () => {
+test('third-party: photos need a thumbnail we accept or an https page', () => {
   const s = load({ photos: [
     { src: 'photos/0123456789abcdef.jpg', page: 'https://api.panoramax.xyz/#focus=pic&pic=x', credit: 'RuiM', license: 'CC-BY-SA-4.0', taken: '2025-10-12' },
     { src: '../../etc/passwd', page: 'javascript:alert(1)' },
     { page: 'https://www.mapillary.com/app/?pKey=1', credit: 'Mapillary' },
   ] });
   assert.equal(s.photos.length, 2);
-  assert.equal(s.photos[0].src, 'photos/0123456789abcdef.jpg');
+  // A relative src is dropped and the photo stays as a link to its page.
+  assert.equal(s.photos[0].src, undefined);
+  assert.equal(s.photos[0].page, 'https://api.panoramax.xyz/#focus=pic&pic=x');
   assert.equal(s.photos[1].src, undefined);
 });
 
@@ -304,9 +306,6 @@ test("third-party: olh'o'posto photos come as direct links to pictures.* or its 
     'https://panoramax.ocarroeletrico.com/api/pictures/3d725423-0960-44ad-96a9-93547c059a87/thumb.jpg',
     undefined, undefined,
   ]);
-  // The MCP gives the link as it is; a copied one still resolves on the dataset's site.
-  assert.equal(photoUrl(s.photos[0].src), 'https://pictures.ocarroeletrico.com/EZC-AMD-00051.thumb.jpg?v=eddfb41c');
-  assert.match(photoUrl('photos/0123456789abcdef.jpg'), /^https:\/\/postos\.ocarroeletrico\.com\/photos\/0123456789abcdef\.jpg$/);
 });
 
 test('third-party: site ids, point ids, connector and opc fees are sanitized', async () => {
