@@ -27,7 +27,7 @@ const TTL_MS = envNumber('SITE_USAGE_TTL_SECONDS', 3600) * 1000;
 // A file that failed is not asked for again for a while.
 const RETRY_MS = 5 * 60_000;
 const TIMEOUT_MS = envNumber('SITE_USAGE_TIMEOUT_MS', 4000, { min: 1, max: MAX_TIMER_MS, integer: true });
-const MAX_BYTES = 3 * 1024 * 1024;   // pages.yml refuses bigger files
+const MAX_BYTES = 3 * 1024 * 1024;   // a far bigger file is not a real one
 const SHARDS = 256;
 // Below this many days with a read, the history says nothing (as the dataset's did).
 const MIN_DAYS = 7;
@@ -118,7 +118,7 @@ export class SiteUsage {
       chunks.push(c);
     }
     const buf = Buffer.concat(chunks);
-    // GitHub Pages serves .json.gz as a gzip file, not as gzip-encoded JSON.
+    // .json.gz is served as a gzip file, not as gzip-encoded JSON.
     const raw = buf[0] === 0x1f && buf[1] === 0x8b ? await gunzip(buf, { maxOutputLength: MAX_UNCOMPRESSED_BYTES }) : buf;
     const obj = JSON.parse(raw.toString('utf8'));
     if (obj?.v !== 1 || typeof obj.sites !== 'object' || obj.sites === null) throw new Error(`site usage ${xx}: unexpected shape`);

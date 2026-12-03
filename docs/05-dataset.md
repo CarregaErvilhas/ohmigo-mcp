@@ -14,10 +14,10 @@ What's **not** in it: live status (changes by the minute, see [03](03-live-statu
    │  runs its pipeline (including the OpenStreetMap dump), then scripts/ohmigo_dataset.py
    │  checks it, and uploads it with the site's data as the "network" Actions artifact
    ▼
- nap-dashboard's pages.yml
-   │  publishes the newest one with the dashboard
+ nap-dashboard's publishing workflow
+   │  uploads the newest one to a public R2 bucket
    ▼
- https://postos.ocarroeletrico.com/ohmigo/chargers.json      (GitHub Pages, a CDN)
+ https://proximacentauri.ocarroeletrico.com/chargers.json     (Cloudflare R2, behind its CDN)
    │
    ▼
  ohmigo: loaded at boot, re-checked every hour
@@ -27,11 +27,11 @@ The builder lives in nap-dashboard because that's where the raw files and the pi
 
 ## Checking every hour
 
-The server can run for weeks without a restart, so it needs a way to notice a new file. Every hour (`DATASET_CHECK_HOURS`) it asks Pages "has this changed?", sending the `ETag` of the copy it has:
+The server can run for weeks without a restart, so it needs a way to notice a new file. Every hour (`DATASET_CHECK_HOURS`) it asks the CDN "has this changed?", sending the `ETag` of the copy it has:
 
-- **Unchanged** (most checks): Pages answers `304 Not Modified`, a few hundred bytes, and nothing else happens.
+- **Unchanged** (most checks): it answers `304 Not Modified`, a few hundred bytes, and nothing else happens.
 - **Changed** (up to four times a day): the server downloads the new file, checks it, and swaps it in. Requests already running finish on the old copy.
-- **Failed** (Pages down, bad file): the server keeps the copy it has and tries again an hour later.
+- **Failed** (host down, bad file): the server keeps the copy it has and tries again an hour later.
 - **Refused** (a file that downloaded fine but looks broken): the server keeps the copy it has, logs why, and `/healthz` lists `dataset: last update refused` until a later file passes.
 
 ### What counts as a broken file
@@ -92,7 +92,7 @@ nap-dashboard writes this file, and its [`docs/network-model.md`](https://github
 - `issues` (point): what nap-dashboard's NAP-only checks found on this socket (`tensao_placeholder`: a 750/600 V placeholder on a DC connector; `trifasico_sem_3p`: declared three-phase with single-phase voltage and power). Optional. ohmigo doesn't read it yet: an answer that used it would need its sentences in `src/i18n.js` and an evals run.
 - `osm`: what OpenStreetMap has for the site, joined by the MOBI.E code in its `ref` tag (only when the OSM element is within 1 km of the NAP's coordinates). Optional, and so is every field in it: `name`, `brand`, `operator`, `openingHours`, `location` (`underground`...), `access`, `parkingFee`, `maxstay`, `level` (floor), `covered`, `indoor`, `phone`, `email`, `manufacturer`, `model`, `hardware`, `capacity` (cars at once), `payment` (the `payment:*`/`authentication:*` methods tagged yes) and `cards` (true/false when OSM says whether a bank card works at the charger; `cardPayment` in `src/data.js` combines it with the NAP's `payment`). Its `brand`/`operator` are often the chargers' owner or the shop they're at (Lidl owns its chargers, Galp operates them), not the OPC that bills the fee (that's the site's `operator`). `lookup_charger` searches it and shows it ([01](01-how-it-works.md)). `hardware` lists every charger mapped at the site ("Alpitronic HYC_150", "Efacec QC45"), most common first; `manufacturer`/`model` are only the commonest one, kept for older readers. `src/clean.js` keeps only the fields the code or a driver uses: `payment` stays in the file but never reaches an answer; `hardware` (or, from an older file, `manufacturer` + `model`) reaches `lookup_charger`, which also finds a site by it ("Alpitronic Porto"). `wheelchair` (yes / limited / no: can a wheelchair user reach the charger), `sharedKw` (the total a charger gives when its sockets share it: with another car plugged in, each gets less; `lookup_charger` says so) and `oldRefs` + `oldOperator` (the codes and operator the site had before: the old sticker may still be on the charger, so `lookup_charger` and `estimate_charging_cost` find the site by them and say the operator changed). `fixme` (the community's open questions, "Verificar se aceita pagamento com cartão bancário") reaches `lookup_charger` short and few, with a note to present them as things to check on site, never as facts, and to send whoever checks to the mappers' Telegram group (`FIXME_FEEDBACK` in `src/i18n.js`).
 - `models`: the charger models at the site, from Alexandre Moleiro's list of chargers used in Portugal, which nap-dashboard joins to the OSM `hardware` (`scripts/charger_models.py` there). Each has a `name` and `variants`, the versions of that model that fit the site's sockets: `totalKw`, `maxV`, `maxA`, `acKw`, and `cars`, `[[cars plugged in, kW each at 400 V, kW each at 800 V], ...]` (null where the list has no figure, as for 800 V on a 500 V charger). A socket's `model` is its index into `models`, when nap-dashboard could tell which charger the socket is. `src/socket.js` (`chargerSpec`) reads the lowest figure of the versions, and `kwForCar` uses it (see [02](02-cost-math.md)); `lookup_charger` and `find_chargers` show it as `chargerModels`, with a note to credit the list.
-- `photos` (per site) and `models[].photo`: photos to recognise the charger. `src` is a thumbnail: for third-party OpenStreetMap (Panoramax, Commons) and model photos, a copy nap-dashboard publishes next to the dataset (`photos/<id>.jpg`, made absolute by `photoUrl` in `src/data.js`); for olh'o'posto's (including OSM `panoramax=` refs pointing to our federated Panoramax at `panoramax.ocarroeletrico.com`), a direct link, never copied (its static link on `pictures.ocarroeletrico.com`, or its Panoramax thumbnail; `cleanPhotos` in `src/clean.js` accepts only those two). Without `src`, `page` is only a link (Mapillary). Each carries `credit`, `license`, `page` (the original) and maybe `taken`. A site's photos are of that site (from olh'o'posto or put on OpenStreetMap by the community, deduped by nap-dashboard when the same federated Panoramax photo appears in both); a model's is another charger of the same model, and the note tells the assistant never to call it this one. `stationAreas[]/hubs[].photos` (same shape) are olh'o'posto's «Local» photos, of the location as a whole (the way in, the overview), main first. `locationsOf` keeps up to 4 per location, a hub's own before its station areas', and lookup_charger lists them in a site's `photos` with `kind: "location"` and the location's name, after the site's own.
+- `photos` (per site) and `models[].photo`: photos to recognise the charger. `src` is a thumbnail, always a direct link to olh'o'posto's, never a copy (including OSM `panoramax=` refs pointing to our federated Panoramax): its static link on `pictures.ocarroeletrico.com`, or its thumbnail on `panoramax.ocarroeletrico.com`. `cleanPhotos` in `src/clean.js` accepts only those two and drops any other `src`. Without `src`, `page` is only a link (Mapillary). Each carries `credit`, `license`, `page` (the original) and maybe `taken`. A site's photos are of that site (from olh'o'posto or put on OpenStreetMap by the community, deduped by nap-dashboard when the same federated Panoramax photo appears in both); a model's is another charger of the same model, and the note tells the assistant never to call it this one. `stationAreas[]/hubs[].photos` (same shape) are olh'o'posto's «Local» photos, of the location as a whole (the way in, the overview), main first. `locationsOf` keeps up to 4 per location, a hub's own before its station areas', and lookup_charger lists them in a site's `photos` with `kind: "location"` and the location's name, after the site's own.
 - `underground` (`osm` | `nap`): the site is in an underground car park, as OpenStreetMap or the operator's description on the NAP says. There may be no mobile signal, and the note tells the assistant to say so.
 - `osm.checkDate`: the last time someone from the community checked the charger on site (OSM `check_date`). `checkedOnSite` in the answers.
 - `nearby`: what is within 150 m for the wait, from OpenStreetMap: per type (`cafe`, `restaurant`, `fast_food`, `toilets`, `shop`, `fuel`) how many (`n`), the nearest one's distance (`m`) and `name`.
@@ -120,7 +120,7 @@ npm run build:data
 
 The builder needs pandas, hence nap-dashboard's venv.
 
-With `data/chargers.json` present, the server uses it instead of the Pages copy.
+With `data/chargers.json` present, the server uses it instead of the published copy.
 
 ## Per-site usage files
 

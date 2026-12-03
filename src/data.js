@@ -82,11 +82,7 @@ import { fold } from './text.js';
 // How many site ids list_operators names per operator with no OPC fee on file.
 const NO_OPC_TARIFF_MAX = 20;
 
-export const DEFAULT_URL = 'https://postos.ocarroeletrico.com/ohmigo/chargers.json';
-// The copied thumbnails (photos/<id>.jpg) are published at the root of the
-// same site as the dataset: nap-dashboard's Pages deploy puts them there.
-// olh'o'posto's come as absolute links (clean.js) and stay as they are.
-export const photoUrl = src => new URL(src, new URL('/', process.env.DATASET_URL || DEFAULT_URL)).href;
+export const DEFAULT_URL = 'https://proximacentauri.ocarroeletrico.com/chargers.json';
 // The dataset format this code understands. nap-dashboard bumps SCHEMA in
 // ohmigo_dataset.py when the format changes incompatibly.
 const SCHEMA = 1;
@@ -167,7 +163,7 @@ export class Dataset {
 
   // Where the dataset comes from, in order:
   //   DATASET_PATH  a local file (development)
-  //   DATASET_URL   a URL (production; defaults to the Pages copy)
+  //   DATASET_URL   a URL (production; defaults to DEFAULT_URL)
   //   data/chargers.json, if present (development)
   // `etag` makes the request conditional: when the file didn't change, the
   // server answers 304 with no body and this returns null (keep what you have).
