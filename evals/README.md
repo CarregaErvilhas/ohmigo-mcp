@@ -2,7 +2,7 @@
 
 `npm test` checks the server: given these arguments, this answer. It can't check the other half: given what a user writes, does an assistant pick the right tool, pass the right arguments and present the result honestly? That half depends on the words in `src/mcp.js` (instructions, tool and argument descriptions) and in the results (`assumptions`, `notes`, from `src/i18n.js`), and a model reading them. These evals put a model in front of them.
 
-Run them when you change any of that, and before you merge. In Claude Code, the `ohmigo-evals` skill (`.claude/skills/ohmigo-evals/SKILL.md`) drives a whole run with Haiku sub-agents. The CI job for them is off for now (see [In CI](#in-ci)): run them by hand before you merge, a `voltaria/` bump included.
+Run them when you change any of that, and before you merge. In Claude Code, the `ohmigo-evals` skill (`.claude/skills/ohmigo-evals/SKILL.md`) drives a whole run with small-model assistant sub-agents (`haiku`, `low`) and mid-tier judge sub-agents (`sonnet`, `low`). The CI job for them is off for now (see [In CI](#in-ci)): run them by hand before you merge, a `voltaria/` bump included.
 
 ## How a run works
 
@@ -30,6 +30,16 @@ What the server works with:
 - **Live status**: off (every socket "unknown"), the same on every run. `--live` fetches the NAP feed.
 
 Variants (`--variant`) show the assistant the instructions whole (`full`), cut at `INSTRUCTIONS_MAX` characters (`src/mcp.js`) like Claude Code does (`cut`), or not at all (`none`, like a client that ignores them: then the tool descriptions have to carry it).
+
+## Models
+
+| Role | Default | Equivalent | Why |
+|---|---|---|---|
+| Assistant | `haiku` (`low`) | Small model (`low`), e.g. Gemini Hydrogen `low` | Canary for MCP clarity: if a small model picks the right tool and arguments, larger ones will too. |
+| Judge | `sonnet` (`low`) | Mid-tier model (`low`/`medium`), e.g. Gemini Neon `low` | Avoids false negatives on nuanced `yes`/`no`/`n/a` wording checks at minimal cost. |
+| Orchestrator | `evals/ci.sh` or mid-tier (`medium`) | — | Running the loop needs no frontier model; reserve frontier (`high`, e.g. Opus/Neon `high`) for diagnosing failures and editing `src/mcp.js` or `src/i18n.js`. |
+
+`evals/ci.sh` accepts `ASSISTANT_MODEL`, `ASSISTANT_EFFORT`, `JUDGE_MODEL` and `JUDGE_EFFORT` overrides. Never mix models or providers between two runs you compare (`grade.mjs <run A> <run B>`).
 
 ## In CI
 
