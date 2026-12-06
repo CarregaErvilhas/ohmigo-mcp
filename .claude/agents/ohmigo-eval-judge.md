@@ -2,7 +2,7 @@
 name: ohmigo-eval-judge
 description: Grades one ohmigo eval answer against yes/no questions. Give it the path of a case's judge.md (evals/README.md). Only for the evals.
 tools: Read, Write
-model: haiku
+model: sonnet
 effort: low
 ---
 

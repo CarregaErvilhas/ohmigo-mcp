@@ -1,6 +1,6 @@
 ---
 name: ohmigo-evals
-description: Run ohmigo's behaviour evals (does an assistant call the right tools with the right arguments and present prices honestly?) with Haiku sub-agents, and optionally compare with another git ref. Use after changing tool or argument descriptions, INSTRUCTIONS or result notes (src/mcp.js, src/i18n.js), or when asked to run or compare the evals.
+description: Run ohmigo's behaviour evals (does an assistant call the right tools with the right arguments and present prices honestly?) with small-model assistant and mid-tier judge sub-agents, and optionally compare with another git ref. Use after changing tool or argument descriptions, INSTRUCTIONS or result notes (src/mcp.js, src/i18n.js), or when asked to run or compare the evals.
 ---
 
 # Run the ohmigo evals
@@ -26,7 +26,7 @@ Read its output file until it prints `READY <run dir>` and the list of `case …
 For every `case` line, launch a fresh sub-agent, in the background, a few at a time (5 or 6, then the next batch as they finish):
 
 - `subagent_type: "ohmigo-eval-assistant"` if it's listed; otherwise `"general-purpose"` with the body of `.claude/agents/ohmigo-eval-assistant.md` as the start of the prompt;
-- always `model: "haiku"` and `effort: "low"` (the user's choice for these runs);
+- `model: "haiku"` and `effort: "low"` by default (or the developer's equivalent small model on low effort; keep the same model across runs you compare);
 - prompt: `Brief: <absolute path of the case's brief.md>`, after the agent body when using general-purpose.
 
 A fresh agent per case matters: one agent running several cases learns from the earlier ones. The custom agent types only have Bash, Read and Write; a general-purpose agent sees every tool in the session (production ohmigo included), so its prompt must forbid them, as the agent body does. Don't read the agents' transcripts; they answer "done" and their work is in the case directory.
@@ -37,9 +37,11 @@ A fresh agent per case matters: one agent running several cases learns from the 
 node evals/grade.mjs <run dir>
 ```
 
-It grades what can be checked mechanically and lists `judge pages to grade`. For each one, launch a sub-agent the same way with `subagent_type: "ohmigo-eval-judge"` (or general-purpose with the body of `.claude/agents/ohmigo-eval-judge.md`), `model: "haiku"`, `effort: "low"`, prompt `Judge file: <absolute path of judge.md>`. Then grade again.
+It grades what can be checked mechanically and lists `judge pages to grade`. For each one, launch a sub-agent the same way with `subagent_type: "ohmigo-eval-judge"` (or general-purpose with the body of `.claude/agents/ohmigo-eval-judge.md`), `model: "sonnet"`, `effort: "low"` (or an equivalent mid-tier model on low/medium effort), prompt `Judge file: <absolute path of judge.md>`. Then grade again.
 
 To compare two runs: `node evals/grade.mjs <run A> <run B>`.
+
+Orchestration needs only a mid-tier model (or `evals/ci.sh`); save frontier/high-effort sessions for diagnosing failures and editing `src/mcp.js` or `src/i18n.js`.
 
 ## 4. Stop and report
 
