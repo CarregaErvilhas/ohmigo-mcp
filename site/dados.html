@@ -205,7 +205,7 @@
     <input type="search" id="q" placeholder="Nome, CEME, operador…">
     <span id="shown" class="mut" role="status"></span>
   </search>
-  <div id="app"></div>
+  <div id="app" role="tabpanel" aria-labelledby="tab-resumo"></div>
 </main>
 <footer>
   <nav class="foot-nav" aria-label="Ligações do rodapé">
@@ -249,10 +249,12 @@ const TABS = {
 
 function nav() {
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
-    `<button type="button" role="tab" data-t="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${t.label}${t.n ? `<span class="n">${t.n() ?? '–'}</span>` : ''}</button>`).join('');
+    `<button type="button" role="tab" id="tab-${k}" aria-controls="app" data-t="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${t.label}${t.n ? `<span class="n">${t.n() ?? '–'}</span>` : ''}</button>`).join('');
 }
 function drawBody() {
-  $('#app').innerHTML = cemeStale() + TABS[tab].render(fold(q));
+  const app = $('#app');
+  if (app.setAttribute) app.setAttribute('aria-labelledby', `tab-${tab}`);
+  app.innerHTML = cemeStale() + TABS[tab].render(fold(q));
 }
 function draw() {
   nav();

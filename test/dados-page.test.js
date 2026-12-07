@@ -181,7 +181,9 @@ test('dados page: typing in the search box updates results without recreating th
   const metaEl = { html: 'A carregar…', set innerHTML(v) { this.html = v; }, set textContent(v) { this.html = v; } };
   const qEl = { id: 'q', value: '', placeholder: '' };
   const barEl = { hidden: true };
-  const els = { '#meta': metaEl, '#tabs': { innerHTML: '' }, '#app': { innerHTML: '' }, '#search-bar': barEl, '#q': qEl };
+  const appAttrs = {};
+  const appEl = { innerHTML: '', setAttribute: (k, v) => { appAttrs[k] = v; } };
+  const els = { '#meta': metaEl, '#tabs': { innerHTML: '' }, '#app': appEl, '#search-bar': barEl, '#q': qEl };
   const on = {};
   const data = dump({
     operators: [
@@ -199,6 +201,8 @@ test('dados page: typing in the search box updates results without recreating th
   });
   await tick();
   assert.equal(barEl.hidden, false);
+  assert.match(els['#tabs'].innerHTML, /id="tab-operadores" aria-controls="app"/);
+  assert.equal(appAttrs['aria-labelledby'], 'tab-operadores');
   assert.match(els['#app'].innerHTML, /Alfa/);
   assert.match(els['#app'].innerHTML, /Beta/);
   qEl.value = 'beta';
