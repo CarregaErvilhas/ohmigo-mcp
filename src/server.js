@@ -28,7 +28,7 @@ import { chargers, dump, forgetDump } from './dump.js';
 import { createServer, QA } from './mcp.js';
 import { unknownNetworks } from './promos.js';
 import { SiteUsage } from './usage.js';
-import { GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MANIFEST, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL } from './site.js';
+import { DADOS_HTML, FONT_FILES, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL } from './site.js';
 import { INDEXNOW_KEY, indexNowSubmit } from './indexnow.js';
 import { statsSummary } from './stats.js';
 import { COMMIT, SOURCE_URL, VERSION } from './version.js';
@@ -117,7 +117,6 @@ const ICONS = Object.fromEntries([
 // (stale-while-revalidate); browsers keep it 10 min. Cache-Tag lets one API
 // call purge all of it (Cloudflare strips the header before the browser).
 // Cloudflare only caches HTML/JSON when a Cache Rule makes /dados* eligible.
-const DADOS = readFileSync(new URL('../site/dados.html', import.meta.url));
 const DADOS_CACHE = {
   'cache-control': 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400',
   'cache-tag': 'ohmigo-dados',
@@ -195,7 +194,7 @@ const LEGAL_HEADERS = { ...SITE_HEADERS, 'content-security-policy': csp(inlineSc
 // The group page (/grupo, /group) works like the legal pages: rendered at
 // boot, the theme script its only script. Its mascots are local SVG files.
 const GROUP_HEADERS = { ...SITE_HEADERS, 'content-security-policy': csp(inlineScripts(Object.values(GROUP_PAGES).join(''))) };
-const DADOS_PAGE_HEADERS = { ...SITE_HEADERS, ...DADOS_CACHE, 'content-security-policy': csp(inlineScripts(DADOS.toString())) };
+const DADOS_PAGE_HEADERS = { ...SITE_HEADERS, ...DADOS_CACHE, 'content-security-policy': csp(inlineScripts(DADOS_HTML.toString())) };
 
 // RFC 9116. Expires is required and a fixed date would rot, so each answer
 // counts from today.
@@ -300,6 +299,11 @@ async function handle(req, res) {
   if (ICONS[url.pathname] && get) return sendImage(req, res, ICONS[url.pathname].type, ICONS[url.pathname].body);
   if (url.pathname === '/sitemap.xml' && get) return sendPublic(res, SITEMAP, 'application/xml; charset=utf-8');
   if (GROUP_IMAGES[url.pathname] && get) return sendImage(req, res, 'image/svg+xml', GROUP_IMAGES[url.pathname].body);
+  if (FONT_FILES[url.pathname] && get) {
+    const f = FONT_FILES[url.pathname];
+    res.writeHead(200, { 'content-type': f.type, 'content-length': f.body.length, 'cache-control': 'public, max-age=86400', 'cross-origin-resource-policy': 'same-origin', 'x-content-type-options': 'nosniff' });
+    return res.end(req.method === 'HEAD' ? undefined : f.body);
+  }
   if ((LEGAL_PAGES[url.pathname] || GROUP_PAGES[url.pathname]) && get) {
     // Old links chose the language with ?lang=, as on the landing page.
     const group = !!GROUP_PAGES[url.pathname];
@@ -317,7 +321,7 @@ async function handle(req, res) {
   }
   if (url.pathname === '/dados' && (req.method === 'GET' || req.method === 'HEAD')) {
     res.writeHead(200, DADOS_PAGE_HEADERS);
-    return res.end(req.method === 'HEAD' ? undefined : DADOS);
+    return res.end(req.method === 'HEAD' ? undefined : DADOS_HTML);
   }
   // A broken dump page must not take the MCP server down with it.
   if (url.pathname === '/dados.json' || url.pathname === '/dados/postos.json') {
@@ -330,7 +334,6 @@ async function handle(req, res) {
       return send(res, 500, { error: 'dados unavailable' });
     }
   }
-  if (url.pathname === '/site.webmanifest' && get) return sendPublic(res, MANIFEST, 'application/manifest+json; charset=utf-8');
   if (url.pathname === '/robots.txt' && get) return sendPublic(res, `User-agent: *\nAllow: /\nDisallow: /mcp\n\nSitemap: ${SITE_URL}/sitemap.xml\n`, 'text/plain; charset=utf-8');
   if (url.pathname === '/llms.txt' && get) return sendPublic(res, LLMS_TXT, 'text/plain; charset=utf-8');
   if (url.pathname === `/${INDEXNOW_KEY}.txt` && get) return sendPublic(res, INDEXNOW_KEY, 'text/plain; charset=utf-8');

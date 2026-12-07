@@ -696,7 +696,7 @@ test('http: privacy, support and terms, one rendered copy per URL', async () => 
     assert.ok(html.includes(`<html lang="${lang}">`), path);
     assert.ok(html.includes(`>${h1}</h1>`), path);
     assert.ok(html.includes(`<link rel="canonical" href="https://ohmigo.ocarroeletrico.com${path}">`), path);
-    assert.match(r.headers.get('content-security-policy'), /script-src 'sha256-[^' ]+'(;|$)/, path);
+    assert.match(r.headers.get('content-security-policy'), /script-src 'sha256-[^' ]+' 'sha256-[^' ]+'(;|$)/, path);
   }
   // The landing page still runs its own script.
   assert.match((await fetch(`${base}/`)).headers.get('content-security-policy'), /script-src 'sha256-/);
@@ -725,7 +725,7 @@ test('http: /healthz, robots.txt, favicon and 404', async () => {
   const robots = await fetch(`${base}/robots.txt`);
   assert.equal(robots.status, 200);
   assert.match(robots.headers.get('content-type'), /text\/plain/);
-  for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/icon.svg', 'image/svg+xml'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png']]) {
+  for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/icon.svg', 'image/svg+xml'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/fonts/nunito-latin.woff2', 'font/woff2'], ['/fonts/OFL-Nunito.txt', 'text/plain; charset=utf-8']]) {
     const r = await fetch(`${base}${path}`);
     assert.equal(r.status, 200, path);
     assert.equal(r.headers.get('content-type'), type);
@@ -1011,7 +1011,7 @@ test('http: a charger with only CHAdeMO says so instead of "no such charger"', a
   }
 });
 
-test('http: markdown for agents, an HTML 404 for browsers, the manifest and the 192 icon', async () => {
+test('http: markdown for agents, an HTML 404 for browsers, no PWA manifest and the 192 icon', async () => {
   const md = await fetch(`${base}/en`, { headers: { accept: 'text/markdown' } });
   assert.equal(md.status, 200);
   assert.match(md.headers.get('content-type'), /text\/markdown/);
@@ -1025,9 +1025,7 @@ test('http: markdown for agents, an HTML 404 for browsers, the manifest and the 
   assert.equal(nf.status, 404);
   assert.match(nf.headers.get('content-type'), /text\/html/);
   assert.equal((await fetch(`${base}/.well-known/nope`, { headers: { accept: 'text/html' } })).headers.get('content-type').startsWith('text/plain'), true);
-  const man = await fetch(`${base}/site.webmanifest`);
-  assert.equal(man.status, 200);
-  assert.ok((await man.json()).icons.length >= 2);
+  assert.equal((await fetch(`${base}/site.webmanifest`)).status, 404);
   assert.equal((await fetch(`${base}/icon-192.png`)).headers.get('content-type'), 'image/png');
 });
 

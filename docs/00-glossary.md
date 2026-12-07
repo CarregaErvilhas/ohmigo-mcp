@@ -48,7 +48,7 @@ Everything above except the OPC fee (energy, TAR, IEC, EGME, VAT on the energy) 
 
 ## Data sources
 
-**NAP / PAN** — *National Access Point* (*Ponto de Acesso Nacional* in Portuguese). The government's open data portal where Portugal's public chargers are published, MOBI.E's and those outside it (Tesla, Continente...), in a European XML format called **DATEX II**. Two feeds:
+**NAP / PAN** — *National Access Point* (*Ponto de Acesso Nacional* in Portuguese, **PAN**). Every EU member state runs a NAP under the ITS Delegated Regulation and Regulation (EU) 2023/1804 (**AFIR**), which requires public EV recharging infrastructure data to be published openly. Portugal's portal publishes every public charger in the country — MOBI.E's and those outside it (Tesla, Continente...) — in a European XML format called **DATEX II**. Across the site and docs we use the European acronym **NAP** (and expand it to *NAP (Ponto de Acesso Nacional)* where helpful in Portuguese). Two feeds:
 - *static*: every site and charger, plugs, power, address, payment methods (a few refreshes a day is plenty);
 - *dynamic*: the live status of every charger plus the OPC fees (republished every few minutes).
 

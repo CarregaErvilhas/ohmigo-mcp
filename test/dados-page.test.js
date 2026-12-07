@@ -176,3 +176,38 @@ test('dados page: chargers that fail to render show the message, not "A carregar
   assert.match(p.app(), /Não foi possível carregar os postos/);
   assert.doesNotMatch(p.app(), /A carregar/);
 });
+
+test('dados page: typing in the search box updates results without recreating the search bar', async () => {
+  const metaEl = { html: 'A carregar…', set innerHTML(v) { this.html = v; }, set textContent(v) { this.html = v; } };
+  const qEl = { id: 'q', value: '', placeholder: '' };
+  const barEl = { hidden: true };
+  const appAttrs = {};
+  const appEl = { innerHTML: '', setAttribute: (k, v) => { appAttrs[k] = v; } };
+  const els = { '#meta': metaEl, '#tabs': { innerHTML: '' }, '#app': appEl, '#search-bar': barEl, '#q': qEl };
+  const on = {};
+  const data = dump({
+    operators: [
+      { key: 'A', id: 'A', name: 'Alfa', website: '', sites: 1, points: 1, dc: 0, maxKw: 22, regimes: {}, plans: [], adhoc: [], offers: [] },
+      { key: 'B', id: 'B', name: 'Beta', website: '', sites: 1, points: 1, dc: 0, maxKw: 22, regimes: {}, plans: [], adhoc: [], offers: [] },
+    ],
+  });
+  vm.runInNewContext(script, {
+    document: { querySelector: s => els[s] ?? null, addEventListener: (t, fn) => { on[t] = fn; } },
+    location: { hash: '#operadores' },
+    fetch: async () => ok(data),
+    URL,
+    queueMicrotask,
+    console: { error() {}, warn() {}, log() {} },
+  });
+  await tick();
+  assert.equal(barEl.hidden, false);
+  assert.match(els['#tabs'].innerHTML, /id="tab-operadores" aria-controls="app"/);
+  assert.equal(appAttrs['aria-labelledby'], 'tab-operadores');
+  assert.match(els['#app'].innerHTML, /Alfa/);
+  assert.match(els['#app'].innerHTML, /Beta/);
+  qEl.value = 'beta';
+  on.input({ target: qEl });
+  assert.doesNotMatch(els['#app'].innerHTML, /Alfa/);
+  assert.match(els['#app'].innerHTML, /Beta/);
+  assert.doesNotMatch(els['#app'].innerHTML, /id="q"/, 'search input lives outside #app');
+});

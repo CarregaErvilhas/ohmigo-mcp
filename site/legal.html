@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>ohmigo</title>
 <meta name="description" content="">
 <!-- seo: canonical, hreflang and Open Graph, filled in by src/site.js -->
@@ -12,25 +13,40 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
+  @font-face {
+    font-family: "Nunito";
+    src: url("/fonts/nunito-latin.woff2") format("woff2");
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  [hidden] { display: none !important; }
   :root {
     --bg: #fbfaf5; --card: #ffffff; --fg: #0f172a; --muted: #556070; --line: #e4e7e1;
     --green: #15803d;
     --on-green: #fff; --green-soft: #dcfce7; --green-ink: #14532d;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
     --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #0d1412; --card: #16221e; --fg: #ecf3ef; --muted: #9fb0a8; --line: #24332d;
-      --green: #4ade80; --green-soft: #173726; --green-ink: #bbf7d0; --on-green: #052e16; color-scheme: dark;
+      --green: #4ade80; --green-soft: #173726; --green-ink: #bbf7d0; --on-green: #052e16;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+      color-scheme: dark;
     }
   }
-  /* Dark picked with the landing page's theme button, whatever the system says. */
   :root[data-theme="dark"] {
     --bg: #0d1412; --card: #16221e; --fg: #ecf3ef; --muted: #9fb0a8; --line: #24332d;
-    --green: #4ade80; --green-soft: #173726; --green-ink: #bbf7d0; --on-green: #052e16; color-scheme: dark;
+    --green: #4ade80; --green-soft: #173726; --green-ink: #bbf7d0; --on-green: #052e16;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
   }
-  /* vision: start (identical in site/index.html, site/legal.html and site/grupo.html; test/site.test.js checks).
+  /* vision: start (identical in site/index.html, site/legal.html, site/grupo.html and site/dados.html; test/site.test.js checks).
      Two modes the vision button cycles through, on top of light/dark:
      cb = colour-blind safe (Okabe-Ito blue and orange instead of green and yellow),
      hc = high contrast (pure black and white, strong borders, underlined links). */
@@ -56,23 +72,43 @@
   :root[data-vision="hc"] :is(p, li, summary, footer, .lead) a { text-decoration: underline; }
   :root[data-vision="hc"] :focus-visible { outline-width: 4px; }
   @media (forced-colors: active) {
-    .btn, .links .go, .cta a, .theme, .vision { border: 2px solid ButtonText; }
+    .btn, .links .go, .cta a, .theme, .vision, .menu-btn, .tab[aria-selected="true"] { border: 2px solid ButtonText; }
   }
   /* vision: end */
 
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 var(--font); overflow-x: hidden; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 var(--font); overflow-wrap: break-word; }
   a { color: var(--green); }
-  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--green-soft); color: var(--green-ink); padding: 1px 6px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid var(--green-ink); outline-offset: 2px; }
+  .skip { position: absolute; left: 12px; top: -80px; z-index: 30; background: var(--card); color: var(--fg); font-weight: 800;
+    padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
+  .skip:focus { top: 8px; }
+  .li { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--green-soft); color: var(--green-ink); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
   header { border-bottom: 1px solid var(--line); }
-  .bar { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
-  .logo { font-weight: 900; font-size: 22px; color: var(--fg); text-decoration: none; }
+  .bar { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; padding-block: 6px; flex-wrap: wrap; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 900; font-size: 22px; color: var(--fg); text-decoration: none; }
+  .links { display: flex; gap: 16px; align-items: center; font-weight: 800; font-size: 16px; }
+  .links a { color: var(--fg); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; padding: 4px 6px; }
+  .links a:hover { color: var(--green); }
+  .tools { display: flex; gap: 8px; align-items: center; }
   .langs { display: flex; gap: 6px; }
-  .langs a { border: 2px solid transparent; background: var(--card); border-radius: 999px; padding: 5px 12px;
-    font: 700 14px var(--font); color: var(--fg); text-decoration: none; }
+  .langs a { display: inline-flex; align-items: center; justify-content: center; border: 2px solid transparent; background: var(--card); border-radius: 999px;
+    padding: 6px 12px; min-height: 44px; min-width: 44px; box-shadow: var(--shadow); font: 700 14px var(--font); color: var(--fg); text-decoration: none; }
   .langs a[aria-current="page"] { border-color: var(--green); }
-  h1 { font-size: clamp(32px, 6vw, 48px); font-weight: 900; line-height: 1.15; margin: 40px 0 12px; letter-spacing: -.01em; }
+  .theme, .vision { display: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+    color: var(--fg); place-items: center; cursor: pointer; padding: 0; box-shadow: var(--shadow); }
+  .js .theme, .js .vision { display: grid; }
+  .vision[aria-pressed="true"] { border: 2px solid var(--green); color: var(--green-ink); }
+  .theme .sun { display: none; }
+  :root[data-theme="dark"] .theme .sun { display: block; }
+  :root[data-theme="dark"] .theme .moon { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme .sun { display: block; }
+    :root:not([data-theme="light"]) .theme .moon { display: none; }
+  }
+  h1 { font-size: clamp(32px, 6vw, 48px); font-weight: 900; line-height: 1.15; margin: 40px 0 12px; letter-spacing: -.01em; text-wrap: balance; }
   h2 { font-size: 24px; font-weight: 800; margin: 0 0 .4em; }
   .lede { font-size: 20px; color: var(--muted); margin: 0 0 32px; }
   article { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; margin-bottom: 16px; }
@@ -85,31 +121,66 @@
     text-decoration: none; background: var(--green); color: var(--on-green); }
   .cta a.sec { background: var(--card); color: var(--fg); border: 1px solid var(--line); }
   footer { padding: 28px 0 48px; font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 32px; }
-  footer a { margin-right: 14px; }
+  .foot-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+  .foot-nav a { display: inline-flex; align-items: center; min-height: 36px; white-space: nowrap; }
+  @media (pointer: coarse) { .foot-nav a { min-height: 44px; } }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 140px); background: var(--fg); color: var(--bg); font-weight: 800;
+    padding: 10px 18px; border-radius: 999px; transition: transform .25s ease; z-index: 50; box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center; pointer-events: none; }
+  .toast.on { transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#conteudo" data-i="a11y.skip"></a>
 <header>
   <div class="wrap bar">
     <a class="logo" href="/">ohmigo</a>
-    <div class="langs" role="group" aria-label="Language / Idioma">
-      <a href="" data-lang="pt" hreflang="pt-PT" title="Português">PT</a>
-      <a href="" data-lang="en" hreflang="en" title="English">EN</a>
+    <nav class="links" data-aria="a11y.nav">
+      <a href="/" data-i="nav.home"></a>
+      <a href="/#instalar" data-i="nav.install"></a>
+    </nav>
+    <div class="tools">
+      <button class="theme" type="button" id="theme" data-aria="theme.toDark"
+        data-i-attr-to-dark="theme.toDark" data-i-attr-to-light="theme.toLight"
+        data-i-attr-to-sys-dark="theme.toSysDark" data-i-attr-to-sys-light="theme.toSysLight" aria-pressed="false">
+        <svg class="li moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="li sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="vision" type="button" id="vision" data-aria="vision.off"
+        data-i-attr-vision-off="vision.off" data-i-attr-vision-cb="vision.cb" data-i-attr-vision-hc="vision.hc"
+        data-i-attr-toast-off="vision.toast.off" data-i-attr-toast-cb="vision.toast.cb" data-i-attr-toast-hc="vision.toast.hc" aria-pressed="false">
+        <svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <div class="langs" role="group" data-aria="a11y.langs">
+        <a href="" data-lang="pt" hreflang="pt-PT" title="Português">PT</a>
+        <a href="" data-lang="en" hreflang="en" title="English">EN</a>
+      </div>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-  <h1 id="h1"></h1>
+  <h1 id="conteudo" tabindex="-1"></h1>
   <p class="lede" id="lede"></p>
   <div id="body"></div>
 </main>
 
 <footer>
   <div class="wrap">
-    <a href="/" data-i="nav.home"></a><a href="/privacidade" data-i="nav.privacy"></a><a href="/suporte" data-i="nav.support"></a><a href="/termos" data-i="nav.terms"></a><a href="/grupo" data-i="nav.group"></a><a href="https://github.com/CarregaErvilhas/ohmigo-mcp" target="_blank" rel="noopener">GitHub</a>
+    <nav class="foot-nav" data-aria="a11y.footerNav">
+      <a href="/" data-i="nav.home"></a>
+      <a href="/grupo" data-i="nav.group"></a>
+      <a href="/dados" data-i="nav.data"></a>
+      <a href="/privacidade" data-i="nav.privacy"></a>
+      <a href="/suporte" data-i="nav.support"></a>
+      <a href="/termos" data-i="nav.terms"></a>
+      <a href="https://github.com/CarregaErvilhas/ohmigo-mcp" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </div>
 </footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- strings: both pages in both languages, never sent to the browser.
      src/site.js renders one copy per URL (/privacidade, /privacy, /suporte,
@@ -119,7 +190,23 @@
 <script type="application/json" id="strings">
 {
   "pt": {
+    "a11y.skip": "Saltar para o conteúdo",
+    "a11y.nav": "Navegação principal",
+    "a11y.footerNav": "Ligações do rodapé",
+    "a11y.langs": "Idioma",
+    "theme.toDark": "Tema claro. Mudar para tema escuro",
+    "theme.toLight": "Tema escuro. Mudar para tema claro",
+    "theme.toSysDark": "Tema claro manual. Voltar ao tema escuro do sistema",
+    "theme.toSysLight": "Tema escuro manual. Voltar ao tema claro do sistema",
+    "vision.off": "Visão: normal. Mudar para modo daltonismo",
+    "vision.cb": "Visão: daltonismo. Mudar para alto contraste",
+    "vision.hc": "Visão: alto contraste. Voltar ao normal",
+    "vision.toast.off": "Cores normais",
+    "vision.toast.cb": "Modo daltonismo",
+    "vision.toast.hc": "Alto contraste",
     "nav.home": "Início",
+    "nav.install": "Instalar",
+    "nav.data": "Dados",
     "nav.privacy": "Privacidade",
     "nav.support": "Suporte",
     "nav.group": "O grupo",
@@ -139,13 +226,13 @@
 
     "p3.h": "Para onde vão os dados",
     "p3.li1": "Para calcular o preço da energia, o ohmigo envia ao <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ceme-v2</a> (também nosso) a sessão estimada, cortada em fatias de um quarto de hora: quando começa cada fatia (a primeira na hora de início, ao minuto) e os kWh de cada uma, com o total. Envia também a região (continente, Madeira ou Açores) e, se os indicaste, os kWh do mês por tarifário, com os identificadores desses tarifários. Sem coordenadas, sem nome do sítio, sem identificação.",
-    "p3.li2": "O estado dos postos vem do feed público do Ponto de Acesso Nacional (PAN) e a lista de postos do nosso conjunto de dados. Nestes pedidos não vai nada teu.",
+    "p3.li2": "O estado dos postos vem do feed público do NAP (Ponto de Acesso Nacional) e a lista de postos do nosso conjunto de dados. Nestes pedidos não vai nada teu.",
     "p3.li3": "O serviço corre no <a href=\"https://zerops.io/\" target=\"_blank\" rel=\"noopener\">Zerops</a> (Praga, UE), com a <a href=\"https://www.cloudflare.com/privacypolicy/\" target=\"_blank\" rel=\"noopener\">Cloudflare</a> à frente para HTTPS e proteção contra abusos. Como em qualquer site, cada pedido passa por estes serviços antes de chegar ao ohmigo, com o conteúdo e o teu endereço IP (ou o do assistente), e eles tratam-nos por nossa conta. A Cloudflare é uma empresa dos EUA, aderente ao Quadro de Privacidade de Dados UE-EUA. O Zerops também recolhe os registos descritos abaixo.",
     "p3.p": "Com o ChatGPT e o Claude na web, os pedidos vêm dos servidores do assistente, não do teu dispositivo, por isso o IP que chega é o deles. Um assistente que corre no teu computador liga-se com o teu IP, e o mesmo acontece quando abres estas páginas no browser. O ohmigo não usa esse IP.",
 
     "p4.h": "Registos e cookies",
     "p4.p1": "O ohmigo não regista os dados das perguntas nem os IP. Por cada chamada a uma ferramenta escreve uma linha técnica: a hora, a ferramenta, quanto demorou, se deu erro, o código do erro e o tamanho da resposta. Escreve também mensagens de arranque, de atualização dos dados e erros técnicos, e soma contadores por ferramenta, públicos em <a href=\"/healthz\">/healthz</a>. Existe um modo de teste que regista os dados das perguntas; está desligado no serviço público.",
-    "p4.p2": "Não usamos cookies nem analytics. A página inicial só grava no teu browser uma língua (<code>localStorage</code>, chave <code>ohmigo.lang</code>), para a lembrar; se usares os botões do tema ou da visão, grava também a escolha (chaves <code>ohmigo.theme</code> e <code>ohmigo.vision</code>: claro/escuro e modo daltonismo/alto contraste). Se fechares o aviso «ohmigo no ecrã principal», grava quando (chave <code>ohmigo.install</code>), para não o mostrar durante 30 dias. Nada disto sai do teu browser. Podes apagá-la nas definições do browser.",
+    "p4.p2": "Não usamos cookies nem analytics. Se usares os botões do tema ou da visão, o site grava apenas a escolha no teu browser (<code>localStorage</code>, chaves <code>ohmigo.theme</code> e <code>ohmigo.vision</code>: claro/escuro e modo daltonismo/alto contraste). Nada disto sai do teu browser e podes apagá-lo nas definições.",
     "p4.p3": "A base legal é o interesse legítimo em manter o serviço seguro e a funcionar (art. 6.º, n.º 1, alínea f) do RGPD).",
 
     "p5.h": "Os teus direitos",
@@ -153,7 +240,7 @@
 
     "p6.h": "Mudanças",
     "p6.p": "Se o ohmigo passar a guardar ou a enviar alguma coisa nova, esta página muda primeiro. O histórico completo está no <a href=\"https://github.com/CarregaErvilhas/ohmigo-mcp/commits/main/site/legal.html\" target=\"_blank\" rel=\"noopener\">GitHub</a>.",
-    "p6.updated": "<small>Última atualização: 26 de novembro de 2026.</small>",
+    "p6.updated": "<small>Última atualização: 7 de dezembro de 2026.</small>",
 
     "nav.terms": "Termos",
     "terms.title": "Termos de serviço · ohmigo",
@@ -173,7 +260,7 @@
     "t4.h": "Disponibilidade",
     "t4.p": "O serviço é oferecido tal como está, sem prazo garantido. Pode ter falhas, demorar, mudar ou parar sem aviso. Os dados ao vivo dos postos podem ter 5 minutos ou mais (até cerca de uma hora) e dependem de serviços que não controlamos.",
     "t5.h": "Dados e marcas de terceiros",
-    "t5.p": "Os dados vêm da MOBI.E, do Ponto de Acesso Nacional, da ERSE, dos comercializadores e operadores, e do <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a>. As marcas e os nomes pertencem aos seus donos. O ohmigo não tem ligação oficial a nenhuma destas entidades nem é por elas patrocinado.",
+    "t5.p": "Os dados vêm da MOBI.E, do NAP (Ponto de Acesso Nacional), da ERSE, dos comercializadores e operadores, e do <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a>. As marcas e os nomes pertencem aos seus donos. O ohmigo não tem ligação oficial a nenhuma destas entidades nem é por elas patrocinado.",
     "t6.h": "Assistentes de IA",
     "t6.p": "É o teu assistente que escreve a pergunta, interpreta o resultado e te responde. Não controlamos o que ele diz nem o que faz com a tua conversa, e aplicam-se os termos e a política dele. Se a resposta te parecer estranha, confirma no ohmigo ou no posto.",
     "t7.h": "Responsabilidade",
@@ -202,7 +289,7 @@
     "s2.li4": "Não envies palavras-passe, cartões nem dados pessoais. Não precisamos deles.",
 
     "s3.h": "Dúvidas comuns",
-    "s3.li1": "<b>Não consigo adicionar o ohmigo ao ChatGPT.</b> A conta gratuita não permite conectores, e alguns planos pagos também não. Os passos estão <a href=\"/#instalar\">na página inicial</a>, e o Claude é a alternativa.",
+    "s3.li1": "<b>Não consigo adicionar o ohmigo ao ChatGPT.</b> A conta gratuita não permite conectores, e alguns planos pagos também não. Os passos estão <a href=\"/#instalar\">na página inicial</a>, e o Grok ou o Claude são alternativa.",
     "s3.li2": "<b>O preço é diferente do que paguei.</b> Os valores são estimativas e cada resposta diz o que assumiu. Os preços diretos dos operadores são lidos de uma lista pública semanal e podem estar desatualizados.",
     "s3.li3": "<b>O estado do posto está errado.</b> A nossa cópia do estado ao vivo pode ter 5 minutos ou mais, até cerca de uma hora. O primeiro pedido depois de mais de uma hora sem pedidos pode demorar cerca de 25 segundos.",
     "s3.li4": "<b>O serviço está a funcionar?</b> <a href=\"/healthz\">/healthz</a> mostra se está no ar e quão frescos estão os dados.",
@@ -211,7 +298,23 @@
     "s4.p": "O ohmigo é uma ferramenta da comunidade, mantida no tempo livre por pessoas que também carregam o carro na mesma rede que tu. Não é um comercializador de energia nem um operador de postos, não tem anúncios e não guarda nada que possamos ligar a ti. Não prometemos um prazo de resposta, mas lemos tudo."
   },
   "en": {
+    "a11y.skip": "Skip to content",
+    "a11y.nav": "Main navigation",
+    "a11y.footerNav": "Footer links",
+    "a11y.langs": "Language",
+    "theme.toDark": "Light theme. Switch to dark theme",
+    "theme.toLight": "Dark theme. Switch to light theme",
+    "theme.toSysDark": "Manual light theme. Return to system dark theme",
+    "theme.toSysLight": "Manual dark theme. Return to system light theme",
+    "vision.off": "Vision: normal. Switch to colour-blind mode",
+    "vision.cb": "Vision: colour-blind mode. Switch to high contrast",
+    "vision.hc": "Vision: high contrast. Back to normal",
+    "vision.toast.off": "Normal colours",
+    "vision.toast.cb": "Colour-blind mode",
+    "vision.toast.hc": "High contrast",
     "nav.home": "Home",
+    "nav.install": "Install",
+    "nav.data": "Data",
     "nav.privacy": "Privacy",
     "nav.support": "Support",
     "nav.group": "The group",
@@ -231,13 +334,13 @@
 
     "p3.h": "Where the data goes",
     "p3.li1": "To price the energy, ohmigo sends <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ceme-v2</a> (also ours) the estimated session, cut into quarter-hour slices: when each slice starts (the first at the start time, to the minute) and its kWh, with the total. It also sends the region (mainland, Madeira or the Azores) and, if you gave them, the month's kWh per tariff, with those tariffs' ids. No coordinates, no place name, no identity.",
-    "p3.li2": "Charger status comes from the public feed of Portugal's National Access Point (NAP) and the charger list from our dataset. Nothing of yours goes with these requests.",
+    "p3.li2": "Charger status comes from the public feed of Portugal's NAP (National Access Point) and the charger list from our dataset. Nothing of yours goes with these requests.",
     "p3.li3": "The service runs on <a href=\"https://zerops.io/\" target=\"_blank\" rel=\"noopener\">Zerops</a> (Prague, EU), with <a href=\"https://www.cloudflare.com/privacypolicy/\" target=\"_blank\" rel=\"noopener\">Cloudflare</a> in front for HTTPS and abuse protection. As with any website, every request goes through these services before it reaches ohmigo, with its content and your IP address (or the assistant's), and they process them on our behalf. Cloudflare is a US company certified under the EU-US Data Privacy Framework. Zerops also collects the logs described below.",
     "p3.p": "With ChatGPT and Claude on the web, requests come from the assistant's servers, not from your device, so the IP that arrives is theirs. An assistant running on your computer connects with your IP, and so does your browser when you open these pages. ohmigo doesn't use that IP.",
 
     "p4.h": "Logs and cookies",
     "p4.p1": "ohmigo doesn't log the details of your questions or IP addresses. For each tool call it writes one technical line: the time, the tool, how long it took, whether it failed, the error code and the size of the answer. It also writes start-up messages, data refresh messages and technical errors, and adds up per-tool counters, public at <a href=\"/healthz\">/healthz</a>. A test mode that logs the details of questions exists; it is off on the public service.",
-    "p4.p2": "We use no cookies and no analytics. The home page only saves your choices in your browser (<code>localStorage</code>): the language (key <code>ohmigo.lang</code>) and, if you use the theme and vision buttons, light or dark and the colour-blind or high-contrast mode (keys <code>ohmigo.theme</code> and <code>ohmigo.vision</code>). If you close the “ohmigo on your home screen” banner, it saves when (key <code>ohmigo.install</code>), so it stays hidden for 30 days. None of it leaves your browser. You can clear it in your browser settings.",
+    "p4.p2": "We use no cookies and no analytics. If you use the theme or vision buttons, the site saves only that choice in your browser (<code>localStorage</code>, keys <code>ohmigo.theme</code> and <code>ohmigo.vision</code>: light/dark and colour-blind or high-contrast mode). None of it leaves your browser and you can clear it in your browser settings.",
     "p4.p3": "The legal basis is our legitimate interest in keeping the service safe and working (GDPR art. 6(1)(f)).",
 
     "p5.h": "Your rights",
@@ -245,7 +348,7 @@
 
     "p6.h": "Changes",
     "p6.p": "If ohmigo starts storing or sending anything new, this page changes first. The full history is on <a href=\"https://github.com/CarregaErvilhas/ohmigo-mcp/commits/main/site/legal.html\" target=\"_blank\" rel=\"noopener\">GitHub</a>.",
-    "p6.updated": "<small>Last updated: 26 November 2026.</small>",
+    "p6.updated": "<small>Last updated: 7 December 2026.</small>",
 
     "nav.terms": "Terms",
     "terms.title": "Terms of service · ohmigo",
@@ -265,7 +368,7 @@
     "t4.h": "Availability",
     "t4.p": "The service is offered as it is, with no guaranteed uptime. It may fail, be slow, change or stop without notice. Live charger data can be 5 minutes or more old (up to about an hour) and depends on services we don't control.",
     "t5.h": "Third-party data and trademarks",
-    "t5.p": "Data comes from MOBI.E, the National Access Point, ERSE, retailers and operators, and <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a>. Trademarks and names belong to their owners. ohmigo has no official link to any of them and isn't sponsored by them.",
+    "t5.p": "Data comes from MOBI.E, the NAP (National Access Point), ERSE, retailers and operators, and <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a>. Trademarks and names belong to their owners. ohmigo has no official link to any of them and isn't sponsored by them.",
     "t6.h": "AI assistants",
     "t6.p": "Your assistant writes the question, interprets the result and answers you. We don't control what it says or what it does with your conversation, and its own terms and policy apply. If an answer looks odd, check it on ohmigo or at the charger.",
     "t7.h": "Liability",
@@ -294,7 +397,7 @@
     "s2.li4": "Don't send passwords, cards or personal data. We don't need them.",
 
     "s3.h": "Common questions",
-    "s3.li1": "<b>I can't add ohmigo to ChatGPT.</b> Free accounts can't add connectors, and some paid plans can't either. The steps are <a href=\"/#instalar\">on the home page</a>, and Claude is the alternative.",
+    "s3.li1": "<b>I can't add ohmigo to ChatGPT.</b> Free accounts can't add connectors, and some paid plans can't either. The steps are <a href=\"/#instalar\">on the home page</a>, and Grok or Claude are alternatives.",
     "s3.li2": "<b>The price differs from what I paid.</b> Values are estimates, and every answer says what it assumed. Operators' direct prices are read from a public weekly list and may be out of date.",
     "s3.li3": "<b>The charger status is wrong.</b> Our copy of the live status can be 5 minutes old or more, up to about an hour. The first request after more than an hour with none can take about 25 seconds.",
     "s3.li4": "<b>Is the service up?</b> <a href=\"/healthz\">/healthz</a> shows whether it is running and how fresh the data is.",
@@ -304,5 +407,6 @@
   }
 }
 </script>
+<!-- prefs: shared theme, vision and storage-sync script (PREFS_SCRIPT), put here by src/site.js -->
 </body>
 </html>

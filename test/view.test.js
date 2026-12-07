@@ -103,3 +103,12 @@ test('view: best, out of options (slim.js), still heads the list, marked', () =>
   assert.match(r, /<li class="hl"><span>9\.00 €<\/span> EDP X<\/li><li class=""><span>11\.00 €<\/span> Galp Y/);
   assert.match(r, /<dt>Energy<\/dt><dd>8\.00 € · Galp Y/, 'the headline, found by its tariff');
 });
+
+test('view: Portuguese UI uses post-AO90 spelling and keeps Directions outside <details>', () => {
+  const direct = { kind: 'direct', label: 'App', total: 10, source: 'custofinal' };
+  const [r] = renderView({ lang: 'pt', results: [row({ lat: 37.01, lon: -7.93, best: direct, options: [direct] })] });
+  assert.match(r, /<dt>Direto<\/dt>/);
+  assert.match(r, /<div class="actions"><button type="button"[^>]*>Direções<\/button><\/div>/);
+  assert.doesNotMatch(r, /Directo|Direcções|desactualizado|auto-estrada/i);
+  assert.ok(r.indexOf('class="actions"') < r.indexOf('<details>'), 'Directions button stays reachable without opening <details>');
+});

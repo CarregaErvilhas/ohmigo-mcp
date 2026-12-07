@@ -30,6 +30,6 @@ jobs:
       - name: Check the brand kit
         run: |
           python3 brand/check.py
-          python3 brand/check.py --against brand grupo install
+          python3 brand/check.py --against brand grupo fonts
       - run: npm ci --ignore-scripts
       - run: npm test
