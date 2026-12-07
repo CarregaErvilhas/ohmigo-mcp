@@ -115,11 +115,10 @@ test('site: the vision palettes are the same block across all pages, with string
   }
 });
 
-test('site: every data-i, data-i-attr-* and data-copied-i key has a string', () => {
+test('site: every data-i and data-i-attr-* key has a string', () => {
   const used = new Set([
     ...[...html.matchAll(/data-i="([^"]+)"/g)].map(m => m[1]),
     ...[...html.matchAll(/data-i-attr-[a-z-]+="([^"]+)"/g)].map(m => m[1]),
-    ...[...html.matchAll(/data-copied-i="([^"]+)"/g)].map(m => m[1]),
   ]);
   for (const k of used) assert.ok(k in S.pt, `missing ${k}`);
 });
@@ -321,11 +320,11 @@ test('group: this site is in the list, and every site has its colour', () => {
   for (const { id } of GROUP) assert.match(grupo, new RegExp(`\\.m-${id} \\{ --c:`), id);
 });
 
-test('brand: the mascots, fonts and install script served are the submodule\'s, with no copy in site/', () => {
+test('brand: the mascots and fonts served are the submodule\'s, with no copy in site/ and no PWA install script', () => {
   const brand = path => readFileSync(new URL(`../brand/${path}`, import.meta.url));
   for (const [path, { body }] of Object.entries(GROUP_IMAGES)) assert.deepEqual(body, brand(path.slice(1)), path);
   for (const [path, { body }] of Object.entries(FONT_FILES)) assert.deepEqual(body, brand(path.slice(1)), path);
-  for (const page of Object.values(PAGES)) assert.ok(page.toString().includes(`<script>${brand('install.js')}</script>`));
+  for (const page of Object.values(PAGES)) assert.doesNotMatch(page.toString(), /install-bar|install-dialog|site\.webmanifest|data-install-/);
   for (const copy of ['grupo', 'fonts', 'install.js']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
 });
 
@@ -384,12 +383,8 @@ test('site: brand v1.1.1 invariants (color-scheme, install dialog, footer navs, 
     assert.doesNotMatch(txt, /\p{Emoji_Presentation}/u, `${path} no emoji`);
     assert.ok((txt.match(/!/g) || []).length <= 1, `${path} at most one exclamation mark`);
   }
-  // Landing install-bar & dialog invariants.
+  // Global hidden invariant.
   assert.match(html, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
-  assert.match(html, /id="install-bar"[^>]*\bdata-install-defer\b/);
-  assert.match(html, /data-install-status[^>]*role="status"|role="status"[^>]*data-install-status/);
-  assert.match(html, /#install-dialog:modal[\s\S]*?overscroll-behavior:\s*contain/);
-  assert.match(html, /#install-dialog::backdrop[\s\S]*?overscroll-behavior:\s*contain/);
   // Brand & controls stay outside <nav> on group, legal and dados pages too.
   for (const src of [grupo, legal, DADOS_HTML.toString()]) {
     const header = src.match(/<header>[\s\S]*?<\/header>/)[0];

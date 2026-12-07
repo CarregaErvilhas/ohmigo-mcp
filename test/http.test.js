@@ -1011,7 +1011,7 @@ test('http: a charger with only CHAdeMO says so instead of "no such charger"', a
   }
 });
 
-test('http: markdown for agents, an HTML 404 for browsers, the manifest and the 192 icon', async () => {
+test('http: markdown for agents, an HTML 404 for browsers, no PWA manifest and the 192 icon', async () => {
   const md = await fetch(`${base}/en`, { headers: { accept: 'text/markdown' } });
   assert.equal(md.status, 200);
   assert.match(md.headers.get('content-type'), /text\/markdown/);
@@ -1025,9 +1025,7 @@ test('http: markdown for agents, an HTML 404 for browsers, the manifest and the 
   assert.equal(nf.status, 404);
   assert.match(nf.headers.get('content-type'), /text\/html/);
   assert.equal((await fetch(`${base}/.well-known/nope`, { headers: { accept: 'text/html' } })).headers.get('content-type').startsWith('text/plain'), true);
-  const man = await fetch(`${base}/site.webmanifest`);
-  assert.equal(man.status, 200);
-  assert.ok((await man.json()).icons.length >= 2);
+  assert.equal((await fetch(`${base}/site.webmanifest`)).status, 404);
   assert.equal((await fetch(`${base}/icon-192.png`)).headers.get('content-type'), 'image/png');
 });
 

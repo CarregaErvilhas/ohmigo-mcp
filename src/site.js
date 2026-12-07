@@ -45,9 +45,6 @@ const S = JSON.parse(source.match(/<script type="application\/json" id="strings"
 // drift; the server allows it there by its hash, as on the landing page.
 export const THEME_SCRIPT = source.match(/<head>[\s\S]*?(<script>[\s\S]*?<\/script>)/)[1];
 const brand = path => readFileSync(new URL(`../brand/${path}`, import.meta.url));
-// "Atalho no ecrã principal": the group's shared script, inlined so the CSP's
-// script hashes cover it.
-const INSTALL_SCRIPT = brand('install.js').toString();
 // Nunito fallback font and its SIL OFL licence, served from the same origin.
 export const FONT_FILES = {
   '/fonts/nunito-latin.woff2': { type: 'font/woff2', body: brand('fonts/nunito-latin.woff2') },
@@ -336,8 +333,7 @@ const englishLegalLinks = html => html
 const fillStrings = (html, t) => html
   .replace(/(<(\w+)\b[^>]*\bdata-i="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => open + (t[key] ?? '') + close)
   .replace(/data-aria="([^"]+)"/g, (m, key) => `aria-label="${attr(t[key] ?? '')}"`)
-  .replace(/data-i-attr-([a-z0-9-]+)="([^"]+)"/g, (m, name, key) => `data-${name}="${attr(t[key] ?? '')}"`)
-  .replace(/data-copied-i="([^"]+)"/g, (m, key) => `data-copied="${attr(t[key] ?? '')}"`);
+  .replace(/data-i-attr-([a-z0-9-]+)="([^"]+)"/g, (m, name, key) => `data-${name}="${attr(t[key] ?? '')}"`);
 
 export function render(lang) {
   const t = S[lang];
@@ -346,8 +342,7 @@ export function render(lang) {
     .replace(/<title>[^<]*<\/title>/, `<title>${attr(text(t['meta.title']))}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(text(t['meta.desc']))}">`)
     .replace(/<!-- seo:[^>]*-->/, () => head(lang))
-    .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT)
-    .replace(/<!-- install:[^>]*-->/, () => `<script>${INSTALL_SCRIPT}</script>`), t)
+    .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT), t)
     .replace(/ aria-current="page"/g, '')
     .replace(`data-lang="${lang}"`, `data-lang="${lang}" aria-current="page"`);
   return lang === 'en' ? englishLegalLinks(html) : html;
@@ -456,13 +451,10 @@ export const PAGES = { pt: Buffer.from(render('pt')), en: Buffer.from(render('en
 
 // Every HTML page by URL, as Markdown (see toMarkdown).
 export const MARKDOWN = {};
-// The home-screen banner and its steps are for people on a phone, not for an
-// assistant reading the page.
-const withoutInstall = html => html
-  .replace(/<nav id="nav-menu"[\s\S]*?<\/nav>\n?/, '')
-  .replace(/<div class="install-bar"[\s\S]*?<\/dialog>\n?/, '');
-MARKDOWN['/'] = Buffer.from(toMarkdown(withoutInstall(PAGES.pt.toString())));
-MARKDOWN['/en'] = Buffer.from(toMarkdown(withoutInstall(PAGES.en.toString())));
+// The mobile popover nav duplicates the header links; omit it from Markdown.
+const withoutNavMenu = html => html.replace(/<nav id="nav-menu"[\s\S]*?<\/nav>\n?/, '');
+MARKDOWN['/'] = Buffer.from(toMarkdown(withoutNavMenu(PAGES.pt.toString())));
+MARKDOWN['/en'] = Buffer.from(toMarkdown(withoutNavMenu(PAGES.en.toString())));
 
 // URL -> its HTML: one copy per URL, rendered once at boot.
 export const LEGAL_PAGES = Object.fromEntries(Object.entries(LEGAL).flatMap(([page, { paths }]) =>
@@ -512,26 +504,6 @@ ${[['pt', '/', '/#faq'], ['en', '/en', '/en#faq']].map(([l, home, faq]) => `<sec
 </body>
 </html>
 `);
-
-export const MANIFEST = JSON.stringify({
-  name: 'ohmigo',
-  short_name: 'ohmigo',
-  description: text(S.pt['meta.desc']),
-  lang: 'pt-PT',
-  // Installable from the home page's "Atalho no ecrã principal". `id` is the
-  // start URL, so a copy installed before `id` existed stays the same app.
-  id: '/',
-  start_url: '/',
-  scope: '/',
-  display: 'standalone',
-  background_color: '#fbfaf5',
-  theme_color: '#16a34a',
-  icons: [
-    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-    { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-    { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
-  ],
-});
 
 // Every page worth indexing, each with its other language.
 const sitemapEntry = (path, paths) =>
