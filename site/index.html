@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>ohmigo · onde carregar mais barato e tudo sobre o carro elétrico</title>
 <meta name="description" content="Pergunta ao ChatGPT, ao Claude ou ao Grok onde é mais barato carregar o teu carro elétrico em Portugal, e tudo o resto: carregar em casa e no condomínio, apoios, bateria, regras. Grátis, sem registo.">
 <!-- seo: src/site.js fills this per language (canonical, hreflang, Open Graph, JSON-LD) -->
@@ -14,19 +15,32 @@
 <meta name="apple-mobile-web-app-title" content="ohmigo">
 <script>
 // Runs before the first paint, here and, copied by src/site.js, on the
-// privacy, support and terms pages. A theme picked with this page's header
-// button wins over the system's; with none saved, the CSS follows
-// prefers-color-scheme. The `js` class shows the parts only a script can run
-// (the theme button, the topic buttons) and hides what the script fades in.
+// legal, group and data pages. A theme picked with the header button wins
+// over the system's; with none saved, CSS follows prefers-color-scheme.
 document.documentElement.classList.add('js');
 try {
   const t = localStorage.getItem('ohmigo.theme');
-  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  if (t === 'light' || t === 'dark') {
+    document.documentElement.dataset.theme = t;
+    const m = document.querySelector && document.querySelector('meta[name="color-scheme"]');
+    if (m) m.content = t;
+  }
   const v = localStorage.getItem('ohmigo.vision');
   if (v === 'cb' || v === 'hc') document.documentElement.dataset.vision = v;
 } catch {}
 </script>
 <style>
+  @font-face {
+    font-family: "Nunito";
+    src: url("/fonts/nunito-latin.woff2") format("woff2");
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  [hidden] { display: none !important; }
+  @supports (content-visibility: hidden) {
+    .panel[hidden="until-found"] { display: block !important; content-visibility: hidden; }
+  }
   :root {
     --bg: #fbfaf5;
     --bg-alt: #f1f7ef;
@@ -41,6 +55,9 @@ try {
     --green-ink: #14532d;
     --yellow: #facc15;
     --yellow-soft: #fef9c3;
+    --warn-bg: #fef3c7;
+    --warn-fg: #78350f;
+    --warn-bd: #f59e0b;
     --pink: #fb7185;
     --blue: #38bdf8;
     --body: #22c55e;
@@ -52,13 +69,17 @@ try {
     --radius: 20px;
     --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #0d1412; --bg-alt: #111c18; --card: #16221e; --fg: #ecf3ef; --muted: #9fb0a8;
       --line: #24332d; --green: #4ade80; --green-soft: #173726; --green-ink: #bbf7d0; --green-deep: #0f7a36; --on-green: #052e16;
-      --yellow-soft: #3a3410; --band: #173726; --band-fg: #ecf3ef;
+      --yellow-soft: #3a3410; --warn-bg: #2b2109; --warn-fg: #fde68a; --warn-bd: #b45309;
+      --band: #173726; --band-fg: #ecf3ef;
       --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
       color-scheme: dark;
     }
@@ -66,12 +87,13 @@ try {
   :root[data-theme="dark"] {
     --bg: #0d1412; --bg-alt: #111c18; --card: #16221e; --fg: #ecf3ef; --muted: #9fb0a8;
     --line: #24332d; --green: #4ade80; --green-soft: #173726; --green-ink: #bbf7d0; --green-deep: #0f7a36; --on-green: #052e16;
-    --yellow-soft: #3a3410; --band: #173726; --band-fg: #ecf3ef;
+    --yellow-soft: #3a3410; --warn-bg: #2b2109; --warn-fg: #fde68a; --warn-bd: #b45309;
+    --band: #173726; --band-fg: #ecf3ef;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
     color-scheme: dark;
   }
 
-  /* vision: start (identical in site/index.html, site/legal.html and site/grupo.html; test/site.test.js checks).
+  /* vision: start (identical in site/index.html, site/legal.html, site/grupo.html and site/dados.html; test/site.test.js checks).
      Two modes the vision button cycles through, on top of light/dark:
      cb = colour-blind safe (Okabe-Ito blue and orange instead of green and yellow),
      hc = high contrast (pure black and white, strong borders, underlined links). */
@@ -97,66 +119,62 @@ try {
   :root[data-vision="hc"] :is(p, li, summary, footer, .lead) a { text-decoration: underline; }
   :root[data-vision="hc"] :focus-visible { outline-width: 4px; }
   @media (forced-colors: active) {
-    .btn, .links .go, .cta a, .theme, .vision { border: 2px solid ButtonText; }
+    .btn, .links .go, .cta a, .theme, .vision, .menu-btn, .tab[aria-selected="true"] { border: 2px solid ButtonText; }
   }
   /* vision: end */
 
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 var(--font); overflow-x: hidden; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 var(--font); overflow-wrap: break-word; }
   a { color: var(--green); }
   /* The browser's own ring is thin and easy to lose on the tinted sections. */
   :focus-visible { outline: 3px solid var(--green-ink); outline-offset: 2px; }
   .skip { position: absolute; left: 12px; top: -80px; z-index: 30; background: var(--card); color: var(--fg); font-weight: 800;
-    padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow); }
+    padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
   .skip:focus { top: 8px; }
   .noscript { margin: 0; padding: 10px 16px; text-align: center; font-weight: 700; background: var(--green-soft); color: var(--green-ink); }
-  /* The skip link's target, and the sections the header links to: without
-     this they land under the sticky header. */
   #conteudo, section[id] { scroll-margin-top: 76px; }
   b, strong { font-weight: 800; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
-  section { padding: 72px 0; }
+  section { padding: 68px 0; }
   .alt { background: var(--bg-alt); }
-  h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.01em; }
-  h1 { font-size: clamp(36px, 6.4vw, 58px); font-weight: 900; }
-  h2 { font-size: clamp(28px, 4.6vw, 42px); font-weight: 900; }
-  h3 { font-size: 21px; font-weight: 800; }
-  p { margin: 0 0 1em; }
-  .lead { font-size: clamp(19px, 2.4vw, 21px); color: var(--muted); max-width: 40em; }
-  .eyebrow { display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--green-ink); background: var(--green-soft); padding: 4px 12px; border-radius: 999px; margin-bottom: 14px; }
+  h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.01em; text-wrap: balance; }
+  h1 { font-size: clamp(32px, 5.2vw, 50px); font-weight: 900; }
+  h2 { font-size: clamp(27px, 4.4vw, 40px); font-weight: 900; }
+  h3 { font-size: 20px; font-weight: 800; }
+  p { margin: 0 0 1em; text-wrap: pretty; }
+  .lead { font-size: clamp(18px, 2.2vw, 20px); color: var(--muted); max-width: 40em; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--green-ink); background: var(--green-soft); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+  .eyebrow .li { width: 16px; height: 16px; }
   .hl { background: linear-gradient(transparent 60%, var(--yellow) 60%); padding: 0 .1em; color: inherit; }
   :root[data-theme="dark"] .hl { background: linear-gradient(transparent 62%, rgba(250,204,21,.45) 62%); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hl { background: linear-gradient(transparent 62%, rgba(250,204,21,.45) 62%); } }
   /* Line icons, drawn in the text colour. */
-  .li { width: 24px; height: 24px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .li { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   /* Header */
-  header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent);
+  header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
-  .bar { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
-  .logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 24px; color: var(--fg); text-decoration: none; }
-  .logo svg { width: 42px; height: 42px; }
-  .links { display: flex; gap: 22px; align-items: center; font-weight: 800; font-size: 16px; }
-  .links a { color: var(--fg); text-decoration: none; }
+  .bar { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 10px; padding-block: 6px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 24px; color: var(--fg); text-decoration: none; flex: none; }
+  .logo svg { width: 40px; height: 40px; }
+  .links { display: flex; gap: 20px; align-items: center; font-weight: 800; font-size: 16px; }
+  .links a { color: var(--fg); text-decoration: none; padding: 6px 2px; }
   .links a:hover { color: var(--green); }
-  .links .go { background: var(--green); color: var(--on-green); border-radius: 999px; padding: 6px 16px; }
+  .links .go { background: var(--green); color: var(--on-green); border-radius: 999px; padding: 8px 16px; }
   .links .go:hover { color: var(--on-green); }
-  .tools { display: flex; gap: 8px; align-items: center; }
+  .tools { display: flex; gap: 8px; align-items: center; flex: none; }
   .langs { display: flex; gap: 6px; }
-  .langs a { text-decoration: none; color: inherit; display: flex; align-items: center; gap: 6px; border: 2px solid transparent; background: var(--card); border-radius: 999px;
-    padding: 5px 10px 5px 6px; font: 700 14px var(--font); color: var(--fg); cursor: pointer; box-shadow: var(--shadow); }
+  .langs a { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 2px solid transparent; background: var(--card); border-radius: 999px;
+    padding: 6px 12px; min-height: 44px; min-width: 44px; font: 700 14px var(--font); color: var(--fg); cursor: pointer; box-shadow: var(--shadow); }
   .langs a[aria-current="page"] { border-color: var(--green); }
-  .langs svg { width: 24px; height: 24px; border-radius: 50%; display: block; }
-  /* Theme button: only with a script, which is what makes it work. The icon
-     shows the theme you'd switch to, whichever way the page got its theme. */
-  .theme, .vision { display: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+  .langs svg { width: 20px; height: 20px; border-radius: 50%; display: block; flex: none; }
+  .theme, .vision, .menu-btn { display: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
     color: var(--fg); place-items: center; cursor: pointer; padding: 0; box-shadow: var(--shadow); }
   .js .theme, .js .vision { display: grid; }
-  .vision svg { width: 22px; height: 22px; }
   .vision[aria-pressed="true"] { border: 2px solid var(--green); color: var(--green-ink); }
-  .theme svg { width: 22px; height: 22px; }
   .theme .sun { display: none; }
   :root[data-theme="dark"] .theme .sun { display: block; }
   :root[data-theme="dark"] .theme .moon { display: none; }
@@ -165,70 +183,102 @@ try {
     :root:not([data-theme="light"]) .theme .moon { display: none; }
   }
 
-  /* Buttons */
-  .btn { display: inline-flex; align-items: center; gap: 10px; justify-content: center; font: 800 18px var(--font); text-decoration: none;
-    border-radius: 999px; padding: 14px 26px; border: 0; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; min-height: 52px; }
-  .btn:active { transform: scale(.97); }
-  .btn-main { background: var(--green); color: var(--on-green); box-shadow: 0 6px 0 var(--green-deep), 0 10px 24px color-mix(in srgb, var(--green) 35%, transparent); }
-  .btn-main:hover { transform: translateY(-2px); }
-  .btn-small { font: 800 15px var(--font); border: 2px solid var(--line); background: var(--card); color: var(--fg);
-    border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+  /* Mobile popover navigation menu */
+  .nav-menu {
+    margin: 0; inset: 70px 12px auto auto; width: min(280px, calc(100vw - 24px));
+    padding: 14px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--card); color: var(--fg); box-shadow: var(--shadow);
+  }
+  .nav-menu:is(:popover-open, .is-open) { display: flex; flex-direction: column; gap: 6px; }
+  .nav-menu::backdrop { background: rgba(15, 23, 42, .35); }
+  .nav-menu-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-weight: 800; font-size: 14px; color: var(--muted); }
+  .nav-menu-x { min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: none; color: var(--fg); font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .nav-menu-x:hover { background: var(--bg-alt); }
+  .nav-menu a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 16px; color: var(--fg); text-decoration: none; }
+  .nav-menu a:hover { background: var(--bg-alt); color: var(--green); }
+  .nav-menu a.go { background: var(--green); color: var(--on-green); justify-content: center; margin-top: 4px; }
+  @supports not selector(:popover-open) {
+    .nav-menu:not(.is-open) { display: none; }
+    .nav-menu.is-open { position: fixed; z-index: 60; }
+  }
 
-  /* Hero: ohmigo answers, the topic you pick */
-  .hero { padding: 40px 0 64px; position: relative; overflow: hidden; }
-  .hero-head { text-align: center; }
-  .hero-head h1 { max-width: 15em; margin-left: auto; margin-right: auto; }
-  .hero-head .lead { margin: 0 auto; max-width: 34em; }
-  .hero-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; align-items: center; max-width: 1000px; margin: 16px auto 0; }
-  .hero .ctas { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 32px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; justify-content: center; }
-  .chip { font-size: 15px; font-weight: 700; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
-  .mascot-stage { position: relative; display: grid; place-items: center; min-height: 400px; }
-  .mascot-stage::before { content: ""; position: absolute; width: min(94%, 320px); aspect-ratio: 1; border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, var(--yellow-soft), var(--green-soft) 70%); }
-  .mascot { position: relative; width: min(320px, 78vw); animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 18px 18px rgba(15,23,42,.15)); }
-  .hero .mascot { width: min(260px, 70vw); }
-  .arm-wave { transform-origin: 196px 150px; animation: wave 1.6s ease-in-out infinite; }
-  .blink { transform-origin: center 118px; animation: blink 4.5s infinite; }
-  .bolt { position: absolute; width: 38px; animation: float 4s ease-in-out infinite; }
-  .bolt.b1 { top: 8%; left: 6%; }
-  .bolt.b2 { top: 30%; right: 2%; width: 28px; animation-delay: -1.3s; }
-  .bolt.b3 { bottom: 10%; left: 2%; width: 24px; animation-delay: -2.4s; }
-  .bubble-hi { position: absolute; top: 2%; right: 2%; background: var(--card); border-radius: 18px 18px 18px 4px; padding: 8px 14px;
-    font-weight: 900; box-shadow: var(--shadow); animation: pop 3.2s ease-in-out infinite; }
-  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; justify-content: center; font: 800 17px var(--font); text-decoration: none;
+    border-radius: 999px; padding: 12px 24px; border: 0; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; min-height: 48px; }
+  .btn:active { transform: scale(.97); }
+  .btn-main { background: var(--green); color: var(--on-green); box-shadow: 0 5px 0 var(--green-deep), 0 10px 24px color-mix(in srgb, var(--green) 30%, transparent); }
+  .btn-main:hover { transform: translateY(-2px); }
+  .btn-sec { background: var(--card); color: var(--fg); border: 2px solid var(--line); }
+  .btn-sec:hover { border-color: var(--green); }
+  .btn-small { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 800 15px var(--font); border: 2px solid var(--line); background: var(--card); color: var(--fg);
+    border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+  .btn-small:hover { border-color: var(--green); }
+  .btn-small[data-copied], .btn-main[data-copied] { box-shadow: none; }
+  .btn-small[data-copied] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); }
+  .btn-small .li, .btn-main .li { width: 18px; height: 18px; }
+  .copy-status { font-size: 14px; font-weight: 800; color: var(--green-ink); min-height: 1.2em; }
+  .copy-status[data-failed] { color: #b91c1c; }
+  :root[data-theme="dark"] .copy-status[data-failed] { color: #f87171; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .copy-status[data-failed] { color: #f87171; }
+  }
+
+  /* Hero: clear value prop + primary CTA above the fold on desktop and 360px mobile */
+  .hero { padding: 36px 0 56px; position: relative; overflow: clip; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 36px; align-items: start; }
+  .hero-intro { display: flex; flex-direction: column; align-items: flex-start; }
+  .hero-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .hero-ohmi { position: relative; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: radial-gradient(circle at 40% 35%, var(--yellow-soft), var(--green-soft) 72%); }
+  .hero-ohmi svg { width: 52px; height: 60px; filter: drop-shadow(0 6px 8px rgba(15,23,42,.14)); }
+  .hero-top .eyebrow { margin-bottom: 0; }
+  .hero-hi { font-size: 14px; font-weight: 800; color: var(--green-ink); }
+  .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+  .chip .li { width: 16px; height: 16px; color: var(--green); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mascot { animation: bob 3.2s ease-in-out infinite; }
+    .arm-wave { transform-origin: 196px 150px; animation: wave 1.6s ease-in-out infinite; }
+    .blink { transform-origin: center 118px; animation: blink 4.5s infinite; }
+    .band-bulb { animation: float 4s ease-in-out infinite; }
+    .car { animation: drive 14s linear infinite; }
+  }
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
   @keyframes wave { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-22deg) } }
   @keyframes blink { 0%,92%,100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
-  @keyframes float { 0%,100% { transform: translateY(0) rotate(-8deg) } 50% { transform: translateY(-14px) rotate(8deg) } }
-  @keyframes pop { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+  @keyframes float { 0%,100% { transform: translateY(0) rotate(-8deg) } 50% { transform: translateY(-12px) rotate(8deg) } }
+
   /* The topic buttons need the script; without it the card shows the first topic. */
-  .ask-label { display: none; font-size: 15px; font-weight: 800; color: var(--muted); margin: 0 0 10px; }
-  .pills { display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .ask-label { display: none; font-size: 14.5px; font-weight: 800; color: var(--muted); margin: 0 0 8px; }
+  .pills { display: none; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
   .js .ask-label { display: block; }
   .js .pills { display: flex; }
-  .pill { font: 800 16px var(--font); border: 2px solid var(--line); background: var(--card); color: var(--fg);
-    border-radius: 999px; padding: 8px 18px; min-height: 44px; cursor: pointer; }
+  .pill { font: 800 15px var(--font); border: 2px solid var(--line); background: var(--card); color: var(--fg);
+    border-radius: 999px; padding: 7px 15px; min-height: 44px; cursor: pointer; }
   .pill[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); }
-  .ask-card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 18px; }
-  .ask-card .q { margin: 0 0 14px auto; width: fit-content; max-width: 85%; background: var(--green); color: var(--on-green); padding: 12px 16px;
-    border-radius: 20px 20px 4px 20px; font-weight: 700; line-height: 1.4; }
+  .ask-card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 16px; }
+  .ask-card .q { margin: 0 0 12px auto; width: fit-content; max-width: 88%; background: var(--green); color: var(--on-green); padding: 11px 15px;
+    border-radius: 20px 20px 4px 20px; font-weight: 700; line-height: 1.4; font-size: 16px; }
   .ans { display: flex; gap: 10px; align-items: flex-end; }
-  .avatar { flex: 0 0 auto; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--green-soft); }
-  .avatar svg { width: 44px; height: 57px; }
-  .bubble { flex: 1; min-width: 0; background: var(--bg-alt); border-radius: 20px 20px 20px 4px; padding: 14px 16px; }
-  .bubble .who { margin: 0 0 4px; font-size: 14px; font-weight: 900; color: var(--green-ink); }
-  .bubble p { margin: 0 0 10px; font-size: 17px; }
+  .avatar { flex: 0 0 auto; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--green-soft); }
+  .avatar svg { width: 38px; height: 49px; }
+  .bubble { flex: 1; min-width: 0; background: var(--bg-alt); border-radius: 20px 20px 20px 4px; padding: 13px 15px; }
+  .bubble .who { margin: 0 0 4px; font-size: 13.5px; font-weight: 900; color: var(--green-ink); }
+  .bubble p { margin: 0 0 10px; font-size: 16px; }
   .src { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line);
-    border-radius: 16px; padding: 4px 12px; font-size: 14px; font-weight: 700; color: var(--green-ink); }
-  .src .li { width: 16px; height: 16px; }
-  .ask-foot { display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; color: var(--muted); }
+    border-radius: 14px; padding: 4px 11px; font-size: 13.5px; font-weight: 700; color: var(--green-ink); }
+  .src .li { width: 15px; height: 15px; }
+  .ask-foot { display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--muted); }
   .js .ask-foot { display: flex; }
+  .ask-copy-wrap { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
   /* Road divider with a car */
-  .road { position: relative; height: 70px; overflow: hidden; }
+  .road { position: relative; height: 64px; overflow: hidden; }
   .road::after { content: ""; position: absolute; left: 0; right: 0; bottom: 14px; height: 4px;
     background: repeating-linear-gradient(90deg, var(--line) 0 28px, transparent 28px 48px); }
-  .car { position: absolute; bottom: 16px; width: 110px; animation: drive 14s linear infinite; }
+  .car { position: absolute; bottom: 16px; left: 14%; width: 110px; }
   @keyframes drive { from { left: -130px } to { left: 100% } }
 
   /* Prices: what ohmigo does best, and the chat demo */
@@ -236,16 +286,17 @@ try {
   .checks { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 12px; }
   .checks li { display: flex; gap: 12px; align-items: flex-start; font-size: 17px; }
   .checks .li { color: var(--green); margin-top: 3px; }
-  /* ohmigo peeks over the top of the phone: the phone sits in front. */
   .phone-wrap { position: relative; max-width: 420px; width: 100%; margin: 0 auto; padding-top: 76px; }
   .peek { position: absolute; top: 0; right: 44px; width: 124px; height: 143px; }
   .phone { position: relative; background: var(--card); border-radius: 34px; padding: 18px 16px 22px; box-shadow: var(--shadow); border: 1px solid var(--line); width: 100%; }
   .phone-top { display: flex; align-items: center; gap: 8px; padding: 0 4px 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
     font-weight: 800; font-size: 15px; color: var(--muted); }
   .phone-top i { width: 10px; height: 10px; border-radius: 50%; background: var(--green); display: inline-block; }
-  .msg { max-width: 88%; padding: 10px 14px; border-radius: 18px; margin-bottom: 10px; font-size: 16px; line-height: 1.45;
-    opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease; }
-  .msg.on { opacity: 1; transform: none; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 18px; margin-bottom: 10px; font-size: 16px; line-height: 1.45; }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .msg { opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease; }
+    .js .msg.on { opacity: 1; transform: none; }
+  }
   .msg.me { margin-left: auto; background: var(--green); color: var(--on-green); border-bottom-right-radius: 4px; }
   .msg.ai { background: var(--bg-alt); border-bottom-left-radius: 4px; }
   .tool { font-size: 13px; font-weight: 800; color: var(--green-ink); background: var(--green-soft); border-radius: 999px; padding: 4px 10px;
@@ -256,8 +307,8 @@ try {
   .res div:last-child { border-bottom: 0; }
   .res b { font-variant-numeric: tabular-nums; }
   .res .win b { color: var(--green); }
-  .free { font-size: 12px; font-weight: 800; color: var(--green); }
-  .fineprint { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; }
+  .free { font-size: 12.5px; font-weight: 800; color: var(--green); }
+  .fineprint { font-size: 13.5px; color: var(--muted); text-align: center; margin-top: 10px; }
   .tip { margin-top: 22px; background: var(--green-soft); color: var(--green-ink); border-radius: var(--radius); padding: 16px 20px; font-weight: 600; }
 
   /* Did you know: a dark band, ohmigo sitting on its bottom edge */
@@ -268,7 +319,7 @@ try {
   .tips p { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
   .tag { display: inline-block; font-size: 13px; font-weight: 800; background: var(--band-tag); color: var(--band-tag-fg); border-radius: 999px; padding: 3px 10px; }
   .band-mascot { position: absolute; right: 16px; bottom: -130px; width: 170px; height: 196px; }
-  .band-bulb { position: absolute; right: 18px; bottom: 34px; width: 38px; height: 38px; color: var(--yellow); animation: float 4s ease-in-out infinite; }
+  .band-bulb { position: absolute; right: 18px; bottom: 34px; width: 38px; height: 38px; color: var(--yellow); }
 
   /* The guide: a table of contents */
   .toc { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
@@ -285,36 +336,50 @@ try {
   .trust .li { color: var(--green); }
 
   /* Install */
-  .time { display: inline-flex; gap: 8px; align-items: center; font-weight: 800; background: var(--card); border-radius: 999px; padding: 6px 14px; box-shadow: var(--shadow); }
-  .urlbox { display: flex; align-items: center; gap: 10px; background: var(--card); border: 3px dashed var(--green); border-radius: 18px; padding: 10px 10px 10px 18px;
-    margin: 26px 0 8px; flex-wrap: wrap; }
-  .urlbox code { font: 700 clamp(15px, 2.6vw, 20px) var(--mono); flex: 1 1 260px; overflow-wrap: anywhere; color: var(--fg); }
+  .time { display: inline-flex; gap: 8px; align-items: center; font-weight: 800; font-size: 15px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; box-shadow: var(--shadow); }
+  .time .li { width: 17px; height: 17px; color: var(--green); }
+  .mcp-notice { margin: 20px 0 0; padding: 14px 18px; border-radius: 16px; background: var(--warn-bg); color: var(--warn-fg); border: 2px solid var(--warn-bd); font-weight: 700; font-size: 16px; }
+  .urlbox { display: flex; align-items: center; gap: 10px; background: var(--card); border: 3px dashed var(--green); border-radius: 18px; padding: 10px 12px 10px 18px;
+    margin: 22px 0 8px; flex-wrap: wrap; }
+  .urlbox code { font: 700 clamp(15px, 2.4vw, 19px) var(--mono); flex: 1 1 240px; overflow-wrap: anywhere; color: var(--fg); }
   .urlbox .btn { padding: 10px 20px; min-height: 46px; font-size: 16px; box-shadow: 0 4px 0 var(--green-deep); }
-  .urlhint { font-size: 15px; color: var(--muted); }
-  .tabs { display: flex; gap: 8px; margin: 30px 0 0; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .url-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
+  .urlhint { font-size: 15px; color: var(--muted); margin: 0; flex: 1 1 320px; }
+  /* Single-row scrollable tabs with edge fade (never wraps to multi-row grid) */
+  .tabs { display: flex; gap: 8px; margin: 26px 0 0; overflow-x: auto; padding: 4px 24px 12px 2px;
+    scroll-snap-type: inline proximity; scroll-padding-inline: 24px; scrollbar-width: none;
+    mask-image: linear-gradient(to right, black 0, black calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 28px), transparent 100%); }
   .tabs::-webkit-scrollbar { display: none; }
-  /* .tabs scrolls, so it clips a ring that sits further out than its padding. */
   .tab:focus-visible { outline-offset: -1px; }
-  .tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); background: var(--card); color: var(--fg);
-    border-radius: 999px; padding: 10px 18px; font: 800 16px var(--font); cursor: pointer; min-height: 48px; }
+  .tab { flex: 0 0 auto; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--line); background: var(--card); color: var(--fg);
+    border-radius: 999px; padding: 8px 16px; font: 800 15.5px var(--font); cursor: pointer; min-height: 48px; }
   .tab[aria-selected="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); }
-  .tab .dot { width: 12px; height: 12px; border-radius: 50%; }
-  .panel { background: var(--card); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); border: 1px solid var(--line); }
-  .panel[hidden] { display: none; }
-  .panel .note { font-size: 15px; color: var(--muted); background: var(--bg-alt); border-radius: 14px; padding: 12px 16px; margin: 0 0 18px; }
+  .tab .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .tab-badge { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+  .tab[aria-selected="true"] .tab-badge { border-color: var(--green); background: var(--card); color: var(--green-ink); }
+  /* Styles live on .panel-box (not .panel) so hidden="until-found" leaves zero empty border/padding */
+  .panel-box { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .panel-box .note { font-size: 15.5px; color: var(--muted); background: var(--bg-alt); border-radius: 14px; padding: 12px 16px; margin: 0 0 18px; }
   ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
-  ol.steps > li { counter-increment: s; position: relative; padding: 4px 0 18px 58px; min-height: 46px; }
-  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 42px; height: 42px; border-radius: 50%;
-    background: var(--yellow); color: #422006; font-weight: 900; display: grid; place-items: center; font-size: 20px; }
-  ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 20px; top: 46px; bottom: 4px; width: 2px; background: var(--line); }
+  ol.steps > li { counter-increment: s; position: relative; padding: 4px 0 18px 54px; min-height: 46px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%;
+    background: var(--yellow); color: #422006; font-weight: 900; display: grid; place-items: center; font-size: 19px; }
+  ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 19px; top: 44px; bottom: 4px; width: 2px; background: var(--line); }
   .k { display: inline-block; font-weight: 800; background: var(--bg-alt); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 8px;
     padding: 0 8px; font-size: .92em; white-space: nowrap; }
-  .done { display: flex; gap: 12px; align-items: center; background: var(--green-soft); color: var(--green-ink); border-radius: 14px; padding: 12px 16px; font-weight: 700; margin-top: 4px; }
-  .done span { font-size: 28px; }
-  pre { background: var(--bg-alt); border-radius: 12px; padding: 12px 14px; overflow-x: auto; font: 14px/1.5 var(--mono); margin: 8px 0 0; }
+  .done { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: var(--green-soft); color: var(--green-ink); border-radius: 14px; padding: 14px 16px; font-weight: 700; margin-top: 4px; }
+  .done-main { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; }
+  .done-main .li { color: var(--green-ink); }
+  .done-act { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .code-block { background: var(--bg-alt); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+  .code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .code-head-label { font-size: 13px; font-weight: 800; color: var(--muted); }
+  .code-head-act { display: inline-flex; align-items: center; gap: 8px; }
+  pre { margin: 0; overflow-x: auto; font: 14px/1.5 var(--mono); color: var(--fg); padding-bottom: 2px; }
   .encourage { display: flex; gap: 14px; align-items: center; margin-top: 22px; }
-  .encourage svg { width: 96px; flex: 0 0 auto; }
-  .encourage p { margin: 0; background: var(--card); border-radius: 18px 18px 18px 4px; padding: 12px 16px; box-shadow: var(--shadow); font-weight: 700; }
+  .encourage svg { width: 88px; flex: 0 0 auto; }
+  .encourage p { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; padding: 12px 16px; box-shadow: var(--shadow); font-weight: 700; }
 
   /* FAQ */
   .faq { max-width: 760px; margin-top: 26px; }
@@ -328,56 +393,51 @@ try {
 
   /* Final CTA + footer */
   .final { text-align: center; }
-  .final .mascot { width: 190px; }
+  .final .mascot { width: 170px; }
   footer { padding: 36px 0 48px; font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); }
   footer p { margin: 0 0 .6em; }
+  .foot-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 12px; }
+  .foot-nav a, .foot-nav .linkbtn { display: inline-flex; align-items: center; min-height: 36px; }
+  @media (pointer: coarse) {
+    .foot-nav a, .foot-nav .linkbtn { min-height: 44px; }
+  }
 
-  /* Toast + confetti */
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 120px); background: var(--fg); color: var(--bg); font-weight: 800;
-    padding: 12px 20px; border-radius: 999px; transition: transform .3s ease; z-index: 50; box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center; }
+  /* Toast (vision mode feedback) */
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 140px); background: var(--fg); color: var(--bg); font-weight: 800;
+    padding: 10px 18px; border-radius: 999px; transition: transform .25s ease; z-index: 50; box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center; pointer-events: none; }
   .toast.on { transform: translate(-50%, 0); }
-  .confetti { position: fixed; top: 0; left: 0; width: 10px; height: 14px; pointer-events: none; z-index: 60; border-radius: 2px; }
 
   /* Only hidden once the script runs: without it the page stays readable. */
-  .js .reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
-  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; }
+    .js .reveal.in { opacity: 1; transform: none; }
+  }
 
   @media (max-width: 900px) {
     .links { display: none; }
+    .menu-btn { display: grid; }
     .tips { grid-template-columns: 1fr; padding-right: 0; }
     .band-mascot, .band-bulb { display: none; }
   }
   @media (max-width: 760px) {
     body { font-size: 17px; }
-    section { padding: 52px 0; }
-    .hero { padding-top: 24px; }
-    .hero-grid, .demo-grid, .split, .toc { grid-template-columns: 1fr; }
-    /* On a phone ohmigo comes first, above the headline, as people know it.
-       The grid steps aside so its stage can move ahead of .hero-head. */
-    .hero .wrap { display: flex; flex-direction: column; }
-    .hero-grid { display: contents; }
-    .hero-head { margin-bottom: 20px; }
-    .split { gap: 24px; }
-    .mascot-stage { order: -1; min-height: 230px; }
-    .hero .mascot { width: min(180px, 52vw); }
-    .mascot-stage::before { width: min(88%, 240px); }
-    .btn { width: 100%; }
+    section { padding: 48px 0; }
+    .hero { padding: 24px 0 44px; }
+    .hero-grid, .demo-grid, .split, .toc { grid-template-columns: 1fr; gap: 24px; }
+    .hero-ctas .btn { width: 100%; }
     .urlbox .btn { width: auto; flex: 1 1 auto; }
-    .panel { padding: 20px 16px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
-    .tab { justify-content: center; }
-    .langs .lbl { display: none; }
-    .langs a { padding: 5px; }
-    .bubble-hi { right: 4%; }
+    .panel-box { padding: 18px 15px; }
+    .langs svg { display: none; }
+    .langs a { padding: 6px 10px; }
     .ask-card { padding: 14px; }
-    .avatar { width: 48px; height: 48px; }
-    .avatar svg { width: 36px; height: 47px; }
+    .avatar { width: 44px; height: 44px; }
+    .avatar svg { width: 34px; height: 44px; }
   }
-  /* "Atalho no ecrã principal" (brand/install.js): footer button, phone banner, steps dialog */
+
+  /* "Atalho no ecrã principal" (brand/install.js v1.1.1): footer button, deferred banner, steps dialog */
   .linkbtn { font: inherit; color: var(--green); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
   .linkbtn[data-install-open] { display: none; }
-  :root[data-install="ready"] .linkbtn[data-install-open] { display: inline; }
-  .install-bar[hidden], .install-dlg [hidden] { display: none; }
+  :root[data-install="ready"] .linkbtn[data-install-open] { display: inline-flex; }
   .install-bar { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto;
     display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; padding: 10px 6px 10px 12px;
     background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -387,11 +447,15 @@ try {
   .install-bar .add { background: var(--green); border-color: var(--green); color: var(--on-green); }
   .install-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
   .install-x:hover { color: var(--fg); background: var(--bg-alt); }
-  .install-dlg { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px 22px 18px; border: 0; border-radius: var(--radius);
+  .install-dlg { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px 22px 18px; border: 0; border-radius: var(--radius);
     background: var(--card); color: var(--fg); font-family: var(--font); }
-  .install-dlg::backdrop { background: rgba(15, 23, 42, .5); }
-  .install-dlg h2 { margin: 14px 0 6px; font-size: 22px; font-weight: 800; }
-  .install-tile { display: grid; justify-items: center; gap: 6px; padding: 18px 0 12px; border-radius: 14px; background: var(--bg-alt); }
+  #install-dialog:modal { overscroll-behavior: contain; }
+  #install-dialog::backdrop { background: rgba(15, 23, 42, .5); overflow: hidden; overscroll-behavior: contain; }
+  .install-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; margin: 14px 0 6px; }
+  .install-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .install-top-x { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--bg-alt); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .install-top-x:hover { border-color: var(--green); }
+  .install-tile { display: grid; justify-items: center; gap: 6px; padding: 16px 0 12px; border-radius: 14px; background: var(--bg-alt); }
   .install-tile img { border-radius: 22%; box-shadow: var(--shadow); }
   .install-tile span { font-size: 12px; font-weight: 800; }
   .install-lede { margin: 0 0 14px; color: var(--muted); }
@@ -404,13 +468,15 @@ try {
   .install-glyph { width: 1.25em; height: 1.25em; vertical-align: -.25em; padding: 1px; border: 1px solid var(--line); border-radius: 5px; color: var(--green); }
   .install-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
   .install-copy code { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; font: 13px var(--mono); padding: 6px 8px; border-radius: 10px; background: var(--bg-alt); }
+  .install-status { display: block; min-height: 1.2em; margin-top: 6px; font-size: 14px; font-weight: 800; color: var(--green-ink); }
   .install-actions { margin: 18px 0 0; display: flex; justify-content: flex-end; }
-  /* On a narrow phone the banner keeps the title and the button; the dialog says the rest. */
   @media (max-width: 420px) { .install-bar { gap: 10px; } .install-bar p span { display: none; } }
   @media (max-width: 600px) {
     .install-dlg { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
   }
-  .install-dlg[open] { transition: translate .22s ease-out; @starting-style { translate: 0 24px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .install-dlg[open] { transition: translate .22s ease-out; @starting-style { translate: 0 24px; } }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .js .reveal, .msg { opacity: 1; transform: none; }
@@ -453,6 +519,9 @@ try {
       <path d="M0 0 24 24M24 0 0 24" stroke="#fff" stroke-width="5"/><path d="M0 0 24 24M24 0 0 24" stroke="#c8102e" stroke-width="2"/>
       <path d="M12 0V24M0 12H24" stroke="#fff" stroke-width="7"/><path d="M12 0V24M0 12H24" stroke="#c8102e" stroke-width="4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14V3M8 7l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-law" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M6 7h12M6 7l-3 6a3 3 0 0 0 6 0zM18 7l-3 6a3 3 0 0 0 6 0z"/></symbol>
@@ -460,45 +529,75 @@ try {
 </svg>
 
 <header>
-  <nav class="wrap bar" data-aria="a11y.nav">
+  <div class="wrap bar">
     <a class="logo" href="#top"><svg aria-hidden="true"><use href="#ohmi"/></svg>ohmigo</a>
-    <div class="links">
+    <nav class="links" data-aria="a11y.nav">
       <a href="#precos" data-i="nav.prices"></a>
       <a href="#guia" data-i="nav.guide"></a>
       <a href="#fontes" data-i="nav.sources"></a>
       <a class="go" href="#instalar" data-i="nav.install"></a>
-    </div>
+    </nav>
     <div class="tools">
-      <button class="theme" type="button" id="theme" data-aria="a11y.theme" aria-pressed="false">
+      <button class="theme" type="button" id="theme" data-aria="theme.toDark"
+        data-i-attr-to-dark="theme.toDark" data-i-attr-to-light="theme.toLight"
+        data-i-attr-to-sys-dark="theme.toSysDark" data-i-attr-to-sys-light="theme.toSysLight" aria-pressed="false">
         <svg class="li moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="li sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
-      <button class="vision" type="button" id="vision" data-aria="vision.off" aria-pressed="false">
+      <button class="vision" type="button" id="vision" data-aria="vision.off"
+        data-i-attr-vision-off="vision.off" data-i-attr-vision-cb="vision.cb" data-i-attr-vision-hc="vision.hc"
+        data-i-attr-toast-off="vision.toast.off" data-i-attr-toast-cb="vision.toast.cb" data-i-attr-toast-hc="vision.toast.hc" aria-pressed="false">
         <svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
       <div class="langs" role="group" data-aria="a11y.langs">
         <a href="/" data-lang="pt" hreflang="pt-PT" aria-current="page" title="Português"><svg aria-hidden="true"><use href="#flag-pt"/></svg><span class="lbl">PT</span></a>
         <a href="/en" data-lang="en" hreflang="en" title="English"><svg aria-hidden="true"><use href="#flag-gb"/></svg><span class="lbl">EN</span></a>
       </div>
+      <button class="menu-btn" type="button" popovertarget="nav-menu" data-aria="a11y.menu">
+        <svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
-  </nav>
+  </div>
 </header>
+
+<nav id="nav-menu" class="nav-menu" popover="auto" data-aria="a11y.navMobile">
+  <div class="nav-menu-head">
+    <span data-i="a11y.menu"></span>
+    <button class="nav-menu-x" type="button" popovertarget="nav-menu" popovertargetaction="hide" data-aria="home.close">×</button>
+  </div>
+  <a href="#precos" data-i="nav.prices"></a>
+  <a href="#guia" data-i="nav.guide"></a>
+  <a href="#fontes" data-i="nav.sources"></a>
+  <a class="go" href="#instalar" data-i="nav.install"></a>
+  <a href="/grupo" data-i="nav.group"></a>
+  <a href="/dados" data-i="nav.data"></a>
+</nav>
 
 <main id="top">
   <section class="hero">
     <div class="wrap">
-      <div class="hero-head">
-        <span class="eyebrow" data-i="hero.eyebrow"></span>
-        <h1 id="conteudo" tabindex="-1" data-i="hero.title"></h1>
-        <p class="lead" data-i="hero.lead"></p>
-      </div>
       <div class="hero-grid">
-        <div class="mascot-stage" aria-hidden="true">
-          <svg class="bolt b1" aria-hidden="true"><use href="#bolt"/></svg>
-          <svg class="bolt b2" aria-hidden="true"><use href="#bolt"/></svg>
-          <svg class="bolt b3" aria-hidden="true"><use href="#bolt"/></svg>
-          <svg class="mascot" viewBox="0 0 260 300" aria-hidden="true"><use href="#ohmi"/></svg>
-          <div class="bubble-hi" data-i="hero.hi"></div>
+        <div class="hero-intro">
+          <div class="hero-top">
+            <div class="hero-ohmi" aria-hidden="true">
+              <svg class="mascot" viewBox="0 0 260 300" aria-hidden="true"><use href="#ohmi"/></svg>
+            </div>
+            <div>
+              <span class="eyebrow"><svg class="li" aria-hidden="true"><use href="#i-bolt"/></svg><span data-i="hero.eyebrow"></span></span>
+              <div class="hero-hi" data-i="hero.hi"></div>
+            </div>
+          </div>
+          <h1 id="conteudo" tabindex="-1" data-i="hero.title"></h1>
+          <p class="lead" data-i="hero.lead"></p>
+          <div class="hero-ctas">
+            <a class="btn btn-main" href="#instalar" data-i="hero.cta"></a>
+            <a class="btn btn-sec" href="#precos" data-i="hero.cta2"></a>
+          </div>
+          <div class="chips">
+            <span class="chip"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><span data-i="hero.chip1"></span></span>
+            <span class="chip"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><span data-i="hero.chip2"></span></span>
+            <span class="chip"><svg class="li" aria-hidden="true"><use href="#i-clock"/></svg><span data-i="hero.chip3"></span></span>
+          </div>
         </div>
         <div>
           <p class="ask-label" data-i="ask.pick"></p>
@@ -519,23 +618,18 @@ try {
               <div class="bubble">
                 <p class="who">ohmigo</p>
                 <p id="ask-a" data-i="topic.prices.a"></p>
-                <span class="src"><svg class="li" aria-hidden="true"><use href="#i-book"/></svg><span data-i="ask.source"></span><span id="ask-src" data-i="topic.prices.src"></span></span>
+                <span class="src"><svg class="li" aria-hidden="true"><use href="#i-book"/></svg><span data-i="ask.source"></span> <span id="ask-src" data-i="topic.prices.src"></span></span>
               </div>
             </div>
             <div class="ask-foot">
               <span data-i="ask.hint"></span>
-              <button class="btn-small" type="button" id="ask-copy" data-i="ask.copy"></button>
+              <span class="ask-copy-wrap">
+                <button class="btn-small" type="button" id="ask-copy" data-copy="#ask-q" data-copy-status="ask-copy-status"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="ask.copy"></span></button>
+                <span class="copy-status" id="ask-copy-status" role="status"></span>
+              </span>
             </div>
           </div>
         </div>
-      </div>
-      <div class="ctas">
-        <a class="btn btn-main" href="#instalar" data-i="hero.cta"></a>
-      </div>
-      <div class="chips">
-        <span class="chip" data-i="hero.chip1"></span>
-        <span class="chip" data-i="hero.chip2"></span>
-        <span class="chip" data-i="hero.chip3"></span>
       </div>
     </div>
   </section>
@@ -641,81 +735,144 @@ try {
         <span class="eyebrow" data-i="inst.eyebrow"></span>
         <h2 data-i="inst.title"></h2>
         <p class="lead" data-i="inst.lead"></p>
-        <span class="time" data-i="inst.time"></span>
+        <span class="time"><svg class="li" aria-hidden="true"><use href="#i-clock"/></svg><span data-i="inst.time"></span></span>
       </div>
+
+      <p class="mcp-notice" id="mcp-notice" role="status" hidden data-i="inst.fromMcp"></p>
 
       <div class="urlbox">
         <code id="url">https://ohmigo.ocarroeletrico.com/mcp</code>
-        <button class="btn btn-main" type="button" data-copy="#url" data-i="inst.copy"></button>
+        <button class="btn btn-main" type="button" data-copy="#url" data-copy-status="url-copy-status"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copy"></span></button>
       </div>
-      <p class="urlhint" data-i="inst.urlhint"></p>
+      <div class="url-meta">
+        <p class="urlhint" data-i="inst.urlhint"></p>
+        <span class="copy-status" id="url-copy-status" role="status"></span>
+      </div>
 
       <div class="tabs" role="tablist" data-aria="a11y.tabs">
-        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true"><span class="dot" style="background:#d97757"></span>Claude</button>
-        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" tabindex="-1"><span class="dot" style="background:#10a37f"></span>ChatGPT</button>
-        <button class="tab" role="tab" id="t-grok" aria-controls="p-grok" aria-selected="false" tabindex="-1"><span class="dot" style="background:#6b7280"></span>Grok</button>
-        <button class="tab" role="tab" id="t-phone" aria-controls="p-phone" aria-selected="false" tabindex="-1"><span class="dot" style="background:#38bdf8"></span><span data-i="tab.phone"></span></button>
-        <button class="tab" role="tab" id="t-other" aria-controls="p-other" aria-selected="false" tabindex="-1"><span class="dot" style="background:#a78bfa"></span><span data-i="tab.other"></span></button>
+        <button class="tab" type="button" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true"><span class="dot" style="background:#d97757"></span><span>Claude</span><span class="tab-badge" data-i="badge.claude"></span></button>
+        <button class="tab" type="button" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" tabindex="-1"><span class="dot" style="background:#10a37f"></span><span>ChatGPT</span><span class="tab-badge" data-i="badge.chatgpt"></span></button>
+        <button class="tab" type="button" role="tab" id="t-grok" aria-controls="p-grok" aria-selected="false" tabindex="-1"><span class="dot" style="background:#6b7280"></span><span>Grok</span><span class="tab-badge" data-i="badge.grok"></span></button>
+        <button class="tab" type="button" role="tab" id="t-phone" aria-controls="p-phone" aria-selected="false" tabindex="-1"><span class="dot" style="background:#38bdf8"></span><span data-i="tab.phone"></span><span class="tab-badge" data-i="badge.phone"></span></button>
+        <button class="tab" type="button" role="tab" id="t-other" aria-controls="p-other" aria-selected="false" tabindex="-1"><span class="dot" style="background:#a78bfa"></span><span data-i="tab.other"></span><span class="tab-badge" data-i="badge.other"></span></button>
       </div>
 
-      <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude">
-        <p class="note" data-i="claude.note"></p>
-        <ol class="steps">
-          <li data-i="claude.s1"></li>
-          <li data-i="claude.s2"></li>
-          <li data-i="claude.s3"></li>
-          <li data-i="claude.s4"></li>
-          <li data-i="claude.s5"></li>
-        </ol>
-        <div class="done"><span aria-hidden="true">🎉</span><div data-i="claude.done"></div></div>
-      </div>
+      <div id="tab-panels">
+        <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude">
+          <div class="panel-box">
+            <p class="note" data-i="claude.note"></p>
+            <ol class="steps">
+              <li data-i="claude.s1"></li>
+              <li data-i="claude.s2"></li>
+              <li data-i="claude.s3"></li>
+              <li data-i="claude.s4"></li>
+              <li data-i="claude.s5"></li>
+            </ol>
+            <div class="done">
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="claude.done"></div></div>
+              <div class="done-act">
+                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-claude"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <span class="copy-status" id="st-done-claude" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-      <div class="panel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden>
-        <p class="note" data-i="gpt.note"></p>
-        <ol class="steps">
-          <li data-i="gpt.s1"></li>
-          <li data-i="gpt.s2"></li>
-          <li data-i="gpt.s3"></li>
-          <li data-i="gpt.s4"></li>
-          <li data-i="gpt.s5"></li>
-        </ol>
-        <div class="done"><span aria-hidden="true">🎉</span><div data-i="gpt.done"></div></div>
-      </div>
+        <div class="panel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden="until-found">
+          <div class="panel-box">
+            <p class="note" data-i="gpt.note"></p>
+            <ol class="steps">
+              <li data-i="gpt.s1"></li>
+              <li data-i="gpt.s2"></li>
+              <li data-i="gpt.s3"></li>
+              <li data-i="gpt.s4"></li>
+              <li data-i="gpt.s5"></li>
+            </ol>
+            <div class="done">
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="gpt.done"></div></div>
+              <div class="done-act">
+                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-gpt"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <span class="copy-status" id="st-done-gpt" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-      <div class="panel" role="tabpanel" id="p-grok" aria-labelledby="t-grok" hidden>
-        <p class="note" data-i="grok.note"></p>
-        <ol class="steps">
-          <li data-i="grok.s1"></li>
-          <li data-i="grok.s2"></li>
-          <li data-i="grok.s3"></li>
-          <li data-i="grok.s4"></li>
-        </ol>
-        <div class="done"><span aria-hidden="true">🎉</span><div data-i="grok.done"></div></div>
-      </div>
+        <div class="panel" role="tabpanel" id="p-grok" aria-labelledby="t-grok" hidden="until-found">
+          <div class="panel-box">
+            <p class="note" data-i="grok.note"></p>
+            <ol class="steps">
+              <li data-i="grok.s1"></li>
+              <li data-i="grok.s2"></li>
+              <li data-i="grok.s3"></li>
+              <li data-i="grok.s4"></li>
+            </ol>
+            <div class="done">
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="grok.done"></div></div>
+              <div class="done-act">
+                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-grok"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <span class="copy-status" id="st-done-grok" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-      <div class="panel" role="tabpanel" id="p-phone" aria-labelledby="t-phone" hidden>
-        <p class="note" data-i="phone.note"></p>
-        <ol class="steps">
-          <li data-i="phone.s1"></li>
-          <li data-i="phone.s2"></li>
-          <li data-i="phone.s3"></li>
-        </ol>
-        <div class="done"><span aria-hidden="true">📱</span><div data-i="phone.done"></div></div>
-      </div>
+        <div class="panel" role="tabpanel" id="p-phone" aria-labelledby="t-phone" hidden="until-found">
+          <div class="panel-box">
+            <p class="note" data-i="phone.note"></p>
+            <ol class="steps">
+              <li data-i="phone.s1"></li>
+              <li data-i="phone.s2"></li>
+              <li data-i="phone.s3"></li>
+            </ol>
+            <div class="done">
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="phone.done"></div></div>
+              <div class="done-act">
+                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-phone"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <span class="copy-status" id="st-done-phone" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-      <div class="panel" role="tabpanel" id="p-other" aria-labelledby="t-other" hidden>
-        <p class="note" data-i="other.note"></p>
-        <ol class="steps">
-          <li><span data-i="other.s1"></span>
-<pre>claude mcp add --transport http ohmigo https://ohmigo.ocarroeletrico.com/mcp</pre></li>
-          <li><span data-i="other.s2"></span>
-<pre>{
+        <div class="panel" role="tabpanel" id="p-other" aria-labelledby="t-other" hidden="until-found">
+          <div class="panel-box">
+            <p class="note" data-i="other.note"></p>
+            <ol class="steps">
+              <li>
+                <span data-i="other.s1"></span>
+                <div class="code-block">
+                  <div class="code-head">
+                    <span class="code-head-label">Claude Code</span>
+                    <span class="code-head-act">
+                      <span class="copy-status" id="st-cli" role="status"></span>
+                      <button class="btn-small" type="button" data-copy="#code-cli" data-copy-status="st-cli"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="other.copyCli"></span></button>
+                    </span>
+                  </div>
+                  <pre tabindex="0" role="region" data-aria="a11y.cliCode"><code id="code-cli">claude mcp add --transport http ohmigo https://ohmigo.ocarroeletrico.com/mcp</code></pre>
+                </div>
+              </li>
+              <li>
+                <span data-i="other.s2"></span>
+                <div class="code-block">
+                  <div class="code-head">
+                    <span class="code-head-label">mcp.json</span>
+                    <span class="code-head-act">
+                      <span class="copy-status" id="st-json" role="status"></span>
+                      <button class="btn-small" type="button" data-copy="#code-json" data-copy-status="st-json"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="other.copyJson"></span></button>
+                    </span>
+                  </div>
+                  <pre tabindex="0" role="region" data-aria="a11y.jsonCode"><code id="code-json">{
   "mcpServers": {
     "ohmigo": { "url": "https://ohmigo.ocarroeletrico.com/mcp" }
   }
-}</pre></li>
-          <li data-i="other.s3"></li>
-        </ol>
+}</code></pre>
+                </div>
+              </li>
+              <li data-i="other.s3"></li>
+            </ol>
+          </div>
+        </div>
       </div>
 
       <div class="encourage reveal">
@@ -761,11 +918,19 @@ try {
     <p data-i="foot.guides"></p>
     <p data-i="foot.more"></p>
     <p data-i="foot.code"></p>
-    <p><a href="/privacidade" data-i="foot.privacy"></a> · <a href="/suporte" data-i="foot.support"></a> · <a href="/termos" data-i="foot.terms"></a> · <button class="linkbtn" type="button" data-install-open data-i="home.open"></button></p>
+    <nav class="foot-nav" data-aria="a11y.footerNav">
+      <a href="/grupo" data-i="nav.group"></a>
+      <a href="/dados" data-i="nav.data"></a>
+      <a href="/privacidade" data-i="foot.privacy"></a>
+      <a href="/suporte" data-i="foot.support"></a>
+      <a href="/termos" data-i="foot.terms"></a>
+      <a href="https://github.com/CarregaErvilhas/ohmigo-mcp" target="_blank" rel="noopener">GitHub</a>
+      <button class="linkbtn" type="button" data-install-open data-i="home.open"></button>
+    </nav>
   </div>
 </footer>
 
-<div class="install-bar" id="install-bar" data-install-key="ohmigo.install" hidden>
+<div class="install-bar" id="install-bar" data-install-key="ohmigo.install" data-install-defer hidden>
   <img src="/icon-192.png" alt="" width="44" height="44">
   <p><strong data-i="home.bar.title"></strong> <span data-i="home.bar.text"></span></p>
   <button class="btn-small add" type="button" data-install-open data-i="home.bar.add"></button>
@@ -773,7 +938,10 @@ try {
 </div>
 <dialog class="install-dlg" id="install-dialog" closedby="any" aria-labelledby="install-title">
   <div class="install-tile" aria-hidden="true"><img src="/icon-192.png" alt="" width="64" height="64"><span>ohmigo</span></div>
-  <h2 id="install-title" data-i="home.title"></h2>
+  <div class="install-head">
+    <h2 id="install-title" data-i="home.title"></h2>
+    <button class="install-top-x" type="button" data-install-close data-aria="home.close">×</button>
+  </div>
   <p class="install-lede" data-i="home.lede"></p>
   <div data-install-hint="ios-safari" hidden><ol class="install-steps"><li data-i="home.ios.1"></li><li data-i="home.ios.2"></li><li data-i="home.ios.3"></li></ol><p class="install-note" data-i="home.ios.note"></p></div>
   <div data-install-hint="ios-other" hidden><ol class="install-steps"><li data-i="home.iosother.1"></li><li data-i="home.iosother.2"></li></ol><p class="install-note" data-i="home.iosother.note"></p></div>
@@ -783,6 +951,7 @@ try {
   <div data-install-hint="samsung" hidden><ol class="install-steps"><li data-i="home.samsung.1"></li><li data-i="home.samsung.2"></li></ol></div>
   <div data-install-hint="android" hidden><ol class="install-steps"><li data-i="home.android.1"></li><li data-i="home.android.2"></li><li data-i="home.android.3"></li></ol><p class="install-note" data-i="home.android.note"></p></div>
   <div data-install-hint="desktop" hidden><ul class="install-list"><li data-i="home.desk.1"></li><li data-i="home.desk.2"></li><li data-i="home.desk.3"></li></ul><p class="install-note" data-i="home.desk.note"></p></div>
+  <span class="install-status" data-install-status role="status"></span>
   <p class="install-actions"><button class="btn-small" type="button" data-install-close data-i="home.close"></button></p>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -800,9 +969,15 @@ try {
     "meta.ogalt": "A mascote do ohmigo, uma ficha verde sorridente, ao lado do texto: ChatGPT · Claude · Grok, ohmigo, onde é mais barato carregar o teu carro elétrico em Portugal, ohmigo.ocarroeletrico.com.",
     "a11y.skip": "Saltar para o conteúdo",
     "a11y.noscript": "Sem JavaScript, o botão do tema e as perguntas de exemplo ficam desligados; o resto da página funciona.",
-    "a11y.nav": "Principal",
+    "a11y.nav": "Navegação principal",
+    "a11y.navMobile": "Menu de navegação",
+    "a11y.footerNav": "Ligações do rodapé",
+    "a11y.menu": "Menu",
     "a11y.langs": "Idioma",
-    "a11y.theme": "Tema escuro",
+    "theme.toDark": "Tema claro. Mudar para tema escuro",
+    "theme.toLight": "Tema escuro. Mudar para tema claro",
+    "theme.toSysDark": "Tema claro manual. Voltar ao tema escuro do sistema",
+    "theme.toSysLight": "Tema escuro manual. Voltar ao tema claro do sistema",
     "vision.off": "Visão: normal. Mudar para modo daltonismo",
     "vision.cb": "Visão: daltonismo. Mudar para alto contraste",
     "vision.hc": "Visão: alto contraste. Voltar ao normal",
@@ -811,68 +986,73 @@ try {
     "vision.toast.hc": "Alto contraste",
     "a11y.topics": "Temas",
     "a11y.tabs": "Escolhe o teu assistente",
+    "a11y.cliCode": "Comando Claude Code",
+    "a11y.jsonCode": "Configuração JSON MCP",
     "nav.prices": "Preços",
     "nav.guide": "Guia",
     "nav.sources": "Fontes",
     "nav.install": "Instalar",
-    "hero.eyebrow": "⚡ Para quem conduz elétrico em Portugal",
+    "nav.group": "O grupo",
+    "nav.data": "Dados",
+    "hero.eyebrow": "Para quem conduz elétrico em Portugal",
+    "hero.hi": "Olá! Pergunta-me.",
     "hero.title": "Do preço do carregamento à wallbox no prédio. <span class=\"hl\">Pergunta ao teu assistente.</span>",
-    "hero.lead": "O ohmigo liga o ChatGPT, o Claude e o Grok aos preços de todos os postos públicos de Portugal publicados no Ponto de Acesso Nacional (PAN) e a um guia de confiança da mobilidade elétrica, com a lei citada.",
-    "hero.cta": "Quero instalar ⚡",
-    "hero.chip1": "✅ Grátis",
-    "hero.chip2": "🔒 Sem registo",
-    "hero.chip3": "⏱️ 2 minutos a instalar",
-    "hero.hi": "Olá! Pergunta-me. 👋",
+    "hero.lead": "O ohmigo liga o ChatGPT, o Claude e o Grok aos preços de todos os postos públicos de Portugal publicados no NAP (Ponto de Acesso Nacional) e a um guia da mobilidade elétrica com a lei citada.",
+    "hero.cta": "Ligar ao teu assistente",
+    "hero.cta2": "Ver como funciona",
+    "hero.chip1": "Grátis",
+    "hero.chip2": "Sem registo",
+    "hero.chip3": "2 minutos a instalar",
     "ask.pick": "Escolhe um tema",
     "ask.source": "Fonte:",
     "ask.hint": "Copia a pergunta e cola-a no teu assistente.",
-    "ask.copy": "📋 Copiar pergunta",
+    "ask.copy": "Copiar pergunta",
     "topic.prices.label": "Preços",
     "topic.prices.q": "Estou em Coimbra com 15 % de bateria. Onde é mais barato carregar até 80 %?",
-    "topic.prices.a": "Dou ao teu assistente o custo total e o tempo em cada posto, para cada forma de pagar, e se o posto está livre agora.",
-    "topic.prices.src": "PAN, tarifário da MOBI.E e preços CEME",
+    "topic.prices.a": "O assistente devolve o custo total e o tempo em cada posto perto de ti, para cada forma de pagar (cartão CEME, TPA ou app), e diz se a tomada está livre agora.",
+    "topic.prices.src": "NAP, tarifário da MOBI.E e preços CEME",
     "topic.home.label": "Em casa",
     "topic.home.q": "Uma tomada normal chega para carregar o carro em casa?",
-    "topic.home.a": "Explico ao teu assistente a diferença entre tomada e wallbox, o que pedir ao eletricista, quem pode instalar e que papéis guardar.",
+    "topic.home.a": "O assistente explica a diferença entre tomada e wallbox, o que pedir ao eletricista, quem pode instalar e que documentos guardar.",
     "topic.home.src": "Guia técnico da DGEG",
     "topic.condo.label": "Condomínio",
     "topic.condo.q": "O condomínio pode recusar a minha wallbox na garagem?",
-    "topic.condo.a": "Digo ao teu assistente o que diz a lei: o prazo para avisar, os únicos casos em que o prédio se pode opor e o que fazer a seguir.",
+    "topic.condo.a": "O assistente cita a lei: 30 dias de aviso prévio por escrito, os únicos motivos em que o prédio se pode opor e o que fazer a seguir.",
     "topic.condo.src": "Decreto-Lei 93/2025, art. 23.º",
     "topic.grants.label": "Apoios",
     "topic.grants.q": "Há algum apoio para comprar um carro elétrico?",
-    "topic.grants.a": "Dou ao teu assistente os apoios e benefícios em vigor, com as datas em que abrem e fecham e o link oficial para te candidatares.",
+    "topic.grants.a": "O assistente lista os apoios e benefícios em vigor, com as datas de abertura e fecho e o link oficial para te candidatares.",
     "topic.grants.src": "Fundo Ambiental e Autoridade Tributária",
     "topic.battery.label": "Bateria",
     "topic.battery.q": "Posso carregar o carro a 100 % todos os dias?",
-    "topic.battery.a": "Depende da química da bateria, LFP ou NMC, da tua versão exata. Peço ao teu assistente que a procure antes de responder.",
-    "topic.battery.src": "UVE e o fabricante do carro",
+    "topic.battery.a": "Depende da química da bateria, LFP ou NMC, da tua versão exata. O assistente confirma a tua versão antes de responder.",
+    "topic.battery.src": "UVE e fabricante do carro",
     "topic.trip.label": "Viagem",
     "topic.trip.q": "Vou a Madrid. Como pago nos postos em Espanha?",
-    "topic.trip.a": "Explico ao teu assistente as opções (cartão, app ou cartão bancário), o que os postos da UE são obrigados a aceitar e o que levar.",
+    "topic.trip.a": "O assistente explica as opções (cartão, app ou cartão bancário), o que os postos da UE são obrigados a aceitar e o que levar.",
     "topic.trip.src": "Regulamento (UE) 2023/1804 (AFIR)",
     "topic.fleet.label": "Empresas",
     "topic.fleet.q": "A minha empresa pode deduzir o IVA de um carro elétrico?",
-    "topic.fleet.a": "Dou ao teu assistente as regras do IVA, da tributação autónoma e do limite de custo, e como pagar o carregamento em casa de quem conduz.",
+    "topic.fleet.a": "O assistente apresenta as regras do IVA, da tributação autónoma, do limite de custo e de como pagar o carregamento em casa de quem conduz.",
     "topic.fleet.src": "Código do IVA e Código do IRC",
     "demo.eyebrow": "O forte do ohmigo",
     "demo.title": "O preço certo, em cada posto, para cada forma de pagar.",
     "demo.lead": "Dizes onde estás, que carro tens e quanta bateria tens. O assistente pergunta ao ohmigo e responde com o custo total e o tempo.",
     "why.c1": "<b>Todas as formas de pagar:</b> o teu cartão CEME, o cartão bancário no posto e as apps dos operadores. O mesmo posto pode custar muito diferente.",
-    "why.c2": "<b>Livre ou ocupado</b>, com os dados oficiais do PAN, que podem ter 5 minutos ou mais.",
+    "why.c2": "<b>Livre ou ocupado</b>, com os dados oficiais do NAP, que podem ter 5 minutos ou mais.",
     "why.c3": "<b>Perto ou pelo caminho:</b> o mais barato perto de ti ou ao longo de uma viagem, de Lisboa ao Porto, por exemplo.",
     "why.c4": "<b>Nada ligado a ti:</b> sem contas, sem registo, sem rastreio. O ohmigo não sabe quem és.",
-    "ask.tip": "💡 Dica: diz ao assistente uma vez qual é o teu carro e qual é o teu cartão de carregamento (CEME). Ele lembra-se, e as contas ficam certas para ti.",
+    "ask.tip": "Dica: diz ao assistente uma vez qual é o teu carro e qual é o teu cartão de carregamento (CEME). Ele lembra-se, e as contas ficam certas para ti.",
     "demo.app": "O teu assistente",
-    "demo.q": "Tenho 20% de bateria e estou em Leiria. Onde é mais barato carregar até 80%?",
+    "demo.q": "Tenho 20 % de bateria e estou em Leiria. Onde é mais barato carregar até 80 %?",
     "demo.tool": "A perguntar ao ohmigo…",
     "demo.a1": "Encontrei 3 postos rápidos perto de ti:",
-    "demo.r1": "🥇 Posto A <span class=\"free\">● livre</span>",
-    "demo.r2": "🥈 Posto B <span class=\"free\">● livre</span>",
-    "demo.r3": "🥉 Posto C",
-    "demo.a2": "O Posto A sai mais barato com o teu cartão CEME, cerca de 35 minutos. 🚗⚡",
+    "demo.r1": "1.º Posto A <span class=\"free\">● livre</span>",
+    "demo.r2": "2.º Posto B <span class=\"free\">● livre</span>",
+    "demo.r3": "3.º Posto C",
+    "demo.a2": "O Posto A sai mais barato com o teu cartão CEME, cerca de 35 minutos.",
     "demo.fine": "Exemplo ilustrativo. Os nomes e preços acima são inventados.",
-    "tips.title": "Sabias que…? 💡",
+    "tips.title": "Sabias que…?",
     "tips.t1": "Uma bateria LFP pode, e em regra deve, carregar até 100 % com regularidade. Numa NMC, deixa os 100 % para quando precisas da autonomia toda, como antes de uma viagem.",
     "tips.s1": "Diz a UVE",
     "tips.t2": "Ao pagar com cartão bancário, o posto pode cativar bem mais do que vais gastar, e esse dinheiro pode ficar indisponível vários dias.",
@@ -897,7 +1077,7 @@ try {
     "guide.g7t": "Empresas e frotas",
     "guide.g7": "IVA, tributação autónoma e como pagar o carregamento em casa de quem conduz.",
     "guide.g8t": "A lei, explicada",
-    "guide.g8": "O AFIR, o DL 93/2025, o PAN, as tarifas de acesso e o que mudou desde 2010.",
+    "guide.g8": "O AFIR, o DL 93/2025, o NAP, as tarifas de acesso e o que mudou desde 2010.",
     "src.eyebrow": "Porque podes confiar",
     "src.title": "Nada de “ouvi dizer”. Cada resposta diz de onde vem.",
     "src.lead": "O que o ohmigo sabe vem do <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, um projeto aberto de guias sobre a mobilidade elétrica em Portugal, revisto antes de cada mudança.",
@@ -905,11 +1085,18 @@ try {
     "src.c2": "<b>Quem diz o quê.</b> Uma dica da UVE ou da FAQ da DGEG vem marcada como tal. Uma recomendação não é lei, e não aparece como se fosse.",
     "src.c3": "<b>Apoios com datas.</b> Cada apoio traz a fonte, o início, o fim e o dia em que foi verificado. Um apoio que já fechou nunca aparece como aberto.",
     "inst.eyebrow": "Instalar",
-    "inst.title": "Vamos a isso! São só uns cliques.",
+    "inst.title": "Liga em poucos cliques.",
     "inst.lead": "Só precisas de copiar <b>um endereço</b> e colá-lo no sítio certo. Serve para os preços e para o guia. Escolhe o teu assistente e segue os passos.",
-    "inst.time": "⏱️ Cerca de 2 minutos",
-    "inst.copy": "📋 Copiar endereço",
+    "inst.time": "Cerca de 2 minutos",
+    "inst.fromMcp": "Abriste o endereço do ohmigo no browser — é normal não aparecer nada lá. Copia o endereço abaixo e cola-o nas definições do teu assistente.",
+    "inst.copy": "Copiar endereço",
+    "inst.copyTest": "Copiar pergunta de teste",
     "inst.urlhint": "Este é o endereço do ohmigo. Vais precisar dele no passo de “colar”. Abrir este endereço no browser não faz nada, é normal: é para o assistente, não para ti.",
+    "badge.claude": "Web / Desktop",
+    "badge.chatgpt": "Planos pagos",
+    "badge.grok": "Grátis na web",
+    "badge.phone": "Sync / browser",
+    "badge.other": "CLI / JSON",
     "tab.phone": "Telemóvel",
     "tab.other": "Outras apps",
     "claude.note": "No site <a href=\"https://claude.ai\" target=\"_blank\" rel=\"noopener\">claude.ai</a> ou na app Claude para computador. Em contas de empresa, pode ter de ser o administrador a adicionar.",
@@ -918,30 +1105,32 @@ try {
     "claude.s3": "No nome escreve <b>ohmigo</b>. No URL <b>cola o endereço</b> que copiaste acima.",
     "claude.s4": "Clica em <span class=\"k\">Adicionar</span> <small>(Add)</small>. Não precisas de mais nada: não há conta nem palavra-passe.",
     "claude.s5": "Numa conversa nova, clica no <span class=\"k\">+</span> ou no ícone de ferramentas e confirma que o <b>ohmigo</b> está ligado.",
-    "claude.done": "Pronto! Pergunta “onde é mais barato carregar perto de mim?” e vê a magia.",
-    "gpt.note": "Faz isto no browser (ChatGPT em <a href=\"https://chatgpt.com\" target=\"_blank\" rel=\"noopener\">chatgpt.com</a>), no computador ou no telemóvel — <b>não na app do ChatGPT</b>, essa ainda não deixa adicionar conectores. Os nomes dos menus mudam de vez em quando; se algo estiver diferente, procura “Plugins” ou “Conectores”.",
+    "claude.done": "Pronto. Pergunta “onde é mais barato carregar perto de mim?” numa conversa nova.",
+    "gpt.note": "Requer <b>plano pago</b> no browser (<a href=\"https://chatgpt.com\" target=\"_blank\" rel=\"noopener\">chatgpt.com</a>) — a app do ChatGPT ainda não deixa adicionar conectores. Se usas conta gratuita, o Grok funciona grátis na web. Os nomes dos menus mudam de vez em quando; procura “Plugins” ou “Conectores”.",
     "gpt.s1": "No painel da esquerda, clica em <span class=\"k\">Plugins</span>.",
     "gpt.s2": "No canto superior direito, clica em <span class=\"k\">Add</span> e escolhe <span class=\"k\">Custom</span> (servidor MCP personalizado).",
     "gpt.s3": "Nome: <b>ohmigo</b>. URL: <b>cola o endereço</b>. Em Authentication, muda para <span class=\"k\">No authentication</span>.",
     "gpt.s4": "Marca a caixa a dizer que confias no servidor.",
     "gpt.s5": "Clica em <span class=\"k\">Create as a plugin</span>. Numa conversa nova, confirma que o <b>ohmigo</b> está ativado.",
-    "gpt.done": "Feito! Agora é só perguntar pelos carregamentos como perguntarias a um amigo.",
-    "grok.note": "No site <a href=\"https://grok.com\" target=\"_blank\" rel=\"noopener\">grok.com</a>. Funciona na <b>conta gratuita</b>. Os nomes dos menus mudam de vez em quando; se algo estiver diferente, procura “Connectors” ou “Conectores”.",
+    "gpt.done": "Feito. Agora pergunta pelos carregamentos como numa conversa normal.",
+    "grok.note": "No site <a href=\"https://grok.com\" target=\"_blank\" rel=\"noopener\">grok.com</a>. Funciona na <b>conta gratuita</b>. Os nomes dos menus mudam de vez em quando; procura “Connectors” ou “Conectores”.",
     "grok.s1": "Abre <a href=\"https://grok.com/connectors\" target=\"_blank\" rel=\"noopener\">grok.com/connectors</a> (ou, nas definições, <span class=\"k\">Connectors</span>).",
     "grok.s2": "Clica em <span class=\"k\">New Connector</span> e escolhe <span class=\"k\">Custom</span>.",
     "grok.s3": "Nome: <b>ohmigo</b>. URL: <b>cola o endereço</b>. Não há autenticação.",
     "grok.s4": "Guarda. Numa conversa nova, confirma que o <b>ohmigo</b> está ligado.",
-    "grok.done": "Já está! Pergunta ao Grok onde carregar mais barato.",
-    "phone.note": "As apps de telemóvel ainda não deixam adicionar conectores novos. Mas há um truque fácil:",
+    "grok.done": "Já está. Pergunta ao Grok onde carregar mais barato.",
+    "phone.note": "As apps de telemóvel ainda não deixam adicionar conectores novos, mas sincronizam com a tua conta:",
     "phone.s1": "Adiciona o ohmigo <b>uma vez</b> no computador, seguindo os passos do Claude, do ChatGPT ou do Grok.",
     "phone.s2": "Abre a app no telemóvel com <b>a mesma conta</b>. O ohmigo aparece lá sozinho.",
     "phone.s3": "Não tens computador à mão? Abre o site (claude.ai, chatgpt.com ou grok.com) no browser do telemóvel e segue os mesmos passos.",
-    "phone.done": "Ideal para perguntar na estrada (com o carro parado, claro!).",
+    "phone.done": "Ideal para perguntar na estrada, com o carro parado.",
     "other.note": "Para quem usa outras ferramentas de IA. Qualquer app que aceite um servidor MCP por HTTP funciona, sem autenticação.",
     "other.s1": "<b>Claude Code</b>, no terminal:",
     "other.s2": "<b>Cursor, Windsurf e afins</b>, no ficheiro de configuração MCP:",
     "other.s3": "Noutras apps, procura “MCP”, “Conectores” ou “Ferramentas” nas definições e cola o endereço.",
-    "inst.encourage": "Correu mal? Não faz mal, ninguém se magoou! Volta ao passo 1 e tenta outra vez. Não há nada que possas estragar. 💚",
+    "other.copyCli": "Copiar comando",
+    "other.copyJson": "Copiar JSON",
+    "inst.encourage": "Correu mal? Volta ao passo 1 e tenta outra vez. Não há nada que possas estragar.",
     "faq.eyebrow": "Dúvidas",
     "faq.title": "Perguntas frequentes",
     "faq.q1": "Quanto custa?",
@@ -953,28 +1142,27 @@ try {
     "faq.q4": "O que é um CEME?",
     "faq.a4": "<p>É a empresa que te vende a energia quando carregas na rede pública, normalmente através de um cartão ou app (EDP, Galp, Via Verde, Miio e muitas outras). Se não sabes qual é o teu, não faz mal: o assistente pergunta-te ou mostra as várias opções.</p>",
     "faq.q5": "Funciona em todos os postos?",
-    "faq.a5": "<p>Em todos os postos públicos de Portugal publicados no <b>Ponto de Acesso Nacional (PAN)</b>, de todas as redes: os da MOBI.E, onde pagas com o teu cartão CEME, e os que estão fora dela (como Tesla ou Continente), onde pagas diretamente ao operador. Quando o operador não publica um preço completo, a estimativa aparece marcada com o sinal ≥.</p>",
+    "faq.a5": "<p>Em todos os postos públicos de Portugal publicados no <b>NAP (Ponto de Acesso Nacional)</b>, de todas as redes: os da MOBI.E, onde pagas com o teu cartão CEME, e os que estão fora dela (como Tesla ou Continente), onde pagas diretamente ao operador. Quando o operador não publica um preço completo, a estimativa aparece marcada com o sinal ≥.</p>",
     "faq.q6": "Abri o endereço no browser e não aparece nada…",
-    "faq.a6": "<p>É normal! O endereço é para o assistente, não para pessoas. Tens de o colar nas definições do ChatGPT, do Claude ou do Grok, como explicado <a href=\"#instalar\">acima</a>.</p>",
+    "faq.a6": "<p>É normal. O endereço é para o assistente, não para pessoas. Tens de o colar nas definições do ChatGPT, do Claude ou do Grok, como explicado <a href=\"#instalar\">acima</a>.</p>",
     "faq.q7": "De onde vem o que o ohmigo diz sobre leis e apoios?",
     "faq.a7": "<p>Do <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, um conjunto aberto de guias escritos a partir da legislação e das páginas oficiais (DGEG, ERSE, MOBI.E, Fundo Ambiental, Autoridade Tributária). Quando uma dica vem de uma associação, como a UVE, a resposta diz que é dela.</p>",
     "faq.q8": "Posso candidatar-me a um apoio só com o que o assistente diz?",
     "faq.a8": "<p>Usa-o para saber o que existe e se te aplica. Antes de te candidatares, <b>confirma na página oficial</b>: cada apoio vem com o link e a data em que foi verificado. O ohmigo explica a lei, mas não dá parecer jurídico.</p>",
     "faq.q9": "Afinal, o que é um “MCP”?",
     "faq.a9": "<p>É uma ligação que dá ao teu assistente informação que ele não tem, como quanto custa carregar <i>agora</i> naquele posto ou o que diz a lei portuguesa de hoje. Pensa nisto como <b>instalar uma app no telemóvel</b>, só que a app é para o teu assistente: adicionas uma vez, com um endereço, e a partir daí ele usa-a sozinho sempre que falares do carro elétrico.</p>",
-    "final.title": "Bora carregar mais barato, e sem dúvidas?",
+    "final.title": "Pronto para carregar mais barato e sem dúvidas?",
     "final.lead": "Dois minutos agora, muitos euros e muitas pesquisas poupados depois.",
-    "final.cta": "Instalar o ohmigo ⚡",
-    "foot.data": "Dados: Ponto de Acesso Nacional (PAN) e tarifário da MOBI.E, preços CEME de <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ceme.ocarroeletrico.com</a>, preços diretos dos operadores de <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a> de Alexandre Moleiro, usados com autorização.",
+    "final.cta": "Instalar o ohmigo",
+    "foot.data": "Dados: NAP (Ponto de Acesso Nacional) e tarifário da MOBI.E, preços CEME de <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ceme.ocarroeletrico.com</a>, preços diretos dos operadores de <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a> de Alexandre Moleiro, usados com autorização.",
     "foot.guides": "Guias e factos: conteúdo do <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/deed.pt\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
-    "foot.more": "Também de O Carro Elétrico: <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">comparador de tarifários CEME</a> · <a href=\"https://postos.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">mapa e análise dos postos de carregamento (NAP)</a> · <a href=\"https://ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ocarroeletrico.com</a> · <a href=\"/grupo\">todos os sites do grupo</a>",
-    "foot.code": "ohmigo é de código aberto: <a href=\"https://github.com/CarregaErvilhas/ohmigo-mcp\" target=\"_blank\" rel=\"noopener\">GitHub</a>. Todos os preços são estimativas.",
+    "foot.more": "Também d'O Carro Elétrico: <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">comparador de tarifários CEME</a> · <a href=\"https://postos.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">mapa e análise dos postos de carregamento (NAP)</a> · <a href=\"https://ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ocarroeletrico.com</a>",
+    "foot.code": "ohmigo é de código aberto. Todos os preços são estimativas.",
     "foot.privacy": "Privacidade",
     "foot.support": "Suporte",
     "foot.terms": "Termos",
-    "toast.url": "Endereço copiado! Agora cola-o no assistente 🎉",
-    "toast.prompt": "Pergunta copiada! Cola-a no teu assistente 💬",
-    "toast.fail": "Não deu para copiar. Seleciona o texto e copia à mão.",
+    "copy.done": "Copiado",
+    "copy.fail": "Não deu para copiar. Seleciona o texto e copia à mão.",
     "home.open": "Atalho no ecrã principal",
     "home.bar.title": "ohmigo no ecrã principal",
     "home.bar.text": "Abre como uma app, sem lojas nem downloads.",
@@ -1016,9 +1204,15 @@ try {
     "meta.ogalt": "ohmigo's mascot, a smiling green plug, next to the line ChatGPT · Claude · Grok, the name ohmigo, and a sentence in Portuguese on where charging an EV in Portugal is cheapest.",
     "a11y.skip": "Skip to content",
     "a11y.noscript": "Without JavaScript, the theme button and the example questions are switched off; the rest of the page works.",
-    "a11y.nav": "Main",
+    "a11y.nav": "Main navigation",
+    "a11y.navMobile": "Navigation menu",
+    "a11y.footerNav": "Footer links",
+    "a11y.menu": "Menu",
     "a11y.langs": "Language",
-    "a11y.theme": "Dark theme",
+    "theme.toDark": "Light theme. Switch to dark theme",
+    "theme.toLight": "Dark theme. Switch to light theme",
+    "theme.toSysDark": "Manual light theme. Return to system dark theme",
+    "theme.toSysLight": "Manual dark theme. Return to system light theme",
     "vision.off": "Vision: normal. Switch to colour-blind mode",
     "vision.cb": "Vision: colour-blind mode. Switch to high contrast",
     "vision.hc": "Vision: high contrast. Back to normal",
@@ -1027,49 +1221,54 @@ try {
     "vision.toast.hc": "High contrast",
     "a11y.topics": "Topics",
     "a11y.tabs": "Pick your assistant",
+    "a11y.cliCode": "Claude Code command",
+    "a11y.jsonCode": "MCP JSON configuration",
     "nav.prices": "Prices",
     "nav.guide": "Guide",
     "nav.sources": "Sources",
     "nav.install": "Install",
-    "hero.eyebrow": "⚡ For EV drivers in Portugal",
+    "nav.group": "The group",
+    "nav.data": "Data",
+    "hero.eyebrow": "For EV drivers in Portugal",
+    "hero.hi": "Hi! Ask me.",
     "hero.title": "From charging prices to a wallbox in your building. <span class=\"hl\">Ask your AI assistant.</span>",
-    "hero.lead": "ohmigo connects ChatGPT, Claude and Grok to the prices at every public charger in Portugal published on the National Access Point (NAP), and to a trusted guide to electric mobility, with the law cited.",
-    "hero.cta": "Install it ⚡",
-    "hero.chip1": "✅ Free",
-    "hero.chip2": "🔒 No sign-up",
-    "hero.chip3": "⏱️ 2 minutes to set up",
-    "hero.hi": "Hi! Ask me. 👋",
+    "hero.lead": "ohmigo connects ChatGPT, Claude and Grok to the prices at every public charger in Portugal published on the NAP (National Access Point), and to an electric mobility guide with the law cited.",
+    "hero.cta": "Connect your assistant",
+    "hero.cta2": "See how it works",
+    "hero.chip1": "Free",
+    "hero.chip2": "No sign-up",
+    "hero.chip3": "2 minutes to set up",
     "ask.pick": "Pick a topic",
     "ask.source": "Source:",
     "ask.hint": "Copy the question and paste it into your assistant.",
-    "ask.copy": "📋 Copy question",
+    "ask.copy": "Copy question",
     "topic.prices.label": "Prices",
     "topic.prices.q": "I'm in Coimbra with 15% battery. Where's the cheapest place to charge to 80%?",
-    "topic.prices.a": "I give your assistant the total cost and time at each charger, for every way to pay, and whether it's free right now.",
+    "topic.prices.a": "Your assistant returns the total cost and time at each nearby charger, for every way to pay (CEME card, bank card or app), and whether the socket is free right now.",
     "topic.prices.src": "NAP, MOBI.E's tariff file and CEME prices",
     "topic.home.label": "At home",
     "topic.home.q": "Is a regular socket enough to charge my car at home?",
-    "topic.home.a": "I explain to your assistant the difference between a socket and a wallbox, what to ask the electrician, who may install it and which papers to keep.",
+    "topic.home.a": "Your assistant explains the difference between a socket and a wallbox, what to ask the electrician, who may install it and which papers to keep.",
     "topic.home.src": "DGEG's technical guide",
     "topic.condo.label": "Your building",
     "topic.condo.q": "Can my building's condominium refuse my wallbox in the garage?",
-    "topic.condo.a": "I tell your assistant what the law says: how much notice to give, the only cases in which the building can object, and what to do next.",
+    "topic.condo.a": "Your assistant cites the law: 30 days' written notice, the only grounds on which the building can object, and what to do next.",
     "topic.condo.src": "Decree-Law 93/2025, art. 23",
     "topic.grants.label": "Grants",
     "topic.grants.q": "Is there any grant for buying an EV?",
-    "topic.grants.a": "I give your assistant the grants and tax breaks in force, with the dates they open and close and the official link to apply.",
+    "topic.grants.a": "Your assistant lists the grants and tax breaks in force, with opening and closing dates and the official link to apply.",
     "topic.grants.src": "Fundo Ambiental and the Tax Authority (AT)",
     "topic.battery.label": "Battery",
     "topic.battery.q": "Can I charge my car to 100% every day?",
-    "topic.battery.a": "It depends on the battery chemistry, LFP or NMC, of your exact version. I ask your assistant to look it up before answering.",
+    "topic.battery.a": "It depends on the battery chemistry, LFP or NMC, of your exact version. Your assistant checks your exact version before answering.",
     "topic.battery.src": "UVE and the car's maker",
     "topic.trip.label": "Travel",
     "topic.trip.q": "I'm driving to Madrid. How do I pay at chargers in Spain?",
-    "topic.trip.a": "I explain to your assistant the options (card, app or bank card), what chargers in the EU must accept, and what to bring.",
+    "topic.trip.a": "Your assistant explains the options (card, app or bank card), what chargers in the EU must accept, and what to bring.",
     "topic.trip.src": "Regulation (EU) 2023/1804 (AFIR)",
     "topic.fleet.label": "Companies",
     "topic.fleet.q": "Can my company deduct the VAT on an electric car?",
-    "topic.fleet.a": "I give your assistant the rules on VAT, autonomous taxation and the cost cap, and how to pay for charging at the driver's home.",
+    "topic.fleet.a": "Your assistant sets out the rules on VAT, autonomous taxation, the cost cap, and how to pay for charging at the driver's home.",
     "topic.fleet.src": "Portugal's VAT Code and Corporate Tax Code",
     "demo.eyebrow": "What ohmigo does best",
     "demo.title": "The right price, at every charger, for every way to pay.",
@@ -1078,17 +1277,17 @@ try {
     "why.c2": "<b>Free or busy</b>, from the NAP's official data, which can be 5 minutes old or more.",
     "why.c3": "<b>Nearby or on the way:</b> the cheapest option near you, or along a trip, say from Lisbon to Porto.",
     "why.c4": "<b>Nothing tied to you:</b> no accounts, no sign-up, no tracking. ohmigo doesn't know who you are.",
-    "ask.tip": "💡 Tip: tell your assistant once what car you drive and which charging card (CEME) you use. It remembers, and the math fits you.",
+    "ask.tip": "Tip: tell your assistant once what car you drive and which charging card (CEME) you use. It remembers, and the maths fits you.",
     "demo.app": "Your assistant",
     "demo.q": "I'm in Leiria with 20% battery. Where's the cheapest place to charge to 80%?",
     "demo.tool": "Asking ohmigo…",
     "demo.a1": "I found 3 fast chargers near you:",
-    "demo.r1": "🥇 Charger A <span class=\"free\">● free</span>",
-    "demo.r2": "🥈 Charger B <span class=\"free\">● free</span>",
-    "demo.r3": "🥉 Charger C",
-    "demo.a2": "Charger A is cheapest with your CEME card, about 35 minutes. 🚗⚡",
+    "demo.r1": "1st Charger A <span class=\"free\">● free</span>",
+    "demo.r2": "2nd Charger B <span class=\"free\">● free</span>",
+    "demo.r3": "3rd Charger C",
+    "demo.a2": "Charger A is cheapest with your CEME card, about 35 minutes.",
     "demo.fine": "Illustrative example. The names and prices above are made up.",
-    "tips.title": "Did you know…? 💡",
+    "tips.title": "Did you know…?",
     "tips.t1": "An LFP battery can, and as a rule should, charge to 100% regularly. With NMC, keep 100% for when you need the full range, like before a trip.",
     "tips.s1": "Says UVE",
     "tips.t2": "When you pay by bank card, the charger can hold far more than you'll spend, and that money can stay unavailable for several days.",
@@ -1121,11 +1320,18 @@ try {
     "src.c2": "<b>Who says what.</b> A tip from UVE or from DGEG's FAQ is marked as such. A recommendation isn't law, and never shows up as if it were.",
     "src.c3": "<b>Grants with dates.</b> Each grant comes with its source, start, end and the day it was checked. A grant that has closed never shows up as open.",
     "inst.eyebrow": "Install",
-    "inst.title": "Let's do it! It's just a few clicks.",
+    "inst.title": "Connect in a few clicks.",
     "inst.lead": "All you need is to copy <b>one web address</b> and paste it in the right place. It serves both the prices and the guide. Pick your assistant and follow the steps.",
-    "inst.time": "⏱️ About 2 minutes",
-    "inst.copy": "📋 Copy address",
+    "inst.time": "About 2 minutes",
+    "inst.fromMcp": "You opened ohmigo's address in your browser — seeing nothing there is normal. Copy the address below and paste it into your assistant's settings.",
+    "inst.copy": "Copy address",
+    "inst.copyTest": "Copy test question",
     "inst.urlhint": "This is ohmigo's address. You'll need it at the “paste” step. Opening it in your browser does nothing, and that's fine: it's for your assistant, not for you.",
+    "badge.claude": "Web / Desktop",
+    "badge.chatgpt": "Paid plans",
+    "badge.grok": "Free on web",
+    "badge.phone": "Sync / browser",
+    "badge.other": "CLI / JSON",
     "tab.phone": "Phone",
     "tab.other": "Other apps",
     "claude.note": "On <a href=\"https://claude.ai\" target=\"_blank\" rel=\"noopener\">claude.ai</a> or the Claude desktop app. On work accounts, your admin may need to add it.",
@@ -1134,44 +1340,46 @@ try {
     "claude.s3": "For the name, type <b>ohmigo</b>. For the URL, <b>paste the address</b> you copied above.",
     "claude.s4": "Click <span class=\"k\">Add</span>. That's it: no account, no password.",
     "claude.s5": "In a new chat, click the <span class=\"k\">+</span> or the tools icon and check that <b>ohmigo</b> is turned on.",
-    "claude.done": "Done! Ask “where's the cheapest place to charge near me?” and watch the magic.",
-    "gpt.note": "Do this in a browser (ChatGPT at <a href=\"https://chatgpt.com\" target=\"_blank\" rel=\"noopener\">chatgpt.com</a>), on a computer or your phone's browser — <b>not the ChatGPT app</b>, which doesn't let you add connectors yet. Menu names change now and then; if something looks different, look for “Plugins” or “Connectors”.",
+    "claude.done": "Done. Ask “where's the cheapest place to charge near me?” in a new chat.",
+    "gpt.note": "Requires a <b>paid plan</b> in a browser (<a href=\"https://chatgpt.com\" target=\"_blank\" rel=\"noopener\">chatgpt.com</a>) — the ChatGPT app doesn't let you add connectors yet. On a free account, Grok works free on the web. Menu names change now and then; look for “Plugins” or “Connectors”.",
     "gpt.s1": "In the left sidebar, click <span class=\"k\">Plugins</span>.",
     "gpt.s2": "In the top-right corner, click <span class=\"k\">Add</span> and choose <span class=\"k\">Custom</span> (custom MCP server).",
     "gpt.s3": "Name: <b>ohmigo</b>. URL: <b>paste the address</b>. Under Authentication, switch to <span class=\"k\">No authentication</span>.",
     "gpt.s4": "Tick the box saying you trust the server.",
     "gpt.s5": "Click <span class=\"k\">Create as a plugin</span>. In a new chat, check that <b>ohmigo</b> is turned on.",
-    "gpt.done": "Done! Now just ask about charging like you'd ask a friend.",
-    "grok.note": "On <a href=\"https://grok.com\" target=\"_blank\" rel=\"noopener\">grok.com</a>. Works on the <b>free account</b>. Menu names change now and then; if something looks different, look for “Connectors”.",
+    "gpt.done": "Done. Now ask about charging as in any normal chat.",
+    "grok.note": "On <a href=\"https://grok.com\" target=\"_blank\" rel=\"noopener\">grok.com</a>. Works on the <b>free account</b>. Menu names change now and then; look for “Connectors”.",
     "grok.s1": "Open <a href=\"https://grok.com/connectors\" target=\"_blank\" rel=\"noopener\">grok.com/connectors</a> (or <span class=\"k\">Connectors</span> in settings).",
     "grok.s2": "Click <span class=\"k\">New Connector</span> and choose <span class=\"k\">Custom</span>.",
     "grok.s3": "Name: <b>ohmigo</b>. URL: <b>paste the address</b>. No authentication.",
     "grok.s4": "Save. In a new chat, check that <b>ohmigo</b> is on.",
-    "grok.done": "Done! Ask Grok where charging is cheapest.",
-    "phone.note": "The phone apps don't let you add new connectors yet. But there's an easy trick:",
+    "grok.done": "Done. Ask Grok where charging is cheapest.",
+    "phone.note": "The phone apps don't let you add new connectors yet, but they sync with your account:",
     "phone.s1": "Add ohmigo <b>once</b> on a computer, following the Claude, ChatGPT or Grok steps.",
     "phone.s2": "Open the app on your phone with <b>the same account</b>. ohmigo shows up there by itself.",
     "phone.s3": "No computer around? Open the website (claude.ai, chatgpt.com or grok.com) in your phone's browser and follow the same steps.",
-    "phone.done": "Perfect for asking on the road (with the car parked, of course!).",
+    "phone.done": "Ready for asking on the road, once the car is parked.",
     "other.note": "For people using other AI tools. Any app that accepts an MCP server over HTTP works, no authentication.",
     "other.s1": "<b>Claude Code</b>, in the terminal:",
     "other.s2": "<b>Cursor, Windsurf and friends</b>, in the MCP config file:",
     "other.s3": "In other apps, look for “MCP”, “Connectors” or “Tools” in the settings and paste the address.",
-    "inst.encourage": "Didn't work? No harm done! Go back to step 1 and try again. There's nothing you can break. 💚",
+    "other.copyCli": "Copy command",
+    "other.copyJson": "Copy JSON",
+    "inst.encourage": "Didn't work? Go back to step 1 and try again. There's nothing you can break.",
     "faq.eyebrow": "Questions",
     "faq.title": "FAQ",
     "faq.q1": "How much does it cost?",
     "faq.a1": "<p>ohmigo is <b>free</b>. You just need a ChatGPT, Claude or Grok account. <b>Grok lets you add ohmigo on the free account</b>; ChatGPT only on some paid plans.</p>",
     "faq.q2": "Does ohmigo learn anything about me?",
-    "faq.a2": "<p><b>Only what each question carries.</b> There are no accounts, it keeps nothing linked to you and doesn't know who you are. Your assistant remembers your car and cards and sends them with each question. ohmigo only uses them to do the math.</p>",
+    "faq.a2": "<p><b>Only what each question carries.</b> There are no accounts, it keeps nothing linked to you and doesn't know who you are. Your assistant remembers your car and cards and sends them with each question. ohmigo only uses them to do the maths.</p>",
     "faq.q3": "Are the prices exact?",
     "faq.a3": "<p>They're <b>good estimates</b>, not a bill. ohmigo combines your CEME's energy price, the charger operator's fees and taxes, and works out how long and how much energy the session takes. Every answer says what it assumed, so you know where the number comes from.</p>",
     "faq.q4": "What's a CEME?",
     "faq.a4": "<p>It's the company that sells you the energy when you charge on the public network, usually through a card or app (EDP, Galp, Via Verde, Miio and many more). Don't know yours? No problem: your assistant will ask, or show you the options.</p>",
     "faq.q5": "Does it work at every charger?",
-    "faq.a5": "<p>At every public charger in Portugal published on the <b>National Access Point (NAP)</b>, on every network: MOBI.E chargers, where you pay with your CEME card, and those outside it (like Tesla or Continente), where you pay the operator directly. When an operator doesn't publish a full price, the estimate is marked with ≥.</p>",
+    "faq.a5": "<p>At every public charger in Portugal published on the <b>NAP (National Access Point)</b>, on every network: MOBI.E chargers, where you pay with your CEME card, and those outside it (like Tesla or Continente), where you pay the operator directly. When an operator doesn't publish a full price, the estimate is marked with ≥.</p>",
     "faq.q6": "I opened the address in my browser and nothing shows up…",
-    "faq.a6": "<p>That's normal! The address is for your assistant, not for people. Paste it into ChatGPT's, Claude's or Grok's settings, as explained <a href=\"#instalar\">above</a>.</p>",
+    "faq.a6": "<p>That's normal. The address is for your assistant, not for people. Paste it into ChatGPT's, Claude's or Grok's settings, as explained <a href=\"#instalar\">above</a>.</p>",
     "faq.q7": "Where does what ohmigo says about laws and grants come from?",
     "faq.a7": "<p>From <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, an open set of guides written from the legislation and the official pages (DGEG, ERSE, MOBI.E, Fundo Ambiental, the Tax Authority). When a tip comes from an association, such as UVE, the answer says it's theirs.</p>",
     "faq.q8": "Can I apply for a grant based only on what my assistant says?",
@@ -1180,17 +1388,16 @@ try {
     "faq.a9": "<p>It's a connection that gives your assistant information it doesn't have, like what charging costs <i>right now</i> at that charger, or what Portuguese law says today. Think of it as <b>installing an app on your phone</b>, except the app is for your assistant: you add it once, with one web address, and from then on it uses it by itself whenever you talk about your EV.</p>",
     "final.title": "Ready to charge for less, with no doubts?",
     "final.lead": "Two minutes now, plenty of euros and searches saved later.",
-    "final.cta": "Install ohmigo ⚡",
-    "foot.data": "Data: Portugal's National Access Point (NAP) and MOBI.E's tariff file, CEME prices from <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ceme.ocarroeletrico.com</a>, operators' direct prices from Alexandre Moleiro's <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a>, used with permission.",
+    "final.cta": "Install ohmigo",
+    "foot.data": "Data: Portugal's NAP (National Access Point) and MOBI.E's tariff file, CEME prices from <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ceme.ocarroeletrico.com</a>, operators' direct prices from Alexandre Moleiro's <a href=\"https://custofinal.blogspot.com\" target=\"_blank\" rel=\"noopener\">Preços (finais) kWh Portugal</a>, used with permission.",
     "foot.guides": "Guides and facts: content from <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
-    "foot.more": "Also from O Carro Elétrico: <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">CEME tariff comparison</a> · <a href=\"https://postos.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">map and analysis of Portugal's chargers (NAP)</a> · <a href=\"https://ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ocarroeletrico.com</a> · <a href=\"/grupo\">all the group's sites</a>",
-    "foot.code": "ohmigo is open source: <a href=\"https://github.com/CarregaErvilhas/ohmigo-mcp\" target=\"_blank\" rel=\"noopener\">GitHub</a>. All prices are estimates.",
+    "foot.more": "Also from O Carro Elétrico: <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">CEME tariff comparison</a> · <a href=\"https://postos.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">map and analysis of Portugal's chargers (NAP)</a> · <a href=\"https://ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ocarroeletrico.com</a>",
+    "foot.code": "ohmigo is open source. All prices are estimates.",
     "foot.privacy": "Privacy",
     "foot.support": "Support",
     "foot.terms": "Terms",
-    "toast.url": "Address copied! Now paste it into your assistant 🎉",
-    "toast.prompt": "Question copied! Paste it into your assistant 💬",
-    "toast.fail": "Couldn't copy. Select the text and copy it by hand.",
+    "copy.done": "Copied",
+    "copy.fail": "Couldn't copy. Select the text and copy it by hand.",
     "home.open": "Home screen shortcut",
     "home.bar.title": "ohmigo on your home screen",
     "home.bar.text": "Opens like an app, no app store, no download.",
@@ -1228,113 +1435,104 @@ try {
   }
 }
 </script>
+<!-- prefs: shared theme, vision and storage-sync script (PREFS_SCRIPT), put here by src/site.js -->
 <script>
 (() => {
   const S = JSON.parse(document.getElementById('strings').textContent);
-  // The server renders each language at its own URL (/ and /en, see
-  // src/site.js), so search engines index both. A visitor who picked English
-  // before is sent there from /; nobody else is redirected (a crawler must
-  // see the page it asked for). The privacy, support and terms pages run no
-  // script but the theme one, so their home links carry the language being read (?lang=) and it is
-  // saved here: a choice made on those pages isn't undone by an older one.
-  const store = {
-    get() { try { return localStorage.getItem('ohmigo.lang'); } catch { return null; } },
-    set(v) { try { localStorage.setItem('ohmigo.lang', v); } catch {} },
-  };
   const lang = document.documentElement.lang === 'en' ? 'en' : 'pt';
-  const asked = new URLSearchParams(location.search).get('lang');
-  if (asked === lang) store.set(lang);
-  if (lang === 'pt' && store.get() === 'en' && asked === null) {
-    location.replace('/en' + location.search + location.hash);
-  }
+
+  // Keep the hash when switching language URL (/ <-> /en). Language always
+  // comes from the URL, never from localStorage.
   for (const a of document.querySelectorAll('[data-lang]')) {
-    a.addEventListener('click', e => { store.set(a.dataset.lang); a.href = a.getAttribute('href') + location.hash; });
-  }
-
-  // Theme button. The script in <head> applied a saved choice before the
-  // first paint; without one the page follows the system, and the button
-  // says which of the two the page shows now. A click saves the other one.
-  const root = document.documentElement;
-  const systemDark = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (root.dataset.theme || (systemDark.matches ? 'dark' : 'light')) === 'dark';
-  const themeButton = document.getElementById('theme');
-  const showTheme = () => themeButton.setAttribute('aria-pressed', String(isDark()));
-  themeButton.addEventListener('click', () => {
-    const t = isDark() ? 'light' : 'dark';
-    root.dataset.theme = t;
-    try { localStorage.setItem('ohmigo.theme', t); } catch {}
-    showTheme();
-  });
-  systemDark.addEventListener('change', showTheme);
-  showTheme();
-
-  // Vision button: normal -> colour-blind safe -> high contrast -> normal. It
-  // sits beside the theme button and combines with it (light/dark). Saved like
-  // the theme, under its own key; "off" removes the key.
-  const MODES = ['off', 'cb', 'hc'];
-  const visionButton = document.getElementById('vision');
-  const mode = () => (MODES.includes(root.dataset.vision) ? root.dataset.vision : 'off');
-  function showVision() {
-    const label = S[lang]['vision.' + mode()];
-    visionButton.setAttribute('aria-label', label);
-    visionButton.title = label;
-    visionButton.setAttribute('aria-pressed', String(mode() !== 'off'));
-  }
-  visionButton.addEventListener('click', () => {
-    const next = MODES[(MODES.indexOf(mode()) + 1) % MODES.length];
-    if (next === 'off') delete root.dataset.vision; else root.dataset.vision = next;
-    try { next === 'off' ? localStorage.removeItem('ohmigo.vision') : localStorage.setItem('ohmigo.vision', next); } catch {}
-    showVision();
-    say('vision.toast.' + next);
-  });
-  showVision();
-
-  // Copy buttons: the URL box and the hero's question.
-  const toast = document.getElementById('toast');
-  let toastTimer;
-  function say(key) {
-    toast.textContent = S[lang][key];
-    toast.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('on'), 2600);
-  }
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; }
-    catch {
-      // Older browsers and non-HTTPS previews have no clipboard API.
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch {}
-      ta.remove(); return ok;
-    }
-  }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function confetti(x, y) {
-    if (reduced) return;
-    const colors = ['#22c55e', '#facc15', '#fb7185', '#38bdf8', '#a78bfa'];
-    for (let i = 0; i < 40; i++) {
-      const c = document.createElement('div');
-      c.className = 'confetti';
-      c.style.background = colors[i % colors.length];
-      document.body.appendChild(c);
-      const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 220;
-      c.animate([
-        { transform: `translate(${x}px, ${y}px) rotate(0)`, opacity: 1 },
-        { transform: `translate(${x + Math.cos(a) * v}px, ${y + Math.sin(a) * v + 260}px) rotate(${Math.random() * 720}deg)`, opacity: 0 },
-      ], { duration: 1100 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => c.remove();
-    }
-  }
-  for (const b of document.querySelectorAll('[data-copy]')) {
-    b.addEventListener('click', async e => {
-      const ok = await copy(document.querySelector(b.dataset.copy).textContent.trim());
-      say(ok ? 'toast.url' : 'toast.fail');
-      if (ok) confetti(e.clientX || innerWidth / 2, e.clientY || innerHeight / 2);
+    a.addEventListener('click', () => {
+      const base = a.getAttribute('href').split('#')[0];
+      a.href = base + location.hash;
     });
   }
 
-  // Hero topics: each button puts its question, what ohmigo gives the
-  // assistant and the source in the card. The server rendered the first one.
+  // Mobile popover menu: close after choosing an in-page anchor, and provide
+  // a lightweight toggle fallback where native Popover is absent.
+  const navMenu = document.getElementById('nav-menu');
+  if (navMenu) {
+    const hasPopover = 'popover' in HTMLElement.prototype;
+    if (!hasPopover) {
+      for (const b of document.querySelectorAll('[popovertarget="nav-menu"]')) {
+        b.addEventListener('click', () => {
+          const hide = b.getAttribute('popovertargetaction') === 'hide';
+          navMenu.classList.toggle('is-open', !hide && !navMenu.classList.contains('is-open'));
+        });
+      }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && navMenu.classList.contains('is-open')) navMenu.classList.remove('is-open');
+      });
+    }
+    navMenu.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      if (hasPopover && navMenu.matches(':popover-open')) navMenu.hidePopover();
+      else navMenu.classList.remove('is-open');
+    });
+  }
+
+  // Banner when someone opened /mcp in a browser and was redirected here.
+  if (new URLSearchParams(location.search).get('from') === 'mcp') {
+    const notice = document.getElementById('mcp-notice');
+    if (notice) notice.hidden = false;
+  }
+
+  // Copy buttons with inline role="status" outside the button, icon swap and
+  // VoiceOver repeat protection. Never disables the button.
+  const copyTimers = new WeakMap();
+  let lastAnnouncement = '';
+  async function writeClipboard(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch {
+      const prev = document.activeElement;
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch {}
+      ta.remove();
+      if (prev && prev.focus) prev.focus({ preventScroll: true });
+      return ok;
+    }
+  }
+  function reportCopy(btn, ok) {
+    const status = document.getElementById(btn.dataset.copyStatus);
+    const labelEl = btn.querySelector('[data-copy-label]');
+    const iconUse = btn.querySelector('svg use');
+    if (labelEl && !btn.dataset.origLabel) btn.dataset.origLabel = labelEl.textContent;
+    clearTimeout(copyTimers.get(btn));
+    btn.removeAttribute('data-copied');
+    if (status) { status.removeAttribute('data-failed'); status.textContent = ''; }
+    let msg = S[lang][ok ? 'copy.done' : 'copy.fail'];
+    if (msg === lastAnnouncement) msg += '\u00a0';
+    lastAnnouncement = msg;
+    if (ok) {
+      btn.setAttribute('data-copied', '');
+      if (labelEl) labelEl.textContent = S[lang]['copy.done'];
+      if (iconUse) iconUse.setAttribute('href', '#i-check');
+    } else if (status) {
+      status.setAttribute('data-failed', '');
+    }
+    if (status) requestAnimationFrame(() => { status.textContent = msg; });
+    copyTimers.set(btn, setTimeout(() => {
+      btn.removeAttribute('data-copied');
+      if (labelEl && btn.dataset.origLabel) labelEl.textContent = btn.dataset.origLabel;
+      if (iconUse) iconUse.setAttribute('href', '#i-copy');
+      if (status) { status.removeAttribute('data-failed'); status.textContent = ''; }
+    }, 2400));
+  }
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const target = document.querySelector(b.dataset.copy);
+      if (!target) return;
+      const ok = await writeClipboard(target.textContent.trim());
+      reportCopy(b, ok);
+    });
+  }
+
+  // Hero topics: each button puts its question, answer and source in the card.
   const ask = { q: document.getElementById('ask-q'), a: document.getElementById('ask-a'), src: document.getElementById('ask-src') };
   const pills = [...document.querySelectorAll('[data-topic]')];
   for (const p of pills) {
@@ -1343,32 +1541,45 @@ try {
       for (const [part, el] of Object.entries(ask)) el.innerHTML = S[lang][`topic.${p.dataset.topic}.${part}`];
     });
   }
-  document.getElementById('ask-copy').addEventListener('click', async () => {
-    const ok = await copy(ask.q.textContent.trim());
-    say(ok ? 'toast.prompt' : 'toast.fail');
-  });
 
-  // Install tabs, with arrow-key support.
+  // Install tabs: single-row scrollable tablist with Arrow/Home/End keys and
+  // hidden="until-found" + beforematch sync so browser Find-in-Page works.
   const tabs = [...document.querySelectorAll('[role="tab"]')];
-  function select(tab) {
+  const untilFound = 'onbeforematch' in HTMLElement.prototype;
+  function select(tab, scroll) {
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      const panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = on ? false : (untilFound ? 'until-found' : true);
     }
+    if (scroll && tab.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t));
+    t.addEventListener('click', () => select(t, true));
     t.addEventListener('keydown', e => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
+      let next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); select(next, true); next.focus(); }
     });
   });
-  // Phones get the phone tab first: that's the question they'll have.
-  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) select(document.getElementById('t-phone'));
+  const tabPanels = document.getElementById('tab-panels');
+  if (tabPanels) {
+    tabPanels.addEventListener('beforematch', e => {
+      const panel = e.target.closest('[role="tabpanel"]');
+      if (!panel) return;
+      const owner = tabs.find(t => t.getAttribute('aria-controls') === panel.id);
+      if (owner) select(owner, true);
+    });
+  }
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) select(document.getElementById('t-phone'), false);
 
   // Fade sections in, and play the chat when it scrolls into view.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const msgs = [...document.querySelectorAll('#chat .msg')];
   const show = () => msgs.forEach((m, i) => setTimeout(() => m.classList.add('on'), reduced ? 0 : 400 + i * 900));
   if ('IntersectionObserver' in window) {

@@ -696,7 +696,7 @@ test('http: privacy, support and terms, one rendered copy per URL', async () => 
     assert.ok(html.includes(`<html lang="${lang}">`), path);
     assert.ok(html.includes(`>${h1}</h1>`), path);
     assert.ok(html.includes(`<link rel="canonical" href="https://ohmigo.ocarroeletrico.com${path}">`), path);
-    assert.match(r.headers.get('content-security-policy'), /script-src 'sha256-[^' ]+'(;|$)/, path);
+    assert.match(r.headers.get('content-security-policy'), /script-src 'sha256-[^' ]+' 'sha256-[^' ]+'(;|$)/, path);
   }
   // The landing page still runs its own script.
   assert.match((await fetch(`${base}/`)).headers.get('content-security-policy'), /script-src 'sha256-/);
@@ -725,7 +725,7 @@ test('http: /healthz, robots.txt, favicon and 404', async () => {
   const robots = await fetch(`${base}/robots.txt`);
   assert.equal(robots.status, 200);
   assert.match(robots.headers.get('content-type'), /text\/plain/);
-  for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/icon.svg', 'image/svg+xml'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png']]) {
+  for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/icon.svg', 'image/svg+xml'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/fonts/nunito-latin.woff2', 'font/woff2'], ['/fonts/OFL-Nunito.txt', 'text/plain; charset=utf-8']]) {
     const r = await fetch(`${base}${path}`);
     assert.equal(r.status, 200, path);
     assert.equal(r.headers.get('content-type'), type);

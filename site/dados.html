@@ -2,58 +2,222 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dados ohmigo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Dados · ohmigo</title>
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16a34a">
+<!-- theme: the landing page's theme script (THEME_SCRIPT), put here by src/site.js -->
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <style>
+  @font-face {
+    font-family: "Nunito";
+    src: url("/fonts/nunito-latin.woff2") format("woff2");
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  [hidden] { display: none !important; }
   /* Uma página para ler o que o MCP sabe, não um painel. */
-  :root { --bg:#fff; --fg:#1b1b1b; --mut:#5f6368; --line:#d4d4d4; --soft:rgba(0,0,0,.035); --acc:#16a34a; --warn:#b45309; --bad:#b91c1c; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#e8e8e8; --mut:#9aa0a6; --line:#3a3a3a; --soft:rgba(255,255,255,.05); --acc:#4ade80; --warn:#f59e0b; --bad:#f87171; } }
+  :root {
+    --bg: #ffffff; --bg-alt: #f4f6f4; --card: #ffffff; --fg: #1b1b1b; --muted: #52575c; --mut: #52575c;
+    --line: #d4d4d4; --soft: rgba(0,0,0,.035);
+    --green: #15803d; --green-deep: #0c5f2a; --on-green: #ffffff; --green-soft: #dcfce7; --green-ink: #14532d;
+    --acc: var(--green); --warn: #b45309; --bad: #b91c1c;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 12px rgba(15, 23, 42, .06);
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --brand-font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414; --bg-alt: #1a1f1d; --card: #1b2220; --fg: #e8e8e8; --muted: #9aa0a6; --mut: #9aa0a6;
+      --line: #3a3a3a; --soft: rgba(255,255,255,.05);
+      --green: #4ade80; --green-deep: #0f7a36; --on-green: #052e16; --green-soft: #173726; --green-ink: #bbf7d0;
+      --acc: var(--green); --warn: #f59e0b; --bad: #f87171;
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.3);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141414; --bg-alt: #1a1f1d; --card: #1b2220; --fg: #e8e8e8; --muted: #9aa0a6; --mut: #9aa0a6;
+    --line: #3a3a3a; --soft: rgba(255,255,255,.05);
+    --green: #4ade80; --green-deep: #0f7a36; --on-green: #052e16; --green-soft: #173726; --green-ink: #bbf7d0;
+    --acc: var(--green); --warn: #f59e0b; --bad: #f87171;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+  /* vision: start (identical in site/index.html, site/legal.html, site/grupo.html and site/dados.html; test/site.test.js checks).
+     Two modes the vision button cycles through, on top of light/dark:
+     cb = colour-blind safe (Okabe-Ito blue and orange instead of green and yellow),
+     hc = high contrast (pure black and white, strong borders, underlined links). */
+  :root[data-vision="cb"] { --green: #0072b2; --green-soft: #dcecf8; --green-ink: #00314f; --green-deep: #004a73; --body: #0072b2;
+    --band: #00314f; --band-tag: #0072b2; --band-tag-fg: #fff; --yellow: #e69f00; --pink: #cc79a7; --blue: #56b4e9; }
+  :root[data-vision="cb"][data-theme="dark"] { --green: #56b4e9; --green-soft: #0f2f45; --green-ink: #cfe9fa; --green-deep: #2f7fae;
+    --on-green: #04202f; --band: #0f2f45; --band-tag: #1c5a82; --band-tag-fg: #e0f2fe; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-vision="cb"]:not([data-theme="light"]) { --green: #56b4e9; --green-soft: #0f2f45; --green-ink: #cfe9fa; --green-deep: #2f7fae;
+      --on-green: #04202f; --band: #0f2f45; --band-tag: #1c5a82; --band-tag-fg: #e0f2fe; }
+  }
+  :root[data-vision="hc"] { --bg: #fff; --bg-alt: #fff; --card: #fff; --fg: #000; --muted: #1f2933; --line: #000; --shadow: none;
+    --green: #005a1f; --green-soft: #e6f4ea; --green-ink: #00330f; --green-deep: #00330f;
+    --band: #00260b; --band-fg: #fff; --band-tag: #fff; --band-tag-fg: #00260b; }
+  :root[data-vision="hc"][data-theme="dark"] { --bg: #000; --bg-alt: #000; --card: #000; --fg: #fff; --muted: #e8e8e8; --line: #fff;
+    --green: #7dffa6; --green-soft: #00260b; --green-ink: #d6ffe4; --green-deep: #3ccf72; --on-green: #00200a;
+    --band: #000; --band-fg: #fff; --band-tag: #7dffa6; --band-tag-fg: #00200a; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-vision="hc"]:not([data-theme="light"]) { --bg: #000; --bg-alt: #000; --card: #000; --fg: #fff; --muted: #e8e8e8; --line: #fff;
+      --green: #7dffa6; --green-soft: #00260b; --green-ink: #d6ffe4; --green-deep: #3ccf72; --on-green: #00200a;
+      --band: #000; --band-fg: #fff; --band-tag: #7dffa6; --band-tag-fg: #00200a; }
+  }
+  :root[data-vision="hc"] :is(p, li, summary, footer, .lead) a { text-decoration: underline; }
+  :root[data-vision="hc"] :focus-visible { outline-width: 4px; }
+  @media (forced-colors: active) {
+    .btn, .links .go, .cta a, .theme, .vision, .menu-btn, .tab[aria-selected="true"] { border: 2px solid ButtonText; }
+  }
+  /* vision: end */
+
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
-  header { padding:14px 16px 0; }
-  h1 { font-size:1.25rem; margin:0 0 4px; }
-  .meta { color:var(--mut); font-size:.85rem; margin:0 0 10px; }
-  nav { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
-  nav button { background:none; border:0; border-bottom:2px solid transparent; color:var(--mut); padding:8px 10px; font:inherit; cursor:pointer; }
-  nav button.on { color:var(--fg); border-color:var(--acc); font-weight:600; }
-  nav .n { font-size:.75rem; color:var(--mut); margin-left:3px; }
-  main { padding:12px 16px 40px; }
-  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
-  input[type=search] { font:inherit; padding:6px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); min-width:260px; }
-  label { color:var(--mut); font-size:.85rem; }
-  table { width:100%; border-collapse:collapse; font-size:.85rem; font-variant-numeric:tabular-nums; }
-  th, td { border:1px solid var(--line); padding:3px 7px; text-align:left; vertical-align:top; white-space:nowrap; }
-  td.wrap-ok { white-space:normal; min-width:320px; }
-  th { font-weight:600; background:var(--soft); position:sticky; top:0; }
-  td.num, th.num { text-align:right; white-space:nowrap; }
-  td.nw { white-space:nowrap; }
-  tr.sub td { background:var(--soft); }
-  .tag { display:inline-block; font-size:.72rem; padding:0 5px; border-radius:4px; border:1px solid var(--line); color:var(--mut); margin:0 2px 2px 0; white-space:nowrap; }
-  .tag.ok { color:var(--acc); border-color:var(--acc); }
-  .tag.warn { color:var(--warn); border-color:var(--warn); }
-  .tag.bad { color:var(--bad); border-color:var(--bad); }
-  a { color:var(--acc); }
-  .mut { color:var(--mut); }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; margin-bottom:16px; }
-  .card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
-  .card b { display:block; font-size:1.4rem; }
-  .card span { color:var(--mut); font-size:.82rem; }
-  ul.plans { margin:0; padding-left:16px; }
-  button.lnk { background:none; border:0; color:var(--acc); cursor:pointer; padding:0; font:inherit; text-decoration:underline; }
-  pre { white-space:pre-wrap; font-size:.8rem; margin:0; }
-  .err { color:var(--bad); }
-  h2 { font-size:1rem; margin:18px 0 6px; }
-  p.help { color:var(--mut); font-size:.85rem; margin:0 0 10px; max-width:900px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font); overflow-wrap: break-word; }
+  :focus-visible { outline: 3px solid var(--green-ink); outline-offset: 2px; }
+  .skip { position: absolute; left: 12px; top: -80px; z-index: 30; background: var(--card); color: var(--fg); font-weight: 700;
+    padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; }
+  .skip:focus { top: 8px; }
+  .li { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  header { border-bottom: 1px solid var(--line); background: var(--bg); }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .logo { font: 900 20px var(--brand-font); color: var(--fg); text-decoration: none; }
+  .links { display: flex; gap: 14px; align-items: center; font-weight: 700; }
+  .links a { color: var(--fg); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; padding: 4px 6px; }
+  .links a:hover { color: var(--acc); }
+  .tools { display: flex; gap: 8px; align-items: center; }
+  .theme, .vision { display: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+    color: var(--fg); place-items: center; cursor: pointer; padding: 0; box-shadow: var(--shadow); }
+  .js .theme, .js .vision { display: grid; }
+  .vision[aria-pressed="true"] { border: 2px solid var(--acc); color: var(--green-ink); }
+  .theme .sun { display: none; }
+  :root[data-theme="dark"] .theme .sun { display: block; }
+  :root[data-theme="dark"] .theme .moon { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme .sun { display: block; }
+    :root:not([data-theme="light"]) .theme .moon { display: none; }
+  }
+
+  .head-inner { padding: 14px 16px 0; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  .intro { color: var(--mut); font-size: .9rem; margin: 0 0 6px; max-width: 820px; }
+  .meta { color: var(--mut); font-size: .85rem; margin: 0 0 10px; }
+  .tablist { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: inline proximity; }
+  .tablist::-webkit-scrollbar { display: none; }
+  .tablist button { flex: 0 0 auto; scroll-snap-align: start; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--mut);
+    padding: 8px 12px; min-height: 44px; font: inherit; cursor: pointer; }
+  .tablist button[aria-selected="true"] { color: var(--fg); border-color: var(--acc); font-weight: 700; }
+  .tablist .n { font-size: .8rem; color: var(--mut); margin-left: 4px; }
+
+  main { padding: 14px 16px 36px; }
+  search.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  search.bar label { color: var(--mut); font-size: .88rem; font-weight: 600; }
+  input[type=search] { font: inherit; padding: 7px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); flex: 1 1 220px; max-width: 340px; }
+  @media (pointer: coarse) { input[type=search] { min-height: 44px; } }
+
+  .table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overscroll-behavior: contain; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; white-space: nowrap; }
+  th:last-child, td:last-child { border-right: 0; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.wrap-ok { white-space: normal; min-width: 280px; }
+  th { font-weight: 600; background: var(--soft); position: sticky; top: 0; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.nw { white-space: nowrap; }
+  .tag { display: inline-block; font-size: .78rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--mut); margin: 0 3px 3px 0; white-space: nowrap; }
+  .tag.ok { color: var(--acc); border-color: var(--acc); }
+  .tag.warn { color: var(--warn); border-color: var(--warn); }
+  .tag.bad { color: var(--bad); border-color: var(--bad); }
+  a { color: var(--acc); }
+  .mut { color: var(--mut); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--card); }
+  .card b { display: block; font-size: 1.4rem; }
+  .card span { color: var(--mut); font-size: .84rem; }
+  ul.plans { margin: 0; padding-left: 16px; }
+  button.lnk { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--acc); cursor: pointer; padding: 5px 10px; min-height: 36px; font: inherit; font-weight: 600; }
+  button.lnk:hover { border-color: var(--acc); }
+  @media (pointer: coarse) { button.lnk { min-height: 44px; } }
+  .op-panel { margin-top: 14px; border: 2px solid var(--acc); border-radius: 10px; padding: 12px 14px; background: var(--soft); }
+  .op-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .op-head h3 { margin: 0; font-size: 1rem; }
+  .op-scroll { max-height: 520px; overflow: auto; }
+  pre { white-space: pre-wrap; font-size: .82rem; margin: 0; }
+  .err { color: var(--bad); }
+  h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+  p.help { color: var(--mut); font-size: .88rem; margin: 0 0 10px; max-width: 900px; }
+  .sub-meta { font-size: .78rem; }
+
+  footer { padding: 20px 16px 36px; font-size: .88rem; color: var(--mut); border-top: 1px solid var(--line); }
+  .foot-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+  .foot-nav a { display: inline-flex; align-items: center; min-height: 36px; white-space: nowrap; }
+  @media (pointer: coarse) { .foot-nav a { min-height: 44px; } }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 140px); background: var(--fg); color: var(--bg); font-weight: 700;
+    padding: 10px 18px; border-radius: 999px; transition: transform .25s ease; z-index: 50; box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center; pointer-events: none; }
+  .toast.on { transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
 <header>
-  <h1>O que o ohmigo está a servir</h1>
-  <p class="meta" id="meta">A carregar…</p>
-  <nav id="tabs"></nav>
+  <div class="top-bar">
+    <a class="logo" href="/">ohmigo</a>
+    <nav class="links" aria-label="Navegação principal">
+      <a href="/">Início</a>
+      <a href="/#instalar">Instalar</a>
+      <a href="/grupo">O grupo</a>
+    </nav>
+    <div class="tools">
+      <button class="theme" type="button" id="theme" aria-label="Tema claro. Mudar para tema escuro"
+        data-to-dark="Tema claro. Mudar para tema escuro" data-to-light="Tema escuro. Mudar para tema claro"
+        data-to-sys-dark="Tema claro manual. Voltar ao tema escuro do sistema" data-to-sys-light="Tema escuro manual. Voltar ao tema claro do sistema" aria-pressed="false">
+        <svg class="li moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="li sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="vision" type="button" id="vision" aria-label="Visão: normal. Mudar para modo daltonismo"
+        data-vision-off="Visão: normal. Mudar para modo daltonismo" data-vision-cb="Visão: daltonismo. Mudar para alto contraste" data-vision-hc="Visão: alto contraste. Voltar ao normal"
+        data-toast-off="Cores normais" data-toast-cb="Modo daltonismo" data-toast-hc="Alto contraste" aria-pressed="false">
+        <svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="head-inner">
+    <h1 id="conteudo" tabindex="-1">O que o ohmigo está a servir</h1>
+    <p class="intro">Estes são os dados públicos brutos que as ferramentas do ohmigo consultam (NAP, MOBI.E, ceme-v2 e ofertas diretas). O preço de cada sessão varia com a bateria, a potência e a hora.</p>
+    <p class="meta" id="meta">A carregar…</p>
+    <div id="tabs" class="tablist" role="tablist" aria-label="Secções de dados"></div>
+  </div>
 </header>
-<main id="app"></main>
+<main>
+  <search id="search-bar" class="bar" hidden>
+    <label for="q">Filtrar:</label>
+    <input type="search" id="q" placeholder="Nome, CEME, operador…">
+    <span id="shown" class="mut" role="status"></span>
+  </search>
+  <div id="app"></div>
+</main>
+<footer>
+  <nav class="foot-nav" aria-label="Ligações do rodapé">
+    <a href="/">Início</a>
+    <a href="/grupo">O grupo</a>
+    <a href="/privacidade">Privacidade</a>
+    <a href="/suporte">Suporte</a>
+    <a href="/termos">Termos</a>
+    <a href="https://github.com/CarregaErvilhas/ohmigo-mcp" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -85,13 +249,22 @@ const TABS = {
 
 function nav() {
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
-    `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t.label}${t.n ? `<span class="n">${t.n() ?? '–'}</span>` : ''}</button>`).join('');
+    `<button type="button" role="tab" data-t="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${t.label}${t.n ? `<span class="n">${t.n() ?? '–'}</span>` : ''}</button>`).join('');
+}
+function drawBody() {
+  $('#app').innerHTML = cemeStale() + TABS[tab].render(fold(q));
 }
 function draw() {
   nav();
-  const search = tab === 'resumo' ? '' : `<div class="bar"><input type="search" id="q" placeholder="Filtrar…" value="${esc(q)}"><label id="shown"></label></div>`;
-  $('#app').innerHTML = cemeStale() + search + TABS[tab].render(fold(q));
-  const i = $('#q'); if (i) { i.focus(); i.setSelectionRange(q.length, q.length); }
+  const bar = $('#search-bar');
+  if (bar) {
+    bar.hidden = tab === 'resumo';
+    const inp = $('#q');
+    if (inp && inp.value !== q) inp.value = q;
+    const sh = $('#shown');
+    if (sh && tab === 'resumo') sh.textContent = '';
+  }
+  drawBody();
 }
 const match = (f, ...xs) => !f || xs.some(x => fold(x).includes(f));
 const shown = (n, total) => queueMicrotask(() => { const l = $('#shown'); if (l) l.textContent = `${n} de ${total}`; });
@@ -112,14 +285,18 @@ function resumo() {
     ${card(D.operators.length, 'operadores (OPC) no NAP')}
   </div>
   <h2>De onde vem cada coisa</h2>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Fontes de dados">
   <table>
-    <tr><th>Dado</th><th>Fonte</th><th>Atualizado</th></tr>
-    <tr><td>Postos, tomadas, tarifas OPC, preço NAP</td><td>dataset do nap-dashboard (<code>chargers.json</code>)</td><td class="nw">${esc(D.dataAsOf)}</td></tr>
-    <tr><td>Tarifários e promoções CEME</td><td>API ceme-v2 (<code>/v1/simulate</code>, <code>/v1/promos</code>)</td><td class="nw">ao vivo, cache 5 min</td></tr>
-    <tr><td>Ofertas diretas (app/subscrição/TPA)</td><td>${link(D.offers.source.post, 'custofinal.blogspot.com')} + <code>offers/manual.json</code></td><td class="nw">${esc(D.offers.source.published?.slice(0, 10))}</td></tr>
-    <tr><td>Correções ao preço do NAP</td><td><code>offers/nap-notes.json</code></td><td class="nw">manual</td></tr>
-    <tr><td>Rede → operadores</td><td><code>offers/networks.json</code></td><td class="nw">manual</td></tr>
+    <thead><tr><th scope="col">Dado</th><th scope="col">Fonte</th><th scope="col">Atualizado</th></tr></thead>
+    <tbody>
+      <tr><td>Postos, tomadas, tarifas OPC, preço NAP</td><td>dataset do nap-dashboard (<code>chargers.json</code>)</td><td class="nw">${esc(D.dataAsOf)}</td></tr>
+      <tr><td>Tarifários e promoções CEME</td><td>API ceme-v2 (<code>/v1/simulate</code>, <code>/v1/promos</code>)</td><td class="nw">ao vivo, cache 5 min</td></tr>
+      <tr><td>Ofertas diretas (app/subscrição/TPA)</td><td>${link(D.offers.source.post, 'custofinal.blogspot.com')} + <code>offers/manual.json</code></td><td class="nw">${esc(D.offers.source.published?.slice(0, 10))}</td></tr>
+      <tr><td>Correções ao preço do NAP</td><td><code>offers/nap-notes.json</code></td><td class="nw">manual</td></tr>
+      <tr><td>Rede → operadores</td><td><code>offers/networks.json</code></td><td class="nw">manual</td></tr>
+    </tbody>
   </table>
+  </div>
   ${ce.error ? `<p class="err">${CEME_DOWN}</p>` : ''}
   ${D.offers.orphans?.length ? `<h2>manual.json órfãos</h2><ul>${D.offers.orphans.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}`;
 }
@@ -131,18 +308,22 @@ function tarifarios(f) {
   shown(rows.length, all.length);
   const per = PERIODS.filter(p => all.some(t => t.prices?.[p] != null));
   return `<p class="help">Os tarifários que o ceme-v2 devolve ao ohmigo (${esc(D.ceme.region)}), por CEME. Preços por período: energia+TAR sem IVA, €/kWh. Os indexados seguem o OMIE de cada quarto de hora, por isso não têm preço fixo aqui: as tools pedem-no ao ceme-v2 para a hora da sessão.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Tarifários CEME">
   <table>
-    <tr><th>CEME</th><th>Tarifário</th><th>Tipo</th><th>Tensão</th><th>Horário</th>${per.map(p => `<th class="num">${p.replace('_', ' ').toLowerCase()}</th>`).join('')}<th class="num">Ativação €</th><th>Promos</th><th>Flags</th></tr>
+    <thead><tr><th scope="col">CEME</th><th scope="col">Tarifário</th><th scope="col">Tipo</th><th scope="col">Tensão</th><th scope="col">Horário</th>${per.map(p => `<th scope="col" class="num">${p.replace('_', ' ').toLowerCase()}</th>`).join('')}<th scope="col" class="num">Ativação €</th><th scope="col">Promos</th><th scope="col">Flags</th></tr></thead>
+    <tbody>
     ${rows.map(t => `<tr>
       <td class="nw">${esc(t.ceme)}</td>
-      <td>${link(t.url, t.name)}<div class="mut" style="font-size:.75rem">${esc(t.id)}${t.legacyId ? ` · #${esc(t.legacyId)}` : ''} · desde ${esc(t.validFrom)}</div></td>
-      <td>${esc(t.kind)}</td><td>${esc(t.voltage)}</td><td class="nw">${esc(t.schedule)}<div class="mut" style="font-size:.75rem">${esc(t.cycle)}</div></td>
+      <td>${link(t.url, t.name)}<div class="mut sub-meta">${esc(t.id)}${t.legacyId ? ` · #${esc(t.legacyId)}` : ''} · desde ${esc(t.validFrom)}</div></td>
+      <td>${esc(t.kind)}</td><td>${esc(t.voltage)}</td><td class="nw">${esc(t.schedule)}<div class="mut sub-meta">${esc(t.cycle)}</div></td>
       ${t.prices ? per.map(p => `<td class="num">${eur(t.prices[p])}</td>`).join('') : `<td colspan="${per.length}">${tag('indexado OMIE', 'warn')}</td>`}
       <td class="num">${eur(t.activation)}</td>
       <td>${t.promos.map(p => tag(p, 'ok')).join('')}</td>
       <td>${t.popular ? tag('popular') : ''}${t.bundle ? tag('exige outro contrato', 'warn') : ''}${t.estimated ? tag('estimado', 'warn') : ''}${t.notes ? tag(t.notes) : ''}</td>
     </tr>`).join('')}
-  </table>`;
+    </tbody>
+  </table>
+  </div>`;
 }
 
 const TARGET = { ENERGIA: 'desconto energia', OPC: '% sobre tarifa OPC', FINAL: 'preço final', KWH_GRATIS: 'kWh grátis/mês' };
@@ -151,17 +332,21 @@ function promos(f) {
   const rows = D.promos.filter(p => match(f, p.ceme, p.name, p.network, p.id));
   shown(rows.length, D.promos.length);
   return `<p class="help">Promoções que o ceme-v2 ainda não deu por terminadas. "Rede" é a label que <code>networks.json</code> mapeia para operadores; uma label desconhecida não aplica em lado nenhum.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Promoções CEME">
   <table>
-    <tr><th>CEME</th><th>Promoção</th><th>Rede</th><th>Tipo</th><th class="num">Valor</th><th>Período</th><th>Estado</th><th>Tarifários</th></tr>
+    <thead><tr><th scope="col">CEME</th><th scope="col">Promoção</th><th scope="col">Rede</th><th scope="col">Tipo</th><th scope="col" class="num">Valor</th><th scope="col">Período</th><th scope="col">Estado</th><th scope="col">Tarifários</th></tr></thead>
+    <tbody>
     ${rows.map(p => {
       const net = p.network == null ? tag('qualquer MOBI.E') : D.networks[p.network] ? tag(p.network) : tag(p.network + ' (sem mapa!)', 'bad');
       const v = p.target === 'OPC' ? `${esc(p.pct)} %` : p.target === 'KWH_GRATIS' ? `${esc(p.freeKwh)} kWh` : `${eur(p.eurKwh)} €/kWh`;
-      return `<tr><td class="nw">${esc(p.ceme)}</td><td>${link(p.url, p.name)}<div class="mut" style="font-size:.75rem">${esc(p.id)} · verificado ${esc(p.checked)}</div></td>
+      return `<tr><td class="nw">${esc(p.ceme)}</td><td>${link(p.url, p.name)}<div class="mut sub-meta">${esc(p.id)} · verificado ${esc(p.checked)}</div></td>
       <td>${net}</td><td>${esc(TARGET[p.target] ?? p.target)}</td><td class="num">${v}</td><td class="nw">${esc(p.from)} → ${esc(p.to ?? '…')}</td>
       <td>${p.active ? tag('ativa', 'ok') : tag('futura', 'warn')}${p.newCustomers ? tag('só novos clientes', 'warn') : ''}${p.maxHours ? tag(`máx ${p.maxHours} h`) : ''}</td>
       <td>${(p.tariffs || []).map(t => tag(t)).join('')}</td></tr>`;
     }).join('')}
-  </table>`;
+    </tbody>
+  </table>
+  </div>`;
 }
 
 const BANDS = ['ac7', 'ac22', 'dc50', 'dc100', 'dc120', 'dc150', 'dc180', 'dcMax', 'all'];
@@ -172,16 +357,20 @@ function ofertas(f) {
   const bands = BANDS.filter(b => all.some(o => o.prices?.[b] != null));
   const scope = o => o.scope.mobie ? tag('toda a MOBI.E') : o.scope.operatorIds ? o.scope.operatorIds.map(x => tag(x)).join('') : tag('?', 'bad');
   return `<p class="help">Preços pagos fora do CEME (app do operador, subscrição, TPA, roaming), €/kWh com IVA, por escalão de potência. Origem "custofinal" = scrape semanal; "manual" = <code>manual.json</code> ganha. Desatualizada = verificada há mais de 90 dias.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Ofertas diretas">
   <table>
-    <tr><th>Oferta</th><th>Rede</th><th>Aplica a</th>${bands.map(b => `<th class="num">${b}</th>`).join('')}<th class="num">Mensalidade</th><th>Flags</th><th>Verificado</th></tr>
+    <thead><tr><th scope="col">Oferta</th><th scope="col">Rede</th><th scope="col">Aplica a</th>${bands.map(b => `<th scope="col" class="num">${b}</th>`).join('')}<th scope="col" class="num">Mensalidade</th><th scope="col">Flags</th><th scope="col">Verificado</th></tr></thead>
+    <tbody>
     ${rows.map(o => `<tr>
-      <td>${esc(o.label)}<div class="mut" style="font-size:.75rem">${esc(o.id)}</div></td><td class="nw">${esc(o.network)}</td><td>${scope(o)}</td>
+      <td>${esc(o.label)}<div class="mut sub-meta">${esc(o.id)}</div></td><td class="nw">${esc(o.network)}</td><td>${scope(o)}</td>
       ${bands.map(b => `<td class="num">${eur(o.prices?.[b])}</td>`).join('')}
       <td class="num">${o.fee ? `${eur(o.fee.eur, 2)} €/${o.fee.per === 'month' ? 'mês' : o.fee.per === 'year' ? 'ano' : esc(o.fee.per)}` : ''}</td>
       <td>${tag(o.origin, o.origin === 'manual' ? 'warn' : '')}${o.walkUp ? tag('walk-up/TPA', 'ok') : ''}${o.subscription ? tag('subscrição') : ''}${o.stale ? tag('desatualizada', 'bad') : ''}</td>
       <td class="nw">${link(o.source, o.checkedAt)}</td>
     </tr>`).join('')}
-  </table>`;
+    </tbody>
+  </table>
+  </div>`;
 }
 
 function operadores(f) {
@@ -190,21 +379,37 @@ function operadores(f) {
   shown(rows.length, all.length);
   const reg = o => Object.entries(o.regimes).map(([k, n]) => tag(`${REGIME[k] ?? k}: ${n}`, k === 'sem_ceme' ? 'warn' : k === 'mobie_sem_tarifa' ? 'bad' : '')).join('');
   const plans = (xs, max = 3) => xs.length ? `<ul class="plans">${xs.slice(0, max).map(p => `<li>${esc(p.desc)} <span class="mut">×${p.n}</span></li>`).join('')}${xs.length > max ? `<li class="mut">+${xs.length - max} outras</li>` : ''}</ul>` : '<span class="mut">—</span>';
-  return `<p class="help">Uma linha por operador (OPC) do NAP. Tarifa OPC = o que o MOBI.E publica para a tomada (sem IVA), agrupada; ×N = tomadas com esse plano. Ad hoc = preço MOBI.E sem cartão CEME. Preço NAP = o que o NAP publica para postos fora da MOBI.E. Clica "postos" para ver tomada a tomada.</p>
+  const openPanels = rows.filter(o => opOpen.has(o.key)).map(o => `
+    <section class="op-panel" aria-label="Postos de ${esc(o.name)}">
+      <div class="op-head">
+        <h3>Postos de ${esc(o.name)}</h3>
+        <button type="button" class="lnk" data-op="${esc(o.key)}" aria-label="Fechar postos de ${esc(o.name)}">fechar</button>
+      </div>
+      ${postos(opOpen.get(o.key), o.name)}
+    </section>`).join('');
+  return `<p class="help">Uma linha por operador (OPC) do NAP. Tarifa OPC = o que a MOBI.E publica para a tomada (sem IVA), agrupada; ×N = tomadas com esse plano. Ad hoc = preço MOBI.E sem cartão CEME. Preço NAP = o que o NAP publica para postos fora da MOBI.E. Clica em "postos" para abrir o detalhe abaixo da tabela.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Operadores no NAP">
   <table>
-    <tr><th>Operador</th><th class="num">Locais</th><th class="num">Tomadas</th><th class="num">DC</th><th class="num">Máx kW</th><th>Regime</th><th>Tarifa OPC (top 3)</th><th>Ad hoc</th><th class="num">Preço NAP €/kWh</th><th>Ofertas / notas</th><th></th></tr>
-    ${rows.map(o => `<tr>
-      <td>${esc(o.name)}<div class="mut" style="font-size:.75rem">${esc(o.id)}${o.website ? ` · ${link(o.website, 'site')}` : ''}</div></td>
+    <thead><tr><th scope="col">Operador</th><th scope="col" class="num">Locais</th><th scope="col" class="num">Tomadas</th><th scope="col" class="num">DC</th><th scope="col" class="num">Máx kW</th><th scope="col">Regime</th><th scope="col">Tarifa OPC (top 3)</th><th scope="col">Ad hoc</th><th scope="col" class="num">Preço NAP €/kWh</th><th scope="col">Ofertas / notas</th><th scope="col">Postos</th></tr></thead>
+    <tbody>
+    ${rows.map(o => {
+      const open = opOpen.has(o.key);
+      return `<tr>
+      <td>${esc(o.name)}<div class="mut sub-meta">${esc(o.id)}${o.website ? ` · ${link(o.website, 'site')}` : ''}</div></td>
       <td class="num">${o.sites}</td><td class="num">${o.points}</td><td class="num">${o.dc}</td><td class="num">${o.maxKw}</td>
       <td>${reg(o)}</td><td>${plans(o.plans)}</td><td>${plans(o.adhoc, 2)}</td>
       <td class="num">${o.napPrice ? (o.napPrice.min === o.napPrice.max ? eur(o.napPrice.min) : `${eur(o.napPrice.min)}–${eur(o.napPrice.max)}`) : ''}</td>
       <td>${o.offers.map(x => tag(x, 'ok')).join('')}${o.note ? tag('nota NAP', 'warn') : ''}${o.inferredNote ? tag(o.inferredNote, 'warn') : ''}</td>
-      <td><button class="lnk" data-op="${esc(o.key)}">${opOpen.has(o.key) ? 'fechar' : 'postos'}</button></td>
-    </tr>${opOpen.has(o.key) ? `<tr class="sub"><td colspan="11">${postos(opOpen.get(o.key))}</td></tr>` : ''}`).join('')}
-  </table>`;
+      <td><button type="button" class="lnk" data-op="${esc(o.key)}" aria-expanded="${open}" aria-label="${open ? 'Fechar' : 'Ver'} postos de ${esc(o.name)}">${open ? 'fechar' : 'postos'}</button></td>
+    </tr>`;
+    }).join('')}
+    </tbody>
+  </table>
+  </div>
+  ${openPanels}`;
 }
 
-function postos(sites) {
+function postos(sites, opName) {
   if (sites === null) return 'A carregar…';
   if (!Array.isArray(sites)) return '<span class="err">Não foi possível carregar os postos. Fecha e tenta outra vez.</span>';
   // One row per site and distinct socket setup: most sites have N identical
@@ -219,29 +424,35 @@ function postos(sites) {
     return [...groups.values()].map((g, i) => ({ s, first: i === 0, span: groups.size, ...g }));
   });
   const max = 400;
-  return `<div class="wrap" style="max-height:560px;overflow:auto"><table>
-    <tr><th>Local</th><th class="num">Tomadas</th><th class="num">kW</th><th>Ficha</th><th>Nível</th><th>Regime</th><th>Tarifa OPC</th><th>Ad hoc</th><th class="num">NAP €/kWh</th><th>Ofertas diretas aqui (€/kWh)</th></tr>
+  return `<div class="table-wrap op-scroll" role="region" tabindex="0" aria-label="Tomadas de ${esc(opName || 'operador')}"><table>
+    <thead><tr><th scope="col">Local</th><th scope="col" class="num">Tomadas</th><th scope="col" class="num">kW</th><th scope="col">Ficha</th><th scope="col">Nível</th><th scope="col">Regime</th><th scope="col">Tarifa OPC</th><th scope="col">Ad hoc</th><th scope="col" class="num">NAP €/kWh</th><th scope="col">Ofertas diretas aqui (€/kWh)</th></tr></thead>
+    <tbody>
     ${rows.slice(0, max).map(({ s, first, span, p, ids }) => `<tr>
-      ${first ? `<td class="wrap-ok" rowspan="${span}"><b>${esc(s.name ?? s.city)}</b> <span class="mut">${esc(s.name ? s.city : '')}</span><div class="mut" style="font-size:.75rem">${esc(s.address)} · ${esc(s.code.length > 16 ? s.code.slice(0, 8) + '…' : s.code)}</div></td>` : ''}
+      ${first ? `<td class="wrap-ok" rowspan="${span}"><b>${esc(s.name ?? s.city)}</b> <span class="mut">${esc(s.name ? s.city : '')}</span><div class="mut sub-meta">${esc(s.address)} · ${esc(s.code.length > 16 ? s.code.slice(0, 8) + '…' : s.code)}</div></td>` : ''}
       <td class="num" title="${esc(ids.join(', '))}">${ids.length}×</td><td class="num">${esc(p.kw ?? '?')}</td><td>${esc(p.connector)}${p.dc ? ' DC' : ''}</td><td>${esc(p.level ?? '')}</td>
       <td>${esc(REGIME[p.regime] ?? p.regime)}</td><td>${esc(p.opc ?? '')}</td><td>${esc(p.adhoc ?? '')}</td><td class="num">${eur(p.napPrice)}</td>
       <td>${p.offers.map(x => `<span class="tag" title="${esc(x.id)}">${esc(x.label)}: ${eur(x.eurPerKwh)}</span>`).join('')}</td>
     </tr>`).join('')}
+    </tbody>
   </table>${rows.length > max ? `<p class="mut">A mostrar ${max} de ${rows.length} linhas; filtra por operador mais pequeno ou abre outro.</p>` : ''}</div>`;
 }
 
 function notas(f) {
   const nets = Object.entries(D.networks).filter(([k, v]) => match(f, k, ...(v.operatorIds || [])));
   return `<h2>Notas sobre o preço do NAP (<code>nap-notes.json</code>)</h2>
-  <table><tr><th>Âmbito</th><th>Flags</th><th>Porquê</th><th>Verificado</th></tr>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Notas sobre o preço do NAP">
+  <table><thead><tr><th scope="col">Âmbito</th><th scope="col">Flags</th><th scope="col">Porquê</th><th scope="col">Verificado</th></tr></thead><tbody>
   ${D.napNotes.map(n => `<tr><td>${[...(n.scope.operatorIds || []), ...(n.scope.siteIds || [])].map(x => tag(x)).join('')}</td>
     <td>${n.vatIncluded ? tag('IVA incluído') : ''}${n.timeOfUse ? tag('varia com a hora', 'warn') : ''}${n.walkUp ? tag('TPA mesmo preço', 'ok') : ''}${!n.vatIncluded && !n.timeOfUse ? tag('preço ignorado', 'bad') : ''}</td>
     <td class="wrap-ok" style="max-width:700px">${esc(n.why)}</td><td class="nw">${link(n.source, n.checkedAt)}</td></tr>`).join('')}
-  </table>
+  </tbody></table>
+  </div>
   <h2>Redes → operadores (<code>networks.json</code>)</h2>
-  <table><tr><th>Label</th><th>Operadores NAP</th><th>Nota</th></tr>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Mapeamento de redes para operadores">
+  <table><thead><tr><th scope="col">Label</th><th scope="col">Operadores NAP</th><th scope="col">Nota</th></tr></thead><tbody>
   ${nets.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.scope === 'mobie' ? tag('toda a MOBI.E') : v.scope === 'unknown' ? tag('desconhecido: ignorada', 'bad') : (v.operatorIds || []).map(id => tag(`${id} · ${D.operators.find(o => o.id === id)?.name ?? '?'}`)).join('')}</td><td class="mut">${esc(v.why ?? '')}</td></tr>`).join('')}
-  </table>`;
+  </tbody></table>
+  </div>`;
 }
 
 document.addEventListener('click', async e => {
@@ -250,10 +461,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-op]');
   if (b) {
     const id = b.dataset.op;
-    if (opOpen.has(id)) { opOpen.delete(id); return draw(); }
+    if (opOpen.has(id)) { opOpen.delete(id); return drawBody(); }
     const load = {};
     opLoad.set(id, load);
-    opOpen.set(id, null); draw();
+    opOpen.set(id, null); drawBody();
     // Closed since, or closed and reopened: this answer is no longer wanted.
     const wanted = () => opLoad.get(id) === load && opOpen.has(id);
     try {
@@ -262,16 +473,33 @@ document.addEventListener('click', async e => {
       const sites = await r.json();
       if (!wanted()) return;
       opOpen.set(id, sites);
-      draw();
+      drawBody();
     } catch (e) {
       console.error(e);
       if (!wanted()) return;
       opOpen.set(id, false);
-      draw();
+      drawBody();
     }
   }
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; draw(); } });
+document.addEventListener('keydown', e => {
+  const t = e.target.closest && e.target.closest('#tabs [role="tab"]');
+  if (!t) return;
+  const all = [...document.querySelectorAll('#tabs [role="tab"]')];
+  const i = all.indexOf(t);
+  let next = null;
+  if (e.key === 'ArrowRight') next = all[(i + 1) % all.length];
+  else if (e.key === 'ArrowLeft') next = all[(i - 1 + all.length) % all.length];
+  else if (e.key === 'Home') next = all[0];
+  else if (e.key === 'End') next = all[all.length - 1];
+  if (next) {
+    e.preventDefault();
+    tab = next.dataset.t; q = ''; location.hash = tab; draw();
+    const focused = $(`#tabs [data-t="${tab}"]`);
+    if (focused) { focused.focus(); if (focused.scrollIntoView) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; drawBody(); } });
 
 fetch('/dados.json').then(r => {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -286,5 +514,6 @@ fetch('/dados.json').then(r => {
   $('#meta').innerHTML = '<span class="err">Não foi possível carregar os dados. Tenta outra vez daqui a pouco.</span>';
 });
 </script>
+<!-- prefs: shared theme, vision and storage-sync script (PREFS_SCRIPT), put here by src/site.js -->
 </body>
 </html>

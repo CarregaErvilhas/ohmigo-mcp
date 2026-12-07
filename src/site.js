@@ -48,6 +48,111 @@ const brand = path => readFileSync(new URL(`../brand/${path}`, import.meta.url))
 // "Atalho no ecrã principal": the group's shared script, inlined so the CSP's
 // script hashes cover it.
 const INSTALL_SCRIPT = brand('install.js').toString();
+// Nunito fallback font and its SIL OFL licence, served from the same origin.
+export const FONT_FILES = {
+  '/fonts/nunito-latin.woff2': { type: 'font/woff2', body: brand('fonts/nunito-latin.woff2') },
+  '/fonts/OFL-Nunito.txt': { type: 'text/plain; charset=utf-8', body: brand('fonts/OFL-Nunito.txt') },
+};
+// Shared theme, vision and cross-tab storage sync script for every site page.
+// Reads localized labels from #theme / #vision data-* attributes so secondary
+// pages stay free of #strings JSON payloads.
+export const PREFS_SCRIPT = `<script>
+(() => {
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const themeBtn = document.getElementById('theme');
+  const visionBtn = document.getElementById('vision');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+
+  function announce(msg) {
+    if (!toast || !msg) return;
+    toast.textContent = msg;
+    toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('on'), 2400);
+  }
+
+  const savedTheme = () => {
+    const t = root.dataset.theme;
+    return t === 'light' || t === 'dark' ? t : null;
+  };
+  const isDark = () => (savedTheme() || (systemDark.matches ? 'dark' : 'light')) === 'dark';
+
+  function applyTheme(t) {
+    if (t === 'light' || t === 'dark') {
+      root.dataset.theme = t;
+      if (meta) meta.content = t;
+    } else {
+      delete root.dataset.theme;
+      if (meta) meta.content = 'light dark';
+    }
+    showTheme();
+  }
+
+  function showTheme() {
+    if (!themeBtn) return;
+    const dark = isDark();
+    const target = dark ? 'light' : 'dark';
+    const reverts = (target === 'dark') === systemDark.matches;
+    const key = reverts ? (dark ? 'toSysLight' : 'toSysDark') : (dark ? 'toLight' : 'toDark');
+    const label = themeBtn.dataset[key] || themeBtn.getAttribute('aria-label') || '';
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.title = label;
+    themeBtn.setAttribute('aria-pressed', String(dark));
+  }
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const target = isDark() ? 'light' : 'dark';
+      const reverts = (target === 'dark') === systemDark.matches;
+      if (reverts) {
+        try { localStorage.removeItem('ohmigo.theme'); } catch {}
+        applyTheme(null);
+      } else {
+        try { localStorage.setItem('ohmigo.theme', target); } catch {}
+        applyTheme(target);
+      }
+    });
+    systemDark.addEventListener('change', showTheme);
+    showTheme();
+  }
+
+  const MODES = ['off', 'cb', 'hc'];
+  const visionMode = () => (MODES.includes(root.dataset.vision) ? root.dataset.vision : 'off');
+  function showVision() {
+    if (!visionBtn) return;
+    const m = visionMode();
+    const key = 'vision' + m[0].toUpperCase() + m.slice(1);
+    const label = visionBtn.dataset[key] || visionBtn.getAttribute('aria-label') || '';
+    visionBtn.setAttribute('aria-label', label);
+    visionBtn.title = label;
+    visionBtn.setAttribute('aria-pressed', String(m !== 'off'));
+  }
+  if (visionBtn) {
+    visionBtn.addEventListener('click', () => {
+      const next = MODES[(MODES.indexOf(visionMode()) + 1) % MODES.length];
+      if (next === 'off') delete root.dataset.vision; else root.dataset.vision = next;
+      try { next === 'off' ? localStorage.removeItem('ohmigo.vision') : localStorage.setItem('ohmigo.vision', next); } catch {}
+      showVision();
+      announce(visionBtn.dataset['toast' + next[0].toUpperCase() + next.slice(1)]);
+    });
+    showVision();
+  }
+
+  addEventListener('storage', e => {
+    if (e.key === 'ohmigo.theme' || e.key === null) {
+      applyTheme(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : null);
+    }
+    if (e.key === 'ohmigo.vision' || e.key === null) {
+      if (e.newValue === 'cb' || e.newValue === 'hc') root.dataset.vision = e.newValue;
+      else delete root.dataset.vision;
+      showVision();
+    }
+  });
+})();
+</script>`;
 
 // Each legal page's sections, in order: [heading key, then paragraph keys].
 // An array of keys is a bulleted list; 'CTA' is the row of contact buttons.
@@ -228,20 +333,21 @@ const englishLegalLinks = html => html
   .replaceAll('href="/termos"', `href="${LEGAL.terms.paths.en}"`)
   .replaceAll('href="/grupo"', `href="${GROUP_PATHS.en}"`);
 
+const fillStrings = (html, t) => html
+  .replace(/(<(\w+)\b[^>]*\bdata-i="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => open + (t[key] ?? '') + close)
+  .replace(/data-aria="([^"]+)"/g, (m, key) => `aria-label="${attr(t[key] ?? '')}"`)
+  .replace(/data-i-attr-([a-z0-9-]+)="([^"]+)"/g, (m, name, key) => `data-${name}="${attr(t[key] ?? '')}"`)
+  .replace(/data-copied-i="([^"]+)"/g, (m, key) => `data-copied="${attr(t[key] ?? '')}"`);
+
 export function render(lang) {
   const t = S[lang];
-  const html = source
+  const html = fillStrings(source
     .replace(/<html lang="[^"]*">/, `<html lang="${HTML_LANG[lang]}">`)
     .replace(/<title>[^<]*<\/title>/, `<title>${attr(text(t['meta.title']))}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(text(t['meta.desc']))}">`)
     .replace(/<!-- seo:[^>]*-->/, () => head(lang))
-    // Every data-i element is empty in the source (test/site.test.js).
-    .replace(/(<(\w+)\b[^>]*\bdata-i="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => open + (t[key] ?? '') + close)
-    // Names for screen readers: an attribute, so data-i can't fill them.
-    .replace(/data-aria="([^"]+)"/g, (m, key) => `aria-label="${attr(t[key] ?? '')}"`)
-    // What a copy button says once it has copied (brand/install.js).
-    .replace(/data-copied-i="([^"]+)"/g, (m, key) => `data-copied="${attr(t[key] ?? '')}"`)
-    .replace(/<!-- install:[^>]*-->/, () => `<script>${INSTALL_SCRIPT}</script>`)
+    .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT)
+    .replace(/<!-- install:[^>]*-->/, () => `<script>${INSTALL_SCRIPT}</script>`), t)
     .replace(/ aria-current="page"/g, '')
     .replace(`data-lang="${lang}"`, `data-lang="${lang}" aria-current="page"`);
   return lang === 'en' ? englishLegalLinks(html) : html;
@@ -259,27 +365,24 @@ function section([h, ...rest], t) {
 export function renderLegal(page, lang) {
   const t = L[lang], { paths, sections } = LEGAL[page];
   const title = text(t[`${page}.title`]), desc = text(t[`${page}.desc`]);
-  const html = legalSource
+  const html = fillStrings(legalSource
     .replace(/<!-- strings:[\s\S]*?<\/script>\n/, '')
     .replace(/<!-- theme:[^>]*-->/, () => THEME_SCRIPT)
+    .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT)
     .replace(/<html lang="[^"]*">/, `<html lang="${HTML_LANG[lang]}">`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${attr(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${attr(desc)}">`)
     .replace(/<!-- seo:[^>]*-->/, () => seo(lang, paths, title, desc).join('\n'))
-    .replace('<h1 id="h1"></h1>', () => `<h1 id="h1">${t[`${page}.h1`]}</h1>`)
+    .replace('<h1 id="conteudo" tabindex="-1"></h1>', () => `<h1 id="conteudo" tabindex="-1">${t[`${page}.h1`]}</h1>`)
     .replace('<p class="lede" id="lede"></p>', () => `<p class="lede" id="lede">${t[`${page}.lede`]}</p>`)
-    .replace('<div id="body"></div>', () => `<div id="body">${sections.map(s => section(s, t)).join('')}</div>`)
-    .replace(/(<(\w+)\b[^>]*\bdata-i="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => open + (t[key] ?? '') + close);
+    .replace('<div id="body"></div>', () => `<div id="body">${sections.map(s => section(s, t)).join('')}</div>`), t);
   return linkUp(html, lang, paths);
 }
 
-// The links of a page without the landing page's script, in its language.
+// The links of a page in its own language. Language always comes from the URL.
 function linkUp(html, lang, paths) {
   const linked = lang === 'en' ? englishLegalLinks(html) : html;
-  // These pages have no script that saves a language choice, so the way home
-  // carries it and the landing page's script saves it (site/index.html).
-  const home = `${PATHS[lang]}?lang=${lang}`;
-  // Plain links, one per language: the page itself and its twin.
+  const home = PATHS[lang];
   return linked.replaceAll('href="/"', `href="${home}"`).replaceAll('href="/#', `href="${home}#`).replace(/<a href="" data-lang="(\w+)"/g, (m, l) =>
     `<a href="${paths[l]}" data-lang="${l}"${l === lang ? ' aria-current="page"' : ''}`);
 }
@@ -310,20 +413,24 @@ export function renderGroup(lang) {
     inLanguage: HTML_LANG[lang],
     hasPart: GROUP.filter(g => g.site || g.here).map(g => ({ '@type': 'WebSite', name: text(t[`group.${g.id}.name`]), url: g.site || `${SITE_URL}/` })),
   };
-  const html = groupSource
+  const html = fillStrings(groupSource
     .replace(/<!-- strings:[\s\S]*?<\/script>\n/, '')
     .replace(/<!-- theme:[^>]*-->/, () => THEME_SCRIPT)
+    .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT)
     .replace(/<!-- ohmi,[^>]*-->\n/, '')
     .replace(/<html lang="[^"]*">/, `<html lang="${HTML_LANG[lang]}">`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${attr(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${attr(desc)}">`)
     .replace(/<!-- seo:[^>]*-->/, () => [...seo(lang, GROUP_PATHS, title, desc),
       `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`].join('\n'))
-    .replace('<ol class="mates" id="mates"></ol>', () => `<ol class="mates" id="mates">${GROUP.map(g => mate(g, t)).join('')}</ol>`)
-    .replace(/(<(\w+)\b[^>]*\bdata-i="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => open + (t[key] ?? '') + close)
-    .replace(/data-aria="([^"]+)"/g, (m, key) => `aria-label="${attr(t[key] ?? '')}"`);
+    .replace('<ol class="mates" id="mates"></ol>', () => `<ol class="mates" id="mates">${GROUP.map(g => mate(g, t)).join('')}</ol>`), t);
   return linkUp(html, lang, GROUP_PATHS);
 }
+
+const dadosSource = readFileSync(new URL('../site/dados.html', import.meta.url), 'utf8');
+export const DADOS_HTML = Buffer.from(dadosSource
+  .replace(/<!-- theme:[^>]*-->/, () => THEME_SCRIPT)
+  .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT));
 
 // The same pages as Markdown, for agents that ask for it (Accept: text/markdown):
 // no scripts, styles or drawings, just the words and the links, which is all a
@@ -351,7 +458,9 @@ export const PAGES = { pt: Buffer.from(render('pt')), en: Buffer.from(render('en
 export const MARKDOWN = {};
 // The home-screen banner and its steps are for people on a phone, not for an
 // assistant reading the page.
-const withoutInstall = html => html.replace(/<div class="install-bar"[\s\S]*?<\/dialog>\n?/, '');
+const withoutInstall = html => html
+  .replace(/<nav id="nav-menu"[\s\S]*?<\/nav>\n?/, '')
+  .replace(/<div class="install-bar"[\s\S]*?<\/dialog>\n?/, '');
 MARKDOWN['/'] = Buffer.from(toMarkdown(withoutInstall(PAGES.pt.toString())));
 MARKDOWN['/en'] = Buffer.from(toMarkdown(withoutInstall(PAGES.en.toString())));
 

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { CTA, GROUP, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, GROUP_STRINGS, LEGAL, LEGAL_PAGES, OG_IMAGE_URL, PAGES, SITEMAP, THEME_SCRIPT } from '../src/site.js';
+import { CTA, DADOS_HTML, FONT_FILES, GROUP, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, GROUP_STRINGS, LEGAL, LEGAL_PAGES, OG_IMAGE_URL, PAGES, PREFS_SCRIPT, SITEMAP, THEME_SCRIPT } from '../src/site.js';
 
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const S = JSON.parse(html.match(/<script type="application\/json" id="strings">([\s\S]*?)<\/script>/)[1]);
@@ -26,8 +26,19 @@ test('site: the skip link comes first and lands on the <h1>', () => {
   assert.match(html, /<h1 id="conteudo" tabindex="-1"/);
 });
 
-test('site: the top links are a named <nav>', () => {
-  assert.match(html.match(/<header>[\s\S]*<\/header>/)[0], /<nav [^>]*data-aria="a11y\.nav">[\s\S]*data-lang="en"[\s\S]*<\/nav>/);
+test('site: the top links are a named <nav> without logo or controls, and mobile uses popover="auto"', () => {
+  const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
+  const nav = header.match(/<nav [^>]*data-aria="a11y\.nav">[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.ok(nav, 'header has a named <nav>');
+  assert.doesNotMatch(nav, /class="logo"|id="theme"|id="vision"|data-lang=/, 'logo and controls stay outside <nav>');
+  assert.match(header, /class="logo"/);
+  assert.match(header, /id="theme"/);
+  assert.match(header, /id="vision"/);
+  assert.match(header, /data-lang="en"/);
+  const menuBtn = header.match(/<button[^>]*popovertarget="nav-menu"[^>]*>/)?.[0] ?? '';
+  assert.ok(menuBtn, 'header has a mobile menu button');
+  assert.doesNotMatch(menuBtn, /\bpopover=/, 'button itself is not a popover');
+  assert.match(html, /<nav id="nav-menu"[^>]*\bpopover="auto"/, 'separate mobile popover panel');
 });
 
 test('site: every inline SVG is hidden from screen readers or has a name', () => {
@@ -69,21 +80,22 @@ test('site: every hero topic button has its question, answer and source in both 
 function headScript(saved, { throws = false, vision = null } = {}) {
   const code = html.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
   const root = { dataset: {}, classes: new Set(), classList: { add: c => root.classes.add(c) } };
+  const meta = { content: 'light dark' };
   runInNewContext(code, {
-    document: { documentElement: root },
+    document: { documentElement: root, querySelector: s => (s === 'meta[name="color-scheme"]' ? meta : null) },
     localStorage: { getItem: k => { if (throws) throw new Error('blocked'); return k === 'ohmigo.vision' ? vision : saved; } },
   });
-  return { theme: root.dataset.theme ?? null, js: root.classes.has('js'), vision: root.dataset.vision ?? null };
+  return { theme: root.dataset.theme ?? null, scheme: meta.content, js: root.classes.has('js'), vision: root.dataset.vision ?? null };
 }
 
 test('site: a theme picked before applies before the first paint, and nothing else does', () => {
-  assert.deepEqual(headScript('dark'), { theme: 'dark', js: true, vision: null });
-  assert.deepEqual(headScript('light'), { theme: 'light', js: true, vision: null });
+  assert.deepEqual(headScript('dark'), { theme: 'dark', scheme: 'dark', js: true, vision: null });
+  assert.deepEqual(headScript('light'), { theme: 'light', scheme: 'light', js: true, vision: null });
   // Nothing saved, or something we never wrote: the system decides (the CSS).
-  assert.deepEqual(headScript(null), { theme: null, js: true, vision: null });
-  assert.deepEqual(headScript('sepia'), { theme: null, js: true, vision: null });
+  assert.deepEqual(headScript(null), { theme: null, scheme: 'light dark', js: true, vision: null });
+  assert.deepEqual(headScript('sepia'), { theme: null, scheme: 'light dark', js: true, vision: null });
   // Storage blocked (private mode, cookies off): the page still loads.
-  assert.deepEqual(headScript('dark', { throws: true }), { theme: null, js: true, vision: null });
+  assert.deepEqual(headScript('dark', { throws: true }), { theme: null, scheme: 'light dark', js: true, vision: null });
 });
 
 test('site: a saved vision mode applies before the first paint; anything else is ignored', () => {
@@ -92,18 +104,23 @@ test('site: a saved vision mode applies before the first paint; anything else is
   assert.equal(headScript(null, { vision: 'rainbow' }).vision, null);
 });
 
-test('site: the vision palettes are the same block on the landing and legal pages, with strings for every mode', () => {
+test('site: the vision palettes are the same block across all pages, with strings for every mode', () => {
   const block = h => h.match(/\/\* vision: start[\s\S]*?\/\* vision: end \*\//)?.[0];
   assert.ok(block(html), 'landing page has the vision block');
   assert.equal(block(html), block(readFileSync(new URL('../site/legal.html', import.meta.url), 'utf8')));
   assert.equal(block(html), block(readFileSync(new URL('../site/grupo.html', import.meta.url), 'utf8')));
+  assert.equal(block(html), block(readFileSync(new URL('../site/dados.html', import.meta.url), 'utf8')));
   for (const l of ['pt', 'en']) for (const m of ['off', 'cb', 'hc']) {
     assert.ok(S[l][`vision.${m}`] && S[l][`vision.toast.${m}`], `missing ${l} vision.${m}`);
   }
 });
 
-test('site: every data-i key has a string', () => {
-  const used = new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(m => m[1]));
+test('site: every data-i, data-i-attr-* and data-copied-i key has a string', () => {
+  const used = new Set([
+    ...[...html.matchAll(/data-i="([^"]+)"/g)].map(m => m[1]),
+    ...[...html.matchAll(/data-i-attr-[a-z-]+="([^"]+)"/g)].map(m => m[1]),
+    ...[...html.matchAll(/data-copied-i="([^"]+)"/g)].map(m => m[1]),
+  ]);
   for (const k of used) assert.ok(k in S.pt, `missing ${k}`);
 });
 
@@ -115,7 +132,8 @@ const pageKeys = Object.values(LEGAL).flatMap(p => p.sections.flat(2)).filter(k 
 const legalKeys = new Set([
   ...pageKeys,
   ...CTA.map(c => c.key),
-  ...[...legal.matchAll(/data-i="([^"]+)"/g)].map(m => m[1]),
+  ...[...legal.matchAll(/data-(?:i|aria)="([^"]+)"/g)].map(m => m[1]),
+  ...[...legal.matchAll(/data-i-attr-[a-z-]+="([^"]+)"/g)].map(m => m[1]),
   ...Object.keys(LEGAL).flatMap(page => ['title', 'desc', 'h1', 'lede'].map(f => `${page}.${f}`)),
 ]);
 
@@ -179,8 +197,8 @@ for (const { path, twin, page, lang, html, locale } of URLS) {
       assert.ok(text.includes(plain(t[k])), `${k} in place`);
       if (t[k] !== other[k]) assert.ok(!text.includes(plain(other[k])), `${k} of the other language`);
     }
-    // The theme script and nothing else: the text is already in place.
-    assert.deepEqual(h.match(/<script\b[^>]*>[\s\S]*?<\/script>/g), [THEME_SCRIPT], 'only the theme script');
+    // Only the first-paint theme script and the shared preference toggle script.
+    assert.deepEqual(h.match(/<script\b[^>]*>[\s\S]*?<\/script>/g), [THEME_SCRIPT, PREFS_SCRIPT], 'only the theme and prefs scripts');
     assert.ok(h.indexOf(THEME_SCRIPT) < h.indexOf('<style>'), 'the theme script runs before the page is styled');
     assert.doesNotMatch(h, /data-i="[^"]+"><\//, 'no element left empty');
     assert.doesNotMatch(h, /<!-- /, 'no source comment sent');
@@ -191,38 +209,79 @@ for (const { path, twin, page, lang, html, locale } of URLS) {
     assert.match(h, new RegExp(`<a href="${path}" data-lang="${lang}"[^>]* aria-current="page"`));
     assert.match(h, new RegExp(`<a href="${twin}" data-lang="${lang === 'pt' ? 'en' : 'pt'}"`));
     const footer = h.match(/<footer>[\s\S]*<\/footer>/)[0];
-    const [home, privacy, support] = lang === 'pt' ? ['/?lang=pt', '/privacidade', '/suporte'] : ['/en?lang=en', '/privacy', '/support'];
+    assert.match(footer, /<nav\b[^>]*aria-label="[^"]+">/, 'footer links sit in a named <nav>');
+    const [home, privacy, support] = lang === 'pt' ? ['/', '/privacidade', '/suporte'] : ['/en', '/privacy', '/support'];
     for (const href of [home, privacy, support]) assert.ok(footer.includes(`href="${href}"`), href);
   });
 }
 
-// The start of the landing page's script, run against a fake browser: which
-// page a visitor ends up on, and what is left saved.
-function landing(path, saved) {
-  const code = html.match(/const store = \{[\s\S]*?(?=  for \(const a of document\.querySelectorAll\('\[data-lang\]'\))/)[0];
-  const url = new URL(path, 'https://x');
-  const stored = new Map(saved ? [['ohmigo.lang', saved]] : []);
-  const replaced = [];
-  runInNewContext(code, {
-    URLSearchParams,
-    document: { documentElement: { lang: url.pathname === '/en' ? 'en' : 'pt-PT' } },
-    location: { search: url.search, hash: url.hash, replace: to => replaced.push(to) },
-    localStorage: { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) },
-  });
-  return { to: replaced[0] ?? null, saved: stored.get('ohmigo.lang') ?? null };
-}
-
-test('landing: an earlier pick of English still redirects a plain /', () => {
-  assert.deepEqual(landing('/', 'en'), { to: '/en', saved: 'en' });
-  assert.deepEqual(landing('/', null), { to: null, saved: null });
-  assert.deepEqual(landing('/', 'pt'), { to: null, saved: 'pt' });
+test('landing: language comes from the URL, never a localStorage redirect', () => {
+  assert.doesNotMatch(html, /ohmigo\.lang/, 'no language stored or read from localStorage');
+  assert.doesNotMatch(html, /location\.replace/, 'no automatic redirect from /');
 });
 
-test('landing: a link home from a legal page wins over the saved language, and replaces it', () => {
-  assert.deepEqual(landing('/?lang=pt', 'en'), { to: null, saved: 'pt' });
-  assert.deepEqual(landing('/en?lang=en', 'pt'), { to: null, saved: 'en' });
-  // After that, a plain / stays where the reader chose.
-  assert.equal(landing('/', landing('/?lang=pt', 'en').saved).to, null);
+test('prefs: theme toggle reverts to system preference and syncs across tabs via storage', () => {
+  const code = PREFS_SCRIPT.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const root = { dataset: {} };
+  const meta = { content: 'light dark' };
+  const stored = new Map();
+  const listeners = {};
+  const btn = () => {
+    const attrs = {};
+    const on = {};
+    return {
+      dataset: {
+        toDark: 'Mudar para escuro', toLight: 'Mudar para claro',
+        toSysDark: 'Escuro (sistema)', toSysLight: 'Claro (sistema)',
+        visionOff: 'Cores: normal', visionCb: 'Cores: daltonismo', visionHc: 'Cores: alto contraste',
+        toastOff: 'Normal', toastCb: 'Daltonismo', toastHc: 'Alto contraste',
+      },
+      title: '',
+      setAttribute: (k, v) => { attrs[k] = v; },
+      getAttribute: k => attrs[k] ?? null,
+      addEventListener: (t, fn) => { on[t] = fn; },
+      click: () => on.click(),
+    };
+  };
+  const themeBtn = btn();
+  const visionBtn = btn();
+  const toast = { textContent: '', classList: { add() {}, remove() {} } };
+  const mql = { matches: false, addEventListener: (t, fn) => { listeners.mql = fn; } };
+  runInNewContext(code, {
+    document: {
+      documentElement: root,
+      querySelector: s => (s === 'meta[name="color-scheme"]' ? meta : null),
+      getElementById: id => ({ theme: themeBtn, vision: visionBtn, toast }[id] ?? null),
+    },
+    matchMedia: () => mql,
+    localStorage: {
+      getItem: k => stored.get(k) ?? null,
+      setItem: (k, v) => stored.set(k, v),
+      removeItem: k => stored.delete(k),
+    },
+    addEventListener: (t, fn) => { listeners[t] = fn; },
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+  });
+  // System is light; first click picks dark and persists it.
+  assert.equal(themeBtn.getAttribute('aria-label'), 'Mudar para escuro');
+  themeBtn.click();
+  assert.equal(root.dataset.theme, 'dark');
+  assert.equal(meta.content, 'dark');
+  assert.equal(stored.get('ohmigo.theme'), 'dark');
+  assert.equal(themeBtn.getAttribute('aria-label'), 'Claro (sistema)');
+  // Clicking again reverts to system (light) and deletes ohmigo.theme.
+  themeBtn.click();
+  assert.equal(root.dataset.theme, undefined);
+  assert.equal(meta.content, 'light dark');
+  assert.equal(stored.has('ohmigo.theme'), false);
+  // Another tab updates theme and vision via the storage event.
+  listeners.storage({ key: 'ohmigo.theme', newValue: 'dark' });
+  assert.equal(root.dataset.theme, 'dark');
+  assert.equal(meta.content, 'dark');
+  listeners.storage({ key: 'ohmigo.vision', newValue: 'hc' });
+  assert.equal(root.dataset.vision, 'hc');
+  assert.equal(visionBtn.getAttribute('aria-pressed'), 'true');
 });
 
 test('landing: the footer links to the pages in its own language', () => {
@@ -248,7 +307,10 @@ const G = JSON.parse(grupo.match(/<script type="application\/json" id="strings">
 
 test('group: en and pt have the same keys, and every key used has a string', () => {
   assert.deepEqual(Object.keys(G.pt).sort(), Object.keys(G.en).sort());
-  const used = [...grupo.matchAll(/data-(?:i|aria)="([^"]+)"/g)].map(m => m[1]);
+  const used = [
+    ...[...grupo.matchAll(/data-(?:i|aria)="([^"]+)"/g)].map(m => m[1]),
+    ...[...grupo.matchAll(/data-i-attr-[a-z-]+="([^"]+)"/g)].map(m => m[1]),
+  ];
   for (const g of GROUP) for (const f of ['name', 'host', 'desc', 'mascot']) used.push(`group.${g.id}.${f}`);
   for (const lang of ['pt', 'en']) for (const k of used) assert.ok(GROUP_STRINGS[lang][k], `missing ${lang} ${k}`);
 });
@@ -259,11 +321,12 @@ test('group: this site is in the list, and every site has its colour', () => {
   for (const { id } of GROUP) assert.match(grupo, new RegExp(`\\.m-${id} \\{ --c:`), id);
 });
 
-test('brand: the mascots and the install script served are the submodule\'s, with no copy in site/', () => {
+test('brand: the mascots, fonts and install script served are the submodule\'s, with no copy in site/', () => {
   const brand = path => readFileSync(new URL(`../brand/${path}`, import.meta.url));
   for (const [path, { body }] of Object.entries(GROUP_IMAGES)) assert.deepEqual(body, brand(path.slice(1)), path);
+  for (const [path, { body }] of Object.entries(FONT_FILES)) assert.deepEqual(body, brand(path.slice(1)), path);
   for (const page of Object.values(PAGES)) assert.ok(page.toString().includes(`<script>${brand('install.js')}</script>`));
-  for (const copy of ['grupo', 'install.js']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
+  for (const copy of ['grupo', 'fonts', 'install.js']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
 });
 
 for (const [lang, path] of Object.entries(GROUP_PATHS)) {
@@ -283,8 +346,8 @@ for (const [lang, path] of Object.entries(GROUP_PATHS)) {
     // ohmigo is here; AmpereArchive has no page: two items without the open button.
     assert.equal([...h.matchAll(new RegExp(`>${t['group.open']} →<`, 'g'))].length, GROUP.filter(g => g.site).length);
     assert.ok(!h.includes(other['group.lead']), 'no text of the other language');
-    // The theme script is the only script; the page loads nothing from other hosts.
-    assert.deepEqual(h.match(/<script>[\s\S]*?<\/script>/g), [THEME_SCRIPT]);
+    // Only the first-paint theme script and the shared preference toggle script; no outside hosts.
+    assert.deepEqual(h.match(/<script>[\s\S]*?<\/script>/g), [THEME_SCRIPT, PREFS_SCRIPT]);
     assert.doesNotMatch(h, /<(img|script|link)\b[^>]*(src|href)="https?:\/\/(?!ohmigo\.ocarroeletrico\.com)[^"]*"[^>]*>/, 'no outside resources');
     assert.doesNotMatch(h, /data-i="[^"]+"><\//, 'no element left empty');
     assert.doesNotMatch(h, /<!-- /, 'no source comment sent');
@@ -292,10 +355,46 @@ for (const [lang, path] of Object.entries(GROUP_PATHS)) {
   });
 }
 
-test('group: linked from the landing and legal footers, in each language, and in the sitemap', () => {
+test('group: linked from the landing, legal and dados footers, in each language, and in the sitemap', () => {
   assert.ok(PAGES.pt.toString().includes('href="/grupo"'));
   assert.ok(PAGES.en.toString().includes('href="/group"') && !PAGES.en.toString().includes('href="/grupo"'));
   assert.ok(LEGAL_PAGES['/privacidade'].toString().includes('href="/grupo"'));
   assert.ok(LEGAL_PAGES['/privacy'].toString().includes('href="/group"'));
+  assert.ok(DADOS_HTML.toString().includes('href="/grupo"'));
   for (const path of Object.values(GROUP_PATHS)) assert.ok(SITEMAP.includes(`<loc>${ORIGIN}${path}</loc>`), path);
+});
+
+test('site: brand v1.1.1 invariants (color-scheme, install dialog, footer navs, voice)', () => {
+  const allRendered = [
+    ['/', PAGES.pt.toString()],
+    ['/en', PAGES.en.toString()],
+    ...Object.entries(GROUP_PAGES).map(([p, b]) => [p, b.toString()]),
+    ...Object.entries(LEGAL_PAGES).map(([p, b]) => [p, b.toString()]),
+    ['/dados', DADOS_HTML.toString()],
+  ];
+  const strip = h => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const [path, page] of allRendered) {
+    assert.ok(page.includes('<meta name="color-scheme" content="light dark">'), `${path} color-scheme meta`);
+    assert.match(page, /<a class="skip" href="#conteudo"/, `${path} skip link`);
+    assert.match(page, /id="theme"/, `${path} #theme`);
+    assert.match(page, /id="vision"/, `${path} #vision`);
+    const footer = page.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? '';
+    assert.match(footer, /<nav\b[^>]*aria-label="[^"]+">/, `${path} footer <nav>`);
+    const txt = strip(page);
+    assert.doesNotMatch(txt, /\p{Emoji_Presentation}/u, `${path} no emoji`);
+    assert.ok((txt.match(/!/g) || []).length <= 1, `${path} at most one exclamation mark`);
+  }
+  // Landing install-bar & dialog invariants.
+  assert.match(html, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.match(html, /id="install-bar"[^>]*\bdata-install-defer\b/);
+  assert.match(html, /data-install-status[^>]*role="status"|role="status"[^>]*data-install-status/);
+  assert.match(html, /#install-dialog:modal[\s\S]*?overscroll-behavior:\s*contain/);
+  assert.match(html, /#install-dialog::backdrop[\s\S]*?overscroll-behavior:\s*contain/);
+  // Brand & controls stay outside <nav> on group, legal and dados pages too.
+  for (const src of [grupo, legal, DADOS_HTML.toString()]) {
+    const header = src.match(/<header>[\s\S]*?<\/header>/)[0];
+    const nav = header.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? '';
+    assert.ok(nav, 'header has <nav>');
+    assert.doesNotMatch(nav, /class="logo"|id="theme"|id="vision"|data-lang=/, 'logo and controls stay outside <nav>');
+  }
 });
