@@ -155,8 +155,51 @@ const URLS = [
   { path: '/suporte', twin: '/support', page: 'support', lang: 'pt', html: 'pt-PT', locale: 'pt_PT' },
   { path: '/support', twin: '/suporte', page: 'support', lang: 'en', html: 'en', locale: 'en_GB' },
 ];
+// Helpers to inspect scripts and visible text without HTML-filtering regexes.
+function extractScripts(doc, { includeJsonLd = true } = {}) {
+  const lower = doc.toLowerCase();
+  const out = [];
+  let pos = 0;
+  while (true) {
+    const start = lower.indexOf('<script', pos);
+    if (start === -1) break;
+    const endTag = lower.indexOf('</script>', start);
+    if (endTag === -1) break;
+    const end = endTag + '</script>'.length;
+    const block = doc.slice(start, end);
+    if (includeJsonLd || !lower.startsWith('<script type="application/ld+json"', start)) out.push(block);
+    pos = end;
+  }
+  return out;
+}
+
+function visibleText(doc) {
+  const omit = (s, tag) => {
+    const open = `<${tag}`, close = `</${tag}>`;
+    let out = '', lower = s.toLowerCase(), pos = 0;
+    while (pos < s.length) {
+      const start = lower.indexOf(open, pos);
+      if (start === -1) { out += s.slice(pos); break; }
+      out += s.slice(pos, start);
+      const end = lower.indexOf(close, start);
+      if (end === -1) break;
+      pos = end + close.length;
+    }
+    return out;
+  };
+  const body = omit(omit(doc, 'script'), 'style');
+  let out = '', inTag = false;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === '<') { inTag = true; out += ' '; }
+    else if (ch === '>') inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out.replace(/\s+/g, ' ');
+}
+
 // The text a reader or a crawler gets: the rendered markup, without tags.
-const visible = html => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const visible = visibleText;
 const plain = s => visible(s).trim();
 
 for (const { path, twin, page, lang, html, locale } of URLS) {
@@ -197,7 +240,7 @@ for (const { path, twin, page, lang, html, locale } of URLS) {
       if (t[k] !== other[k]) assert.ok(!text.includes(plain(other[k])), `${k} of the other language`);
     }
     // Only the first-paint theme script and the shared preference toggle script.
-    assert.deepEqual(h.match(/<script\b[^>]*>[\s\S]*?<\/script>/g), [THEME_SCRIPT, PREFS_SCRIPT], 'only the theme and prefs scripts');
+    assert.deepEqual(extractScripts(h), [THEME_SCRIPT, PREFS_SCRIPT], 'only the theme and prefs scripts');
     assert.ok(h.indexOf(THEME_SCRIPT) < h.indexOf('<style>'), 'the theme script runs before the page is styled');
     assert.doesNotMatch(h, /data-i="[^"]+"><\//, 'no element left empty');
     assert.doesNotMatch(h, /<!-- /, 'no source comment sent');
@@ -220,7 +263,7 @@ test('landing: language comes from the URL, never a localStorage redirect', () =
 });
 
 test('prefs: theme toggle reverts to system preference and syncs across tabs via storage', () => {
-  const code = PREFS_SCRIPT.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const code = PREFS_SCRIPT.slice('<script>'.length, -'</script>'.length);
   const root = { dataset: {} };
   const meta = { content: 'light dark' };
   const stored = new Map();
@@ -346,7 +389,7 @@ for (const [lang, path] of Object.entries(GROUP_PATHS)) {
     assert.equal([...h.matchAll(new RegExp(`>${t['group.open']} →<`, 'g'))].length, GROUP.filter(g => g.site).length);
     assert.ok(!h.includes(other['group.lead']), 'no text of the other language');
     // Only the first-paint theme script and the shared preference toggle script; no outside hosts.
-    assert.deepEqual(h.match(/<script>[\s\S]*?<\/script>/g), [THEME_SCRIPT, PREFS_SCRIPT]);
+    assert.deepEqual(extractScripts(h, { includeJsonLd: false }), [THEME_SCRIPT, PREFS_SCRIPT]);
     assert.doesNotMatch(h, /<(img|script|link)\b[^>]*(src|href)="https?:\/\/(?!ohmigo\.ocarroeletrico\.com)[^"]*"[^>]*>/, 'no outside resources');
     assert.doesNotMatch(h, /data-i="[^"]+"><\//, 'no element left empty');
     assert.doesNotMatch(h, /<!-- /, 'no source comment sent');
@@ -363,7 +406,7 @@ test('group: linked from the landing, legal and dados footers, in each language,
   for (const path of Object.values(GROUP_PATHS)) assert.ok(SITEMAP.includes(`<loc>${ORIGIN}${path}</loc>`), path);
 });
 
-test('site: brand v1.1.1 invariants (color-scheme, install dialog, footer navs, voice)', () => {
+test('site: brand v1.1.1 invariants (color-scheme, footer navs, voice)', () => {
   const allRendered = [
     ['/', PAGES.pt.toString()],
     ['/en', PAGES.en.toString()],
@@ -371,7 +414,6 @@ test('site: brand v1.1.1 invariants (color-scheme, install dialog, footer navs, 
     ...Object.entries(LEGAL_PAGES).map(([p, b]) => [p, b.toString()]),
     ['/dados', DADOS_HTML.toString()],
   ];
-  const strip = h => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const [path, page] of allRendered) {
     assert.ok(page.includes('<meta name="color-scheme" content="light dark">'), `${path} color-scheme meta`);
     assert.match(page, /<a class="skip" href="#conteudo"/, `${path} skip link`);
@@ -379,7 +421,7 @@ test('site: brand v1.1.1 invariants (color-scheme, install dialog, footer navs, 
     assert.match(page, /id="vision"/, `${path} #vision`);
     const footer = page.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? '';
     assert.match(footer, /<nav\b[^>]*aria-label="[^"]+">/, `${path} footer <nav>`);
-    const txt = strip(page);
+    const txt = visibleText(page);
     assert.doesNotMatch(txt, /\p{Emoji_Presentation}/u, `${path} no emoji`);
     assert.ok((txt.match(/!/g) || []).length <= 1, `${path} at most one exclamation mark`);
   }
