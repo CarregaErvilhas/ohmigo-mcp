@@ -154,7 +154,7 @@ try {
   /* Header */
   header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
-  .bar { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 10px; padding-block: 6px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 64px; gap: 10px; padding-block: 6px; }
   .logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 24px; color: var(--fg); text-decoration: none; flex: none; }
   .logo svg { width: 40px; height: 40px; }
   .links { display: flex; gap: 20px; align-items: center; font-weight: 800; font-size: 16px; }
@@ -162,7 +162,7 @@ try {
   .links a:hover { color: var(--green); }
   .links .go { background: var(--green); color: var(--on-green); border-radius: 999px; padding: 8px 16px; }
   .links .go:hover { color: var(--on-green); }
-  .tools { display: flex; gap: 8px; align-items: center; flex: none; }
+  .tools { display: flex; gap: 8px; align-items: center; flex: none; margin-left: auto; }
   .langs { display: flex; gap: 6px; }
   .langs a { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     border: 2px solid transparent; background: var(--card); border-radius: 999px;

@@ -459,7 +459,9 @@ function notas(f) {
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-t]');
-  if (t) { tab = t.dataset.t; q = ''; location.hash = tab; return draw(); }
+  if (t) { tab = t.dataset.t; q = ''; location.hash = tab; draw();
+    // draw() replaced the button, so focus would fall back to the page.
+    $(`#tabs [data-t="${tab}"]`)?.focus(); return; }
   const b = e.target.closest('[data-op]');
   if (b) {
     const id = b.dataset.op;
