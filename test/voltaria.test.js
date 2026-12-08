@@ -2,16 +2,39 @@
 // checked out these tests skip; CI checks it out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { descriptionOf, getFacts, getGuide, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { descriptionOf, findGuides, getFacts, getGuide, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
 
 const skip = !VOLTARIA_AVAILABLE && 'voltaria/ submodule not checked out';
 
 test('voltaria: a topic is looked up, never joined into a path', { skip }, () => {
-  for (const bad of ['../README', '../../package', 'a/b', '', '.', 'INCENTIVOS'])
+  for (const bad of ['../README', '../../package', 'a/b', 'carregamento/afir', 'carregamento', '', '.', 'INCENTIVOS'])
     assert.throws(() => getGuide(bad), /Unknown guide/);
   for (const bad of ['../package', '..', 'x/../incentives'])
     assert.throws(() => getFacts(bad, 'x'), /Unknown facts topic/);
+});
+
+// Voltaria v2 puts the guides in area folders. Both layouts must work, so that
+// the submodule bump needs no change here.
+test('voltaria: guides are found by name, in area folders or not', t => {
+  const root = mkdtempSync(join(tmpdir(), 'voltaria-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const add = dir => { mkdirSync(join(root, 'skills', dir), { recursive: true }); writeFileSync(join(root, 'skills', dir, 'SKILL.md'), 'x'); };
+  const find = () => Object.fromEntries(findGuides(pathToFileURL(root + '/')));
+  add('flat');
+  add('energia/nested');
+  add('energia/too/deep');
+  mkdirSync(join(root, 'skills', 'solar')); // an area with no guides yet
+  writeFileSync(join(root, 'skills', 'solar', 'README.md'), 'x');
+  assert.deepEqual(find(), {
+    flat: { dir: 'skills/flat/', area: undefined },
+    nested: { dir: 'skills/energia/nested/', area: 'energia' },
+  });
+  add('solar/nested');
+  assert.throws(find, /two guides named "nested"/);
 });
 
 test('voltaria: every listed guide loads', { skip }, () => {
