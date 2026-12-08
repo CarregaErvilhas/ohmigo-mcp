@@ -4,13 +4,53 @@
 // path from user input.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
+import { SkillsExtension } from '@modelcontextprotocol/server/ext/skills';
+import { nodeSkillFiles } from '@modelcontextprotocol/server/ext/skills/node';
 import { fold } from './text.js';
 
 const ROOT = new URL('../voltaria/', import.meta.url);
 const SAFE = /^[a-z0-9][a-z0-9-]*$/;
 
 export const VOLTARIA_AVAILABLE = existsSync(new URL('skills/', ROOT));
+
+// Where each guide is: topic -> { dir, area }. Voltaria keeps them in area
+// folders (skills/<area>/<topic>/), or directly in skills/ before its v2. The
+// topic is the identity and the area only where it lives, so nothing outside
+// this function depends on the folders.
+export function findGuides(root) {
+  const found = new Map();
+  const visit = (dir, area) => {
+    for (const d of readdirSync(new URL(dir, root), { withFileTypes: true })) {
+      if (!d.isDirectory() || !SAFE.test(d.name)) continue;
+      const path = `${dir}${d.name}/`;
+      if (existsSync(new URL(`${path}SKILL.md`, root))) {
+        if (found.has(d.name)) throw new Error(`Voltaria has two guides named "${d.name}".`);
+        found.set(d.name, { dir: path, area });
+      } else if (!area) visit(path, d.name);
+    }
+  };
+  visit('skills/', undefined);
+  return found;
+}
+
+const GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
+
+// The skills folder as the MCP extension sees it: one folder per topic, with no
+// areas. Its URIs are what clients keep, so they must not change when a guide
+// moves to another area.
+function flatSkillFiles() {
+  const files = nodeSkillFiles(fileURLToPath(ROOT));
+  const real = path => {
+    const [topic, ...rest] = path.split('/');
+    const guide = GUIDES.get(topic);
+    if (!guide) throw new TypeError(`Unknown guide "${topic}".`);
+    return [guide.dir.slice(0, -1), ...rest].join('/');
+  };
+  return {
+    list: async dir => dir ? files.list(real(dir)) : [...GUIDES.keys()].map(name => ({ name, kind: 'directory' })),
+    read: async path => files.read(real(path)),
+  };
+}
 
 // The same guides served as MCP skills (the Skills extension, SEP-2640):
 // clients that support it list them with skills/list and read each SKILL.md
@@ -19,7 +59,7 @@ export const VOLTARIA_AVAILABLE = existsSync(new URL('skills/', ROOT));
 // Built once per deploy (digests of every file), then attached to each
 // per-request server.
 export const SKILLS = VOLTARIA_AVAILABLE
-  ? await loadSkills(fileURLToPath(new URL('skills/', ROOT)), { prefix: 'voltaria' })
+  ? await SkillsExtension.load(flatSkillFiles(), { prefix: 'voltaria' })
   : null;
 
 // The skill's own "when to use me" line, from its frontmatter: what the
@@ -36,11 +76,7 @@ let cache = null;
 function load() {
   if (cache) return cache;
   const guides = new Map();
-  for (const d of readdirSync(new URL('skills/', ROOT), { withFileTypes: true })) {
-    if (!d.isDirectory() || !SAFE.test(d.name)) continue;
-    const f = new URL(`skills/${d.name}/SKILL.md`, ROOT);
-    if (existsSync(f)) guides.set(d.name, readFileSync(f, 'utf8'));
-  }
+  for (const [topic, { dir }] of GUIDES) guides.set(topic, readFileSync(new URL(`${dir}SKILL.md`, ROOT), 'utf8'));
   const facts = new Map();
   const kdir = new URL('knowledge/', ROOT);
   if (existsSync(kdir)) {
@@ -55,7 +91,7 @@ function load() {
 export const topics = () => {
   const { guides, facts } = load();
   return {
-    guides: [...guides].sort(([a], [b]) => a.localeCompare(b)).map(([topic, md]) => ({ topic, description: descriptionOf(md) })),
+    guides: [...guides].sort(([a], [b]) => a.localeCompare(b)).map(([topic, md]) => ({ topic, area: GUIDES.get(topic).area, description: descriptionOf(md) })),
     facts: [...facts.keys()].sort(),
   };
 };

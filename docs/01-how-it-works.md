@@ -88,7 +88,7 @@ Whether a model actually follows all this is what `evals/` checks: a model plays
 | `src/env.js` | Numbers from environment variables, checked against bounds |
 | `src/text.js` | `fold`: text matching without accents or case |
 | `src/view.js` | Builds the inline results page with the MCP Apps bridge |
-| `src/voltaria.js` | Reads the Voltaria guides and dated facts from the `voltaria/` submodule, for `ev_rules_portugal` and as MCP skills |
+| `src/voltaria.js` | Finds the Voltaria guides by name in the `voltaria/` submodule, whatever area folder they are in, reads them and the dated facts, and serves them through `ev_rules_portugal` and as MCP skills |
 | `src/dump.js` | The data behind the tools for people (`/dados`): CEME tariffs and promotions, direct offers, operators and their fees, per charger on demand |
 | `src/stats.js` | One log line per tool call, counters for `/healthz` |
 | `src/version.js` | The version, read from `package.json` |
