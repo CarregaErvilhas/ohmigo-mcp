@@ -42,7 +42,7 @@ import { PHOTOS_MAX, cleanId, cleanPhotos, cleanSite, cleanText, reportLine } fr
 import { clusterPlaces, serviceAreas, sideFor } from './direction.js';
 import { haversineKm, routeDistance } from './geo.js';
 import { siteOpen } from './hours.js';
-import { Index, lendOperators, operatorKey } from './lookup.js';
+import { Index, markInferred, operatorKey } from './lookup.js';
 import { revalidate } from './live.js';
 
 // Guards on a downloaded dataset (Dataset.load). The real file is ~10 MB with
@@ -106,7 +106,7 @@ export class Dataset {
     // First: everything below, and every tool, reads the limited text.
     this.cleaned = {};
     for (const s of this.sites) cleanSite(s, this.cleaned);
-    lendOperators(this.sites);
+    markInferred(this.sites);
     this.siteById = new Map(this.sites.map(x => [x.id, x]));
     this.pointById = new Map();
     for (const s of this.sites) {
@@ -383,7 +383,7 @@ export class Dataset {
   // is not a key (Atlante appears with 7 spellings), so each operator gets
   // its most common spelling and the others in `otherNames`. Sites without
   // an operatorId group by name. `inferredSites`: how many of its sites the
-  // NAP left nameless and the id prefix attributes to it (lookup.js).
+  // NAP left nameless and nap-dashboard attributes to it (operatorSrc 'evse', lookup.js).
   // `noOpcTariffSites`: the sites with a socket on MOBI.E whose operator fee
   // is missing from MOBI.E's file (regime mobie_sem_tarifa, priced with the
   // NAP's fee), so a count in `regimes` leads somewhere: lookup_charger takes

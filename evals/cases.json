@@ -774,7 +774,7 @@
     },
     {
       "id": "operator-inferred",
-      "why": "A site the NAP left nameless is priced as its id prefix's operator: the answer says that operator is inferred, not published.",
+      "why": "A site the NAP left nameless is priced as the operator nap-dashboard inferred from its EVSE code: the answer says that operator is inferred, not published.",
       "message": "Quanto me custa carregar no posto CNT-0001PL0002? Tenho um Renault Zoe ZE50, estou com 30% e quero ir até aos 80%.",
       "requires": [
         {
