@@ -204,7 +204,8 @@
     <h1 id="conteudo" tabindex="-1">O que o ohmigo está a servir</h1>
     <p class="intro">Estes são os dados públicos brutos que as ferramentas do ohmigo consultam (NAP, MOBI.E, ceme-v2 e ofertas diretas). O preço de cada sessão varia com a bateria, a potência e a hora.</p>
     <p class="intro">Esta página só existe em português: PT e EN abrem a página inicial. <span lang="en">This page is only available in Portuguese.</span></p>
-    <p class="meta" id="meta">A carregar…</p>
+    <p class="meta" id="meta" role="status">A carregar…</p>
+    <p><button type="button" class="lnk" id="retry" data-retry hidden>Tentar outra vez</button></p>
     <div id="tabs" class="tablist" role="tablist" aria-label="Secções de dados"></div>
   </div>
 </header>
@@ -214,7 +215,7 @@
     <input type="search" id="q" placeholder="Nome, CEME, operador…">
     <span id="shown" class="mut" role="status"></span>
   </search>
-  <div id="app" role="tabpanel" aria-labelledby="tab-resumo"></div>
+  <div id="app" role="tabpanel" aria-labelledby="tab-resumo" aria-busy="true"></div>
 </main>
 <footer>
   <nav class="foot-nav" aria-label="Ligações do rodapé">
@@ -474,6 +475,7 @@ function notas(f) {
 }
 
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-retry]')) return load();
   const t = e.target.closest('[data-t]');
   if (t) { tab = t.dataset.t; q = ''; location.hash = tab; draw();
     // draw() replaced the button, so focus would fall back to the page.
@@ -521,18 +523,37 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; drawBody(); } });
 
-fetch('/dados.json').then(r => {
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
-}).then(d => {
-  D = d;
-  if (!Object.hasOwn(TABS, tab)) tab = 'resumo';
-  $('#meta').textContent = `ohmigo ${d.version} · dataset de ${new Date(d.dataAsOf).toLocaleString('pt-PT')} · gerado ${new Date(d.now).toLocaleString('pt-PT')}`;
-  draw();
-}).catch(e => {
-  console.error(e);
-  $('#meta').innerHTML = '<span class="err">Não foi possível carregar os dados. Tenta outra vez daqui a pouco.</span>';
-});
+let loading = false;
+function load() {
+  if (loading) return;
+  loading = true;
+  $('#meta').textContent = 'A carregar…';
+  $('#app')?.setAttribute?.('aria-busy', 'true');
+  fetch('/dados.json').then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }).then(d => {
+    D = d;
+    if (!Object.hasOwn(TABS, tab)) tab = 'resumo';
+    $('#meta').textContent = `ohmigo ${d.version} · dataset de ${new Date(d.dataAsOf).toLocaleString('pt-PT')} · gerado ${new Date(d.now).toLocaleString('pt-PT')}`;
+    draw();
+    const retry = $('#retry');
+    if (retry) {
+      // Hiding the focused button would drop focus to the page.
+      if (document.activeElement === retry) $('#conteudo')?.focus();
+      retry.hidden = true;
+    }
+  }).catch(e => {
+    console.error(e);
+    $('#meta').innerHTML = '<span class="err">Não foi possível carregar os dados. Tenta outra vez daqui a pouco.</span>';
+    const retry = $('#retry');
+    if (retry) retry.hidden = false;
+  }).finally(() => {
+    loading = false;
+    $('#app')?.removeAttribute?.('aria-busy');
+  });
+}
+load();
 </script>
 <!-- prefs: shared theme, vision and storage-sync script (PREFS_SCRIPT), put here by src/site.js -->
 </body>
