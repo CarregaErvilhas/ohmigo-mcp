@@ -1443,7 +1443,13 @@ try {
       if (owner) select(owner, true);
     });
   }
-  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) select(document.getElementById('t-phone'), false);
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    const phone = document.getElementById('t-phone');
+    select(phone, false);
+    // Only the tab strip: scrollIntoView() would also scroll the page down to it.
+    const strip = phone?.parentElement;
+    if (strip?.getBoundingClientRect) strip.scrollLeft += phone.getBoundingClientRect().left - strip.getBoundingClientRect().left - 24;
+  }
 
   // Fade sections in, and play the chat when it scrolls into view.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
