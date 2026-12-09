@@ -521,6 +521,14 @@ document.addEventListener('keydown', e => {
     if (focused) { focused.focus(); if (focused.scrollIntoView) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
 });
+// Back and Forward change the hash only; the tab has to follow it.
+globalThis.addEventListener?.('hashchange', () => {
+  const t = location.hash.slice(1) || 'resumo';
+  if (!D || t === tab || !Object.hasOwn(TABS, t)) return;
+  const onTabs = document.activeElement?.closest?.('#tabs');
+  tab = t; q = ''; draw();
+  if (onTabs) $(`#tabs [data-t="${tab}"]`)?.focus();
+});
 document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; drawBody(); } });
 
 let loading = false;
