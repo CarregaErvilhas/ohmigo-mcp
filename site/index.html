@@ -259,7 +259,7 @@ try {
   .js .pills { display: flex; }
   .pill { font: 800 15px var(--font); border: 2px solid var(--line-strong); background: var(--card); color: var(--fg);
     border-radius: 999px; padding: 7px 15px; min-height: 44px; cursor: pointer; }
-  .pill[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); }
+  .pill[aria-checked="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); }
   .ask-card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 16px; }
   .ask-card .q { margin: 0 0 12px auto; width: fit-content; max-width: 88%; background: var(--green); color: var(--on-green); padding: 11px 15px;
     border-radius: 20px 20px 4px 20px; font-weight: 700; line-height: 1.4; font-size: 16px; }
@@ -565,14 +565,14 @@ try {
         <div>
           <p class="ask-label" data-i="ask.pick"></p>
           <!-- Each button shows its topic's q/a/src strings in the card. -->
-          <div class="pills" role="group" data-aria="a11y.topics">
-            <button class="pill" type="button" data-topic="prices" aria-pressed="true" data-i="topic.prices.label"></button>
-            <button class="pill" type="button" data-topic="home" aria-pressed="false" data-i="topic.home.label"></button>
-            <button class="pill" type="button" data-topic="condo" aria-pressed="false" data-i="topic.condo.label"></button>
-            <button class="pill" type="button" data-topic="grants" aria-pressed="false" data-i="topic.grants.label"></button>
-            <button class="pill" type="button" data-topic="battery" aria-pressed="false" data-i="topic.battery.label"></button>
-            <button class="pill" type="button" data-topic="trip" aria-pressed="false" data-i="topic.trip.label"></button>
-            <button class="pill" type="button" data-topic="fleet" aria-pressed="false" data-i="topic.fleet.label"></button>
+          <div class="pills" role="radiogroup" data-aria="a11y.topics">
+            <button class="pill" type="button" role="radio" data-topic="prices" aria-checked="true" data-i="topic.prices.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="home" aria-checked="false" tabindex="-1" data-i="topic.home.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="condo" aria-checked="false" tabindex="-1" data-i="topic.condo.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="grants" aria-checked="false" tabindex="-1" data-i="topic.grants.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="battery" aria-checked="false" tabindex="-1" data-i="topic.battery.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="trip" aria-checked="false" tabindex="-1" data-i="topic.trip.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="fleet" aria-checked="false" tabindex="-1" data-i="topic.fleet.label"></button>
           </div>
           <div class="ask-card" aria-live="polite">
             <p class="q" id="ask-q" data-i="topic.prices.q"></p>
@@ -1412,12 +1412,24 @@ try {
   // Hero topics: each button puts its question, answer and source in the card.
   const ask = { q: document.getElementById('ask-q'), a: document.getElementById('ask-a'), src: document.getElementById('ask-src') };
   const pills = [...document.querySelectorAll('[data-topic]')];
-  for (const p of pills) {
-    p.addEventListener('click', () => {
-      for (const o of pills) o.setAttribute('aria-pressed', String(o === p));
-      for (const [part, el] of Object.entries(ask)) el.innerHTML = S[lang][`topic.${p.dataset.topic}.${part}`];
-    });
+  function pick(p) {
+    for (const o of pills) {
+      o.setAttribute('aria-checked', String(o === p));
+      o.tabIndex = o === p ? 0 : -1;
+    }
+    for (const [part, el] of Object.entries(ask)) el.innerHTML = S[lang][`topic.${p.dataset.topic}.${part}`];
   }
+  pills.forEach((p, i) => {
+    p.addEventListener('click', () => pick(p));
+    p.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = pills[(i + step + pills.length) % pills.length];
+      pick(next);
+      next.focus();
+    });
+  });
 
   // Install tabs: single-row scrollable tablist with Arrow/Home/End keys and
   // hidden="until-found" + beforematch sync so browser Find-in-Page works.
