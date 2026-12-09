@@ -254,7 +254,14 @@ function nav() {
 function drawBody() {
   const app = $('#app');
   if (app.setAttribute) app.setAttribute('aria-labelledby', `tab-${tab}`);
+  // Redrawing replaces the focused "postos"/"fechar" button, which would drop
+  // focus to the page: give it to the same operator's button in the table.
+  const old = document.activeElement?.closest?.('#app [data-op]');
   app.innerHTML = cemeStale() + TABS[tab].render(fold(q));
+  if (!old) return;
+  const row = [...app.querySelectorAll('button[aria-expanded]')].find(b => b.dataset.op === old.dataset.op);
+  // Scroll only when coming from the panel's "fechar", far below the row.
+  (row ?? $('#conteudo'))?.focus({ preventScroll: old.hasAttribute('aria-expanded') });
 }
 function draw() {
   nav();
