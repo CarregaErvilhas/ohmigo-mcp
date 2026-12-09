@@ -19,6 +19,7 @@
     font-display: swap;
   }
   [hidden] { display: none !important; }
+  html:not(.js) #meta { display: none; }
   /* Uma página para ler o que o MCP sabe, não um painel. */
   :root {
     --bg: #ffffff; --bg-alt: #f4f6f4; --card: #ffffff; --fg: #1b1b1b; --muted: #52575c; --mut: #52575c;
@@ -210,6 +211,7 @@
   </div>
 </header>
 <main>
+  <noscript><p>Esta página precisa de JavaScript. Os mesmos dados estão em <a href="/dados.json">/dados.json</a>.</p></noscript>
   <search id="search-bar" class="bar" hidden>
     <label for="q">Filtrar:</label>
     <input type="search" id="q" placeholder="Nome, CEME, operador…">
