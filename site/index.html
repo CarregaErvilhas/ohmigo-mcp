@@ -377,6 +377,7 @@ try {
     padding: 0 8px; font-size: .92em; white-space: nowrap; }
   .done { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: var(--green-soft); color: var(--green-ink); border-radius: 14px; padding: 14px 16px; font-weight: 700; margin-top: 4px; }
   .done-main { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; }
+  .test-q { display: block; font-style: italic; }
   .done-main .li { color: var(--green-ink); }
   .done-act { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .code-block { background: var(--bg-alt); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
@@ -736,9 +737,9 @@ try {
               <li data-i="claude.s5"></li>
             </ol>
             <div class="done">
-              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="claude.done"></div></div>
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div><div data-i="claude.done"></div><q class="test-q" id="q-claude" data-i="inst.testQ"></q></div></div>
               <div class="done-act">
-                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-claude"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <button class="btn-small" type="button" data-copy="#q-claude" data-copy-status="st-done-claude"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
                 <span class="copy-status" id="st-done-claude" role="status"></span>
               </div>
             </div>
@@ -757,9 +758,9 @@ try {
               <li data-i="gpt.s5"></li>
             </ol>
             <div class="done">
-              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="gpt.done"></div></div>
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div><div data-i="gpt.done"></div><q class="test-q" id="q-gpt" data-i="inst.testQ"></q></div></div>
               <div class="done-act">
-                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-gpt"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <button class="btn-small" type="button" data-copy="#q-gpt" data-copy-status="st-done-gpt"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
                 <span class="copy-status" id="st-done-gpt" role="status"></span>
               </div>
             </div>
@@ -777,9 +778,9 @@ try {
               <li data-i="grok.s4"></li>
             </ol>
             <div class="done">
-              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="grok.done"></div></div>
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div><div data-i="grok.done"></div><q class="test-q" id="q-grok" data-i="inst.testQ"></q></div></div>
               <div class="done-act">
-                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-grok"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <button class="btn-small" type="button" data-copy="#q-grok" data-copy-status="st-done-grok"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
                 <span class="copy-status" id="st-done-grok" role="status"></span>
               </div>
             </div>
@@ -796,9 +797,9 @@ try {
               <li data-i="phone.s3"></li>
             </ol>
             <div class="done">
-              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div data-i="phone.done"></div></div>
+              <div class="done-main"><svg class="li" aria-hidden="true"><use href="#i-check"/></svg><div><div data-i="phone.done"></div><q class="test-q" id="q-phone" data-i="inst.testQ"></q></div></div>
               <div class="done-act">
-                <button class="btn-small" type="button" data-copy="#ask-q" data-copy-status="st-done-phone"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
+                <button class="btn-small" type="button" data-copy="#q-phone" data-copy-status="st-done-phone"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label data-i="inst.copyTest"></span></button>
                 <span class="copy-status" id="st-done-phone" role="status"></span>
               </div>
             </div>
@@ -1037,6 +1038,7 @@ try {
     "inst.fromMcp": "Abriste o endereço do ohmigo no browser — é normal não aparecer nada lá. Copia o endereço abaixo e cola-o nas definições do teu assistente.",
     "inst.copy": "Copiar endereço",
     "inst.copyTest": "Copiar pergunta de teste",
+    "inst.testQ": "Onde é mais barato carregar perto de mim?",
     "inst.urlhint": "Este é o endereço do ohmigo. Vais precisar dele no passo de “colar”. Abrir este endereço no browser não faz nada, é normal: é para o assistente, não para ti.",
     "badge.claude": "Web / Desktop",
     "badge.chatgpt": "Planos pagos",
@@ -1051,7 +1053,7 @@ try {
     "claude.s3": "No nome escreve <b>ohmigo</b>. No URL <b>cola o endereço</b> que copiaste acima.",
     "claude.s4": "Clica em <span class=\"k\">Adicionar</span> <small>(Add)</small>. Não precisas de mais nada: não há conta nem palavra-passe.",
     "claude.s5": "Numa conversa nova, clica no <span class=\"k\">+</span> ou no ícone de ferramentas e confirma que o <b>ohmigo</b> está ligado.",
-    "claude.done": "Pronto. Pergunta “onde é mais barato carregar perto de mim?” numa conversa nova.",
+    "claude.done": "Pronto. Faz esta pergunta numa conversa nova:",
     "gpt.note": "Requer <b>plano pago</b> no browser (<a href=\"https://chatgpt.com\" target=\"_blank\" rel=\"noopener\">chatgpt.com</a>) — a app do ChatGPT ainda não deixa adicionar conectores. Se usas conta gratuita, o Grok funciona grátis na web. Os nomes dos menus mudam de vez em quando; procura “Plugins” ou “Conectores”.",
     "gpt.s1": "No painel da esquerda, clica em <span class=\"k\">Plugins</span>.",
     "gpt.s2": "No canto superior direito, clica em <span class=\"k\">Add</span> e escolhe <span class=\"k\">Custom</span> (servidor MCP personalizado).",
@@ -1239,6 +1241,7 @@ try {
     "inst.fromMcp": "You opened ohmigo's address in your browser — seeing nothing there is normal. Copy the address below and paste it into your assistant's settings.",
     "inst.copy": "Copy address",
     "inst.copyTest": "Copy test question",
+    "inst.testQ": "Where's the cheapest place to charge near me?",
     "inst.urlhint": "This is ohmigo's address. You'll need it at the “paste” step. Opening it in your browser does nothing, and that's fine: it's for your assistant, not for you.",
     "badge.claude": "Web / Desktop",
     "badge.chatgpt": "Paid plans",
@@ -1253,7 +1256,7 @@ try {
     "claude.s3": "For the name, type <b>ohmigo</b>. For the URL, <b>paste the address</b> you copied above.",
     "claude.s4": "Click <span class=\"k\">Add</span>. That's it: no account, no password.",
     "claude.s5": "In a new chat, click the <span class=\"k\">+</span> or the tools icon and check that <b>ohmigo</b> is turned on.",
-    "claude.done": "Done. Ask “where's the cheapest place to charge near me?” in a new chat.",
+    "claude.done": "Done. Ask this question in a new chat:",
     "gpt.note": "Requires a <b>paid plan</b> in a browser (<a href=\"https://chatgpt.com\" target=\"_blank\" rel=\"noopener\">chatgpt.com</a>) — the ChatGPT app doesn't let you add connectors yet. On a free account, Grok works free on the web. Menu names change now and then; look for “Plugins” or “Connectors”.",
     "gpt.s1": "In the left sidebar, click <span class=\"k\">Plugins</span>.",
     "gpt.s2": "In the top-right corner, click <span class=\"k\">Add</span> and choose <span class=\"k\">Custom</span> (custom MCP server).",
