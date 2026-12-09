@@ -574,7 +574,9 @@ try {
             <button class="pill" type="button" role="radio" data-topic="trip" aria-checked="false" tabindex="-1" data-i="topic.trip.label"></button>
             <button class="pill" type="button" role="radio" data-topic="fleet" aria-checked="false" tabindex="-1" data-i="topic.fleet.label"></button>
           </div>
-          <div class="ask-card" aria-live="polite">
+          <div class="ask-card">
+            <!-- The live region stops before the copy button, so copying is announced once. -->
+            <div aria-live="polite">
             <p class="q" id="ask-q" data-i="topic.prices.q"></p>
             <div class="ans">
               <span class="avatar" aria-hidden="true"><svg viewBox="30 0 200 260" aria-hidden="true"><use href="#ohmi" width="260" height="300"/></svg></span>
@@ -583,6 +585,7 @@ try {
                 <p id="ask-a" data-i="topic.prices.a"></p>
                 <span class="src"><svg class="li" aria-hidden="true"><use href="#i-book"/></svg><span data-i="ask.source"></span> <span id="ask-src" data-i="topic.prices.src"></span></span>
               </div>
+            </div>
             </div>
             <div class="ask-foot">
               <span data-i="ask.hint"></span>
