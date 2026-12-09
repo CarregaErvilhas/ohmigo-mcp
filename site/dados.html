@@ -544,7 +544,9 @@ function load() {
     return r.json();
   }).then(d => {
     D = d;
-    if (!Object.hasOwn(TABS, tab)) tab = 'resumo';
+    // The hash may have changed while this was loading.
+    const h = location.hash.slice(1);
+    tab = Object.hasOwn(TABS, h) ? h : 'resumo';
     $('#meta').textContent = `ohmigo ${d.version} · dataset de ${new Date(d.dataAsOf).toLocaleString('pt-PT')} · gerado ${new Date(d.now).toLocaleString('pt-PT')}`;
     draw();
     const retry = $('#retry');
