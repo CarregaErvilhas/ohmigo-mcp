@@ -95,7 +95,9 @@
   .links { display: flex; gap: 14px; align-items: center; font-weight: 700; }
   .links a { color: var(--fg); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; padding: 4px 6px; }
   .links a:hover { color: var(--acc); }
-  .tools { display: flex; gap: 8px; align-items: center; }
+  .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .langs { display: flex; gap: 4px; font-weight: 700; }
+  .langs a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--fg); }
   .theme, .vision { display: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card);
     color: var(--fg); place-items: center; cursor: pointer; padding: 0; box-shadow: var(--shadow); }
   .js .theme, .js .vision { display: grid; }
@@ -181,6 +183,10 @@
       <a href="/grupo">O grupo</a>
     </nav>
     <div class="tools">
+      <nav class="langs" aria-label="Idioma">
+        <a href="/">PT</a>
+        <a href="/en" lang="en" hreflang="en">EN</a>
+      </nav>
       <button class="theme" type="button" id="theme" aria-label="Tema claro. Mudar para tema escuro"
         data-to-dark="Tema claro. Mudar para tema escuro" data-to-light="Tema escuro. Mudar para tema claro"
         data-to-sys-dark="Tema claro manual. Voltar ao tema escuro do sistema" data-to-sys-light="Tema escuro manual. Voltar ao tema claro do sistema" aria-pressed="false">
@@ -197,6 +203,7 @@
   <div class="head-inner">
     <h1 id="conteudo" tabindex="-1">O que o ohmigo está a servir</h1>
     <p class="intro">Estes são os dados públicos brutos que as ferramentas do ohmigo consultam (NAP, MOBI.E, ceme-v2 e ofertas diretas). O preço de cada sessão varia com a bateria, a potência e a hora.</p>
+    <p class="intro">Esta página só existe em português: PT e EN abrem a página inicial. <span lang="en">This page is only available in Portuguese.</span></p>
     <p class="meta" id="meta">A carregar…</p>
     <div id="tabs" class="tablist" role="tablist" aria-label="Secções de dados"></div>
   </div>
