@@ -33,6 +33,8 @@ let authing = null; // the session request in flight, shared by concurrent calls
 // JSON; parsed, it takes a few times that in memory.
 const MAX_CACHE_ENTRIES = 500;
 export const MAX_CACHE_BYTES = 32 * 1024 * 1024;
+// Largest reply read from ceme-v2 at all: one that big is not a real one.
+const MAX_REPLY_BYTES = 64 * 1024 * 1024;
 // With `detail` a reply repeats every quarter-hour for every tariff: a long
 // slow session can reach megabytes, and only someone asking how a price was
 // built wants it, so a repeat is unlikely. A short session's is worth keeping.
@@ -176,14 +178,33 @@ async function attempt(path, init) {
     // A 4xx is our request's fault, not ceme-v2 being down: it answered.
     const down = r.status >= 500;
     if (!down) breaker.failures = 0;
-    if (!r.ok) throw Object.assign(new Error(`ceme-v2 ${path}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`), { answered: !down });
-    const text = await r.text();
+    if (!r.ok) throw Object.assign(new Error(`ceme-v2 ${path}: HTTP ${r.status} ${(await readCapped(r, 4096, true)).slice(0, 200)}`), { answered: !down });
+    const text = await readCapped(r, MAX_REPLY_BYTES);
     return { data: JSON.parse(text), bytes: Buffer.byteLength(text) };
   } catch (e) {
     if (e.rateLimited) throw e;
     if (!e.answered && ++breaker.failures >= BREAKER_FAILURES) breaker.until = Date.now() + BREAKER_MS;
     throw unavailable(e.message, e);
   }
+}
+
+// A reply is read up to `max` bytes. Past it: an error (or, for the text of
+// an error reply, just the start). The biggest real reply is a long session
+// with `detail`, a few MB.
+async function readCapped(r, max, truncate = false) {
+  if (!r.body) return '';
+  const chunks = [];
+  let size = 0;
+  for await (const c of r.body) {
+    size += c.length;
+    if (size > max) {
+      await r.body.cancel?.().catch(() => {});
+      if (truncate) { chunks.push(c.subarray(0, Math.max(0, c.length - (size - max)))); break; }
+      throw new Error(`reply larger than ${max} bytes`);
+    }
+    chunks.push(c);
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 async function send(path, init) {

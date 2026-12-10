@@ -55,6 +55,13 @@ import { translator } from './i18n.js';
 import { limiter } from './limit.js';
 import { napEurPerKwh, napFeesPlan, napPlan } from './live.js';
 import { describePlan, opcCost, vatFor } from './opc.js';
+
+const vatDrift = new Set();
+function warnVatDrift(region, vat) {
+  if (vatDrift.has(region)) return;
+  vatDrift.add(region);
+  console.warn(`VAT drift: ceme-v2 says ${vat} for ${region}, opc.js REGION_VAT says ${vatFor(region)}`);
+}
 import { forAudiences, isStale, napNote, offersAt, ownWalkUp, perMinuteAt } from './offers.js';
 import { appliesToCustomers, promosHere, promoTips, unpricedHere, withPromos } from './promos.js';
 import { forCarFields, gridOf, plugLabel } from './socket.js';
@@ -597,6 +604,11 @@ export async function quotePoint(hit, car, opts = {}) {
     : t('assume.startOnly', { from: base.session.startLocal }));
   if (opts.monthKwhLost) base.assumptions.push(t('assume.monthKwhLost'));
   if (sim.staleSince) base.assumptions.push(t('assume.cemeStale', { minutes: Math.ceil((Date.now() - sim.staleSince) / 60_000) }));
+  // opc.js keeps a copy of ceme-v2's table for prices that don't go through
+  // it (the ad hoc price too, below, even when no CEME tariff is shown): a
+  // difference means one of the two changed alone.
+  const simVat = sim.data.find(q => typeof q.vat === 'number')?.vat;
+  if (simVat != null && simVat !== vatFor(base.region)) warnVatDrift(base.region, simVat);
   const byCard = priv && !site.public;
   const quotes = eligible(byCard ? cardOnly(sim.data) : sim.data, audiences, tariffIds);
   if (byCard) base.assumptions.push(t('assume.privateCard'));

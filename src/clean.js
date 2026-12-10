@@ -36,7 +36,10 @@ const SPACES = /[\t\n\v\f\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u2
 // draw as nothing (variation selectors, soft hyphens), and the three others
 // are blank letters that aren't in either. They hide words from a reader.
 // U+FE0F stays: it turns a symbol into its emoji.
-const INVISIBLE = /[[\p{C}\p{Default_Ignorable_Code_Point}⠀ㅤﾠ]--️]/gv;
+// HIDDEN tests one string (no g, so no lastIndex carried between calls);
+// INVISIBLE replaces every match. offers-parse.js uses the same set.
+export const HIDDEN = /[[\p{C}\p{Default_Ignorable_Code_Point}⠀ㅤﾠ]--️]/v;
+const INVISIBLE = new RegExp(HIDDEN.source, 'gv');
 
 // A cut ends on a word when one ends near it, and shows with "…". The "…" also
 // keeps opening hours honest: parseHours can't read it, so hours that were cut
@@ -223,7 +226,15 @@ function cleanOpc(v, report) {
   return Object.keys(out).length ? out : undefined;
 }
 
+// A socket's numbers, from nap-dashboard. The producer types them, but a
+// string or an object here would reach quote.js and the answer: a field that
+// is not a finite number goes.
+const POINT_NUMBERS = ['kw', 'v', 'a', 'napKw', 'napV', 'napA', 'napPrice', 'phases'];
+
 function cleanPoint(p, report) {
+  for (const k of POINT_NUMBERS) {
+    if (p[k] != null && !Number.isFinite(p[k])) { count(report, `dropped point.${k}`); delete p[k]; }
+  }
   if (p.id != null) p.id = checked(cleanId, p.id, 'point.id', report);
   if (p.pair != null) {
     if (!Array.isArray(p.pair)) {

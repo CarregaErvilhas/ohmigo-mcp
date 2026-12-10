@@ -92,7 +92,7 @@ const okFee = eur => Number.isFinite(eur) && eur >= 0 && eur <= 5;
 
 export async function parseStatus(chunks) {
   const points = new Map();
-  let publicationTime = null;
+  let publicationTime = null, badTime = false;
   const p = new SaxesParser({ xmlns: true });
   const stack = [];
   let text = '';
@@ -122,7 +122,11 @@ export async function parseStatus(chunks) {
     stack.pop();
     const v = textOverflow ? '' : text.trim();
     switch (n.local) {
-      case 'publicationTime': if (stack.length === 1 && v) publicationTime = v; break;
+      case 'publicationTime':
+        // A time too long to keep is there but unreadable: outdated, like an impossible one.
+        if (stack.length === 1 && textOverflow) { publicationTime = null; badTime = true; }
+        else if (stack.length === 1 && v) { publicationTime = isoTime(v); badTime = !publicationTime; }
+        break;
       case 'status':
         if (point) point.status = v;
         break;
@@ -157,13 +161,29 @@ export async function parseStatus(chunks) {
   }
   p.close();
   if (err) throw err;
-  return { publicationTime, points, otherStatuses };
+  return { publicationTime, badTime, points, otherStatuses };
 }
 
 // Parses the archive's status file (gzip or plain JSON, bytes in a Buffer):
 // { publishedAt, points: { 'SITE/POINT': { s: status, f: [{ policy, eur }] } } }.
 // Same output as parseStatus. Statuses go through the same allow-list, so a
 // word we don't know is `other`, never read as usable.
+// The feed's publication time, relayed to the assistant as publishedAt: kept
+// only when it is a plain ISO 8601 date-time (and a real one), so no other
+// text from the feed reaches the answer. Anything else is null, which the
+// age checks treat as too old.
+// The zone may be missing (then Date.parse reads it as the server's local
+// time, as before), so a stalled feed's old time still counts in ageMs().
+// A day that doesn't exist (02-30) is refused: Date.parse would roll it over.
+const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})?$/;
+function isoTime(v) {
+  const m = typeof v === 'string' && ISO_TIME.exec(v);
+  if (!m) return null;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  return Number.isFinite(Date.parse(v)) ? v : null;
+}
+
 export function parseArchive(buf) {
   const raw = buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf, { maxOutputLength: 64 * 1024 * 1024 }) : buf;
   const obj = JSON.parse(raw.toString('utf8'));
@@ -181,7 +201,7 @@ export function parseArchive(buf) {
     const fees = (Array.isArray(v.f) ? v.f : []).filter(f => f && typeof f.policy === 'string' && okFee(f.eur));
     points.set(pointKey(k.slice(0, slash), k.slice(slash + 1)), { status, fees: fees.map(f => ({ policy: f.policy, eur: f.eur })) });
   }
-  return { publicationTime: obj.publishedAt, points, otherStatuses };
+  return { publicationTime: isoTime(obj.publishedAt), points, otherStatuses };
 }
 
 // NAP fees -> the same plan shape as the MOBI.E tariff file (see opc.js).
@@ -244,6 +264,7 @@ export class LiveStatus {
     this.fetch = fetchImpl;
     this.points = new Map();
     this.publicationTime = null;
+    this.badTime = false;
     this.fetchedAt = null;
     this.etag = null;
     this.running = null;
@@ -323,6 +344,7 @@ export class LiveStatus {
   async fetchArchive() {
     const res = await this.fetch(this.archiveUrl, {
       headers: this.source === 'archive' && this.archiveEtag ? revalidate(this.archiveEtag) : {},
+      redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     });
     let publicationTime = this.publicationTime, points = this.points, otherStatuses = this.otherStatuses, bytes = this.bytesLast;
@@ -348,6 +370,7 @@ export class LiveStatus {
     this.points = points;
     this.otherStatuses = otherStatuses;
     this.publicationTime = publicationTime;
+    this.badTime = false; // the age check above already refused a bad one
     this.archiveEtag = res.status === 304 ? this.archiveEtag : res.headers.get('etag');
     this.bytesLast = bytes;
     this.source = 'archive';
@@ -357,15 +380,19 @@ export class LiveStatus {
   async fetchNap() {
     const res = await this.fetch(URL_, {
       headers: this.source === 'nap' && this.etag ? revalidate(this.etag) : {},
+      redirect: 'error',
       signal: AbortSignal.timeout(120_000),
     });
     if (res.status === 304 && this.source === 'nap') { this.markFetched(); return; }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { publicationTime, points, otherStatuses } = await parseStatus(res.body);
+    const { publicationTime, badTime, points, otherStatuses } = await parseStatus(res.body);
     if (points.size < 1000) throw new Error(`only ${points.size} points parsed`);
     this.points = points;
     this.otherStatuses = otherStatuses;
     this.publicationTime = publicationTime;
+    // A time that is there but refused (2026-02-30) says nothing about the
+    // age: the data counts as outdated until a file with a real time comes.
+    this.badTime = badTime;
     this.etag = res.headers.get('etag');
     this.bytesLast = Number(res.headers.get('content-length')) || null;
     this.source = 'nap';
@@ -404,7 +431,7 @@ export class LiveStatus {
       // the copy is fresh, what it says isn't.
       // Past the TTL with its jitter plus one publish cycle: a fresh copy can
       // carry that much age on top, so a normal one doesn't read as a stall.
-      outdated: ageMs != null && (!this.fresh() || ageMs > this.ttlMs * 1.1 + PUBLISH_MS),
+      outdated: ageMs != null && (this.badTime || !this.fresh() || ageMs > this.ttlMs * 1.1 + PUBLISH_MS),
       checkedAt: this.fetchedAt && new Date(this.fetchedAt).toISOString(),
       fresh: this.fresh(),
       refreshing: !!this.running,

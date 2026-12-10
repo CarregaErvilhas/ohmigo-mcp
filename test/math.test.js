@@ -354,3 +354,22 @@ test('eligible: audience tariffs only for that audience or when the user has the
   const both = eligible([staff, open], ['edp-staff'], ['edp-bt-cartoedp']);
   assert.deepEqual(pickTariffs(both.map(x => ({ ...x, voltage: 'BT' })), { level: 'BTN', dc: false }, ['edp-bt-cartoedp']).headline.id, 'edp-bt-cartoedp-5');
 });
+
+test('estimateSession: two curve points at the same soc are a step, not NaN', () => {
+  const step = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 20, targetPct: 60,
+    curve: [{ soc: 0, kw: 100 }, { soc: 50, kw: 100 }, { soc: 50, kw: 100 }, { soc: 100, kw: 100 }] });
+  close(step.minutes, 40 / 100 * 60, 1e-9);
+  // From the step on, the later point's power: 50 % to 60 % at 50 kW.
+  const down = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 50, targetPct: 60,
+    curve: [{ soc: 0, kw: 100 }, { soc: 50, kw: 100 }, { soc: 50, kw: 50 }, { soc: 100, kw: 50 }] });
+  assert.ok(Number.isFinite(down.minutes));
+  close(down.minutes, 10 / 50 * 60, 0.5);
+  // Sampled exactly on the step (49.5 % to 50.5 %, midpoint 50): the later point, 1 kWh at 50 kW.
+  const onStep = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 49.5, targetPct: 50.5,
+    curve: [{ soc: 0, kw: 100 }, { soc: 50, kw: 100 }, { soc: 50, kw: 50 }, { soc: 100, kw: 50 }] });
+  close(onStep.minutes, 1.2, 1e-9);
+  // The same when the step is the curve's first point.
+  const firstStep = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 49.5, targetPct: 50.5,
+    curve: [{ soc: 50, kw: 100 }, { soc: 50, kw: 50 }, { soc: 100, kw: 50 }] });
+  close(firstStep.minutes, 1.2, 1e-9);
+});

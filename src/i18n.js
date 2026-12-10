@@ -135,6 +135,7 @@ export const MESSAGES = {
     'promo.note.freeSpent': ({ free }) => `all of this month's ${free} free kWh are used, so none come off this session`,
 
     'note.liveAge': ({ min }) => `Live data (charger status, NAP prices) published ${min} min ago, so it may have changed: a charger shown free may be taken, one shown busy may be free. Tell the user how old it is.`,
+    'note.liveAgeUnknown': ({ min }) => `Live data (charger status, NAP prices) has no readable publication time, so how old it is is unknown; it was last checked ${min} min ago. It may have changed: a charger shown free may be taken, one shown busy may be free. Tell the user it may be out of date.`,
     'note.outside': () => 'Outside MOBI.E: pay the operator directly, no CEME.',
     'note.noUserTariff': () => "None of the user's tariffs apply at this socket.",
     'note.noUserTariff.driver': () => 'None of your tariffs apply at this socket.',
@@ -372,6 +373,7 @@ export const MESSAGES = {
     'promo.note.freeSpent': ({ free }) => `os ${free} kWh grátis deste mês já foram todos gastos, por isso nenhum sai deste carregamento`,
 
     'note.liveAge': ({ min }) => `Dados em tempo real (estado dos postos, preços do PAN) publicados há ${min} min, por isso podem ter mudado: um posto dado como livre pode estar ocupado, e um dado como ocupado pode estar livre. Diz ao utilizador a idade desta informação.`,
+    'note.liveAgeUnknown': ({ min }) => `Os dados em tempo real (estado dos postos, preços do PAN) não têm uma hora de publicação válida, por isso não se sabe a idade deles; foram verificados há ${min} min. Podem ter mudado: um posto dado como livre pode estar ocupado, e um dado como ocupado pode estar livre. Diz ao utilizador que podem estar desatualizados.`,
     'note.outside': () => 'Fora da MOBI.E: paga-se directamente ao operador, sem CEME.',
     'note.noUserTariff': () => 'Nenhum dos tarifários do utilizador se aplica a esta tomada.',
     'note.noUserTariff.driver': () => 'Nenhum dos teus tarifários se aplica a esta tomada.',

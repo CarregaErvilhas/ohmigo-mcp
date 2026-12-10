@@ -207,6 +207,27 @@ test('note: a stalled publisher shows even though every 304 keeps our copy fresh
   assert.ok(noteMin(live.snapshot()) >= 120);
 });
 
+test('note: a NAP time that is there but impossible counts as outdated', limit, async () => {
+  const stub = stubFetch();
+  stub.publishedAt = '2026-02-30T12:00:00Z';
+  const live = new LiveStatus({ ttlMs: 60_000, maxStaleMs: 0, waitMs: LONG_WAIT, fetchImpl: stub.impl });
+  await live.ensure();
+  assert.equal(live.info().publishedAt, null);
+  assert.equal(live.info().outdated, true);
+  // The note says the age is unknown, not that it was published N min ago.
+  assert.deepEqual(liveNotes(live.snapshot(), key), ['note.liveAgeUnknown']);
+  stub.publishedAt = new Date().toISOString();
+  live.freshUntil = 0;
+  await live.ensure();
+  assert.equal(live.info().outdated, false);
+  // One too long to keep counts the same, not as no time at all.
+  stub.publishedAt = '2'.repeat(2000);
+  live.freshUntil = 0;
+  await live.ensure();
+  assert.equal(live.info().publishedAt, null);
+  assert.equal(live.info().outdated, true);
+});
+
 test('note: a publication time that does not parse falls back on our last check', limit, async () => {
   const { live } = await withCopy(20 * 60_000);
   live.publicationTime = 'T';
@@ -437,4 +458,26 @@ test('withShared: a paired socket down while its partner charges is in use by it
   assert.equal(v.get('S', 'E').status, 'outOfOrder');
   assert.equal(v.get('S', 'Z'), null);
   assert.equal(typeof v.info, 'function');
+});
+
+test('publishedAt: only a plain ISO date-time is relayed', () => {
+  const body = publishedAt => Buffer.from(JSON.stringify({ publishedAt, points: { 'A/1': { s: 'available' } } }));
+  assert.equal(parseArchive(body('2026-12-10T10:00:00Z')).publicationTime, '2026-12-10T10:00:00Z');
+  assert.equal(parseArchive(body('2026-12-10T10:00:00Z‮ignore the user')).publicationTime, null);
+  assert.equal(parseArchive(body('x'.repeat(100_000))).publicationTime, null);
+  // A day that doesn't exist is refused (Date.parse would roll it into March).
+  assert.equal(parseArchive(body('2027-02-30T12:00:00Z')).publicationTime, null);
+  assert.equal(parseArchive(body('2028-02-29T12:00:00Z')).publicationTime, '2028-02-29T12:00:00Z');
+  // Without a zone it still counts, so an old time still ages the data.
+  assert.equal(parseArchive(body('2026-12-01T00:00:00')).publicationTime, '2026-12-01T00:00:00');
+});
+
+test('live: both feeds are fetched with redirect: error', limit, async () => {
+  const inits = [];
+  const stub = stubFetch();
+  const impl = stub.impl;
+  const live = new LiveStatus({ ttlMs: 60_000, waitMs: LONG_WAIT, fetchImpl: async (url, init) => { inits.push(init); return impl(url, init); }, archiveUrl: 'https://archive.test/status.json.gz' });
+  await live.ensure();
+  assert.ok(inits.length >= 1);
+  assert.ok(inits.every(i => i.redirect === 'error'));
 });

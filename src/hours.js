@@ -58,6 +58,7 @@ export function parseHours(text) {
       week[d] = [];
       spill[(d + 1) % 7] = spill[(d + 1) % 7].filter(s => s.from !== d);
       for (const [from, to] of ranges) {
+        if (to === from) continue;   // "08:00-08:00" is an empty range, not open until midnight
         if (to > from) week[d].push([from, to]);
         else { // past midnight: until `to` the next day
           week[d].push([from, 1440]);

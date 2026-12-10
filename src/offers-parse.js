@@ -31,6 +31,7 @@
 // fails the weekly job loudly instead of quietly publishing wrong prices.
 
 import { fold } from './text.js';
+import { HIDDEN } from './clean.js';
 
 // Where every scraped offer must come from.
 export const BLOG_HOST = 'custofinal.blogspot.com';
@@ -49,7 +50,8 @@ export const MAX_LABEL_LENGTH = 100;
 // Control characters, invisible format characters (a right-to-left override
 // makes text read differently from what it says), the brackets of a tag that
 // survived decoding, or an entity decode() doesn't know.
-const UNSAFE_TEXT = /[\p{Cc}\p{Cf}<>]|&[#\w]+;/u;
+// The invisible set is clean.js's, the one every other third-party text gets.
+const unsafeText = (t) => HIDDEN.test(t) || /[<>]|&[#\w]+;/.test(t);
 
 // Everything wrong with an offer, as sentences (none = sane). Checks only the
 // fields it's given: the parser and toOffers() each pass the part they check,
@@ -61,7 +63,7 @@ export function offerProblems(offer, hosts = [BLOG_HOST]) {
     if (text == null) continue;
     if (typeof text !== 'string') problems.push(`${field} is not text`);
     else if (text.length > MAX_LABEL_LENGTH) problems.push(`${field} is too long (${text.length}, at most ${MAX_LABEL_LENGTH})`);
-    else if (UNSAFE_TEXT.test(text)) problems.push(`${field} ${JSON.stringify(text)} has control or format characters, angle brackets or entities`);
+    else if (unsafeText(text)) problems.push(`${field} ${JSON.stringify(text)} has control or format characters, angle brackets or entities`);
   }
   if ('perMinute' in offer && !(Array.isArray(offer.perMinute) && offer.perMinute.every(b => BAND_KEYS.has(b)))) {
     problems.push(`perMinute ${JSON.stringify(offer.perMinute)} is not a list of power bands`);
@@ -77,7 +79,7 @@ export function offerProblems(offer, hosts = [BLOG_HOST]) {
     if (!Array.isArray(offer.cashback)) problems.push('cashback is not a list');
     else for (const c of offer.cashback) {
       if (!(typeof c.pct === 'number' && c.pct > 0 && c.pct <= 100)) problems.push(`cashback pct ${c.pct} is not between 0 and 100`);
-      if (typeof c.spendAt !== 'string' || !c.spendAt || UNSAFE_TEXT.test(c.spendAt) || c.spendAt.length > MAX_LABEL_LENGTH) problems.push(`cashback spendAt ${JSON.stringify(c.spendAt)} is not a short safe text`);
+      if (typeof c.spendAt !== 'string' || !c.spendAt || unsafeText(c.spendAt) || c.spendAt.length > MAX_LABEL_LENGTH) problems.push(`cashback spendAt ${JSON.stringify(c.spendAt)} is not a short safe text`);
       for (const k of ['from', 'until']) if (k in c && !day(c[k])) problems.push(`cashback ${k} ${c[k]} is not YYYY-MM-DD`);
     }
   }

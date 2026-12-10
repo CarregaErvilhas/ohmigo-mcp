@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { SiteUsage, shardOf, summarise } from '../src/usage.js';
+import { MAX_SHARD_LOADS, SiteUsage, shardOf, summarise } from '../src/usage.js';
 import { siteHistory } from '../src/mcp.js';
 
 test('usage: the shard hash matches nap-dashboard (site_history.shard_of, uso.js)', () => {
@@ -101,4 +101,22 @@ test('usage: passes redirect: error to fetch', async () => {
   });
   await u.get(['GLP-GDM-00060']);
   assert.equal(inits[0]?.redirect, 'error');
+});
+
+test('usage: never more than MAX_SHARD_LOADS files loading at once, across requests', async () => {
+  let now = 0, peak = 0;
+  const u = new SiteUsage({
+    baseUrl: 'https://example.test/',
+    fetchImpl: async () => {
+      peak = Math.max(peak, ++now);
+      await new Promise(r => setTimeout(r, 5));
+      now--;
+      return reply(file({}));
+    },
+  });
+  // 40 requests at once, each for ids in different files.
+  const ids = Array.from({ length: 400 }, (_, i) => `X-${i}`);
+  await Promise.all(Array.from({ length: 40 }, (_, i) => u.get(ids.slice(i * 10, i * 10 + 10))));
+  assert.ok(peak <= MAX_SHARD_LOADS, `peak ${peak}`);
+  assert.ok(peak > 1);
 });

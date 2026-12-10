@@ -73,3 +73,7 @@ test('hours: closesDuring never guesses, and 24/7 or unknown hours do no work', 
   assert.equal(walks('Apr-Sep 08:30-20:00', undefined), 1);
   assert.equal(walks(undefined, undefined), 1);
 });
+
+test('a zero-length range is empty, not open until midnight', () => {
+  assert.equal(isOpen('Mo-Su 08:00-08:00', at('2026-11-02T12:00:00Z'), 'CONT'), false);
+});
