@@ -214,6 +214,8 @@ test('note: a NAP time that is there but impossible counts as outdated', limit, 
   await live.ensure();
   assert.equal(live.info().publishedAt, null);
   assert.equal(live.info().outdated, true);
+  // The note says the age is unknown, not that it was published N min ago.
+  assert.deepEqual(liveNotes(live.snapshot(), key), ['note.liveAgeUnknown']);
   stub.publishedAt = new Date().toISOString();
   live.freshUntil = 0;
   await live.ensure();

@@ -368,4 +368,8 @@ test('estimateSession: two curve points at the same soc are a step, not NaN', ()
   const onStep = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 49.5, targetPct: 50.5,
     curve: [{ soc: 0, kw: 100 }, { soc: 50, kw: 100 }, { soc: 50, kw: 50 }, { soc: 100, kw: 50 }] });
   close(onStep.minutes, 1.2, 1e-9);
+  // The same when the step is the curve's first point.
+  const firstStep = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 49.5, targetPct: 50.5,
+    curve: [{ soc: 50, kw: 100 }, { soc: 50, kw: 50 }, { soc: 100, kw: 50 }] });
+  close(firstStep.minutes, 1.2, 1e-9);
 });

@@ -49,7 +49,12 @@ export function batteryKwhNeeded({ batteryKwh, startPct, targetPct = DEFAULTS.ta
 
 // Linear interpolation on the car's curve: kW at a given SoC.
 function curveKwAt(points, soc) {
-  if (soc <= points[0].soc) return points[0].kw;
+  if (soc <= points[0].soc) {
+    // On the first point, a step there counts too: the last one at that soc.
+    let i = 0;
+    if (soc === points[0].soc) while (i + 1 < points.length && points[i + 1].soc === soc) i++;
+    return points[i].kw;
+  }
   for (let i = 1; i < points.length; i++) {
     if (soc <= points[i].soc) {
       // Exactly on a point: two or more at that soc are a step, and the last

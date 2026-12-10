@@ -732,8 +732,11 @@ async function withLive(live, ctx, t, ds) {
 // Old live data is answered with on purpose (src/live.js), so the result says
 // how old it is. With no copy there is nothing to doubt.
 export const liveNotes = (live, t) => {
-  const { outdated, ageMs } = live.info();
-  return outdated ? [t('note.liveAge', { min: Math.max(1, Math.ceil(ageMs / 60_000)) })] : [];
+  const { outdated, ageMs, publishedAt } = live.info();
+  if (!outdated) return [];
+  // Without a readable publication time the age is only since our last check:
+  // say that, or a stalled feed answering 304 sounds newly published.
+  return [t(publishedAt ? 'note.liveAge' : 'note.liveAgeUnknown', { min: Math.max(1, Math.ceil(ageMs / 60_000)) })];
 };
 
 // What estimate_charging_cost prices, in two steps. targetsFor settles which
