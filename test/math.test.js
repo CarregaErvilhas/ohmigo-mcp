@@ -354,3 +354,9 @@ test('eligible: audience tariffs only for that audience or when the user has the
   const both = eligible([staff, open], ['edp-staff'], ['edp-bt-cartoedp']);
   assert.deepEqual(pickTariffs(both.map(x => ({ ...x, voltage: 'BT' })), { level: 'BTN', dc: false }, ['edp-bt-cartoedp']).headline.id, 'edp-bt-cartoedp-5');
 });
+
+test('estimateSession: two curve points at the same soc are a step, not NaN', () => {
+  const step = estimateSession({ kw: 300, dc: true }, { batteryKwh: 100, startPct: 20, targetPct: 60,
+    curve: [{ soc: 0, kw: 100 }, { soc: 50, kw: 100 }, { soc: 50, kw: 100 }, { soc: 100, kw: 100 }] });
+  close(step.minutes, 40 / 100 * 60, 1e-9);
+});

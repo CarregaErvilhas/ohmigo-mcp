@@ -36,7 +36,10 @@ const SPACES = /[\t\n\v\f\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u2
 // draw as nothing (variation selectors, soft hyphens), and the three others
 // are blank letters that aren't in either. They hide words from a reader.
 // U+FE0F stays: it turns a symbol into its emoji.
-const INVISIBLE = /[[\p{C}\p{Default_Ignorable_Code_Point}⠀ㅤﾠ]--️]/gv;
+// HIDDEN tests one string (no g, so no lastIndex carried between calls);
+// INVISIBLE replaces every match. offers-parse.js uses the same set.
+export const HIDDEN = /[[\p{C}\p{Default_Ignorable_Code_Point}⠀ㅤﾠ]--️]/v;
+const INVISIBLE = new RegExp(HIDDEN.source, 'gv');
 
 // A cut ends on a word when one ends near it, and shows with "…". The "…" also
 // keeps opening hours honest: parseHours can't read it, so hours that were cut

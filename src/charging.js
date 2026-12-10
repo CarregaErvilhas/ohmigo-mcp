@@ -53,6 +53,8 @@ function curveKwAt(points, soc) {
   for (let i = 1; i < points.length; i++) {
     if (soc <= points[i].soc) {
       const a = points[i - 1], b = points[i];
+      // Two points at the same soc: a step, not 0/0.
+      if (b.soc === a.soc) return b.kw;
       return a.kw + (b.kw - a.kw) * (soc - a.soc) / (b.soc - a.soc);
     }
   }
