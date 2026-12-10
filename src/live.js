@@ -122,7 +122,11 @@ export async function parseStatus(chunks) {
     stack.pop();
     const v = textOverflow ? '' : text.trim();
     switch (n.local) {
-      case 'publicationTime': if (stack.length === 1 && v) { publicationTime = isoTime(v); badTime = !publicationTime; } break;
+      case 'publicationTime':
+        // A time too long to keep is there but unreadable: outdated, like an impossible one.
+        if (stack.length === 1 && textOverflow) { publicationTime = null; badTime = true; }
+        else if (stack.length === 1 && v) { publicationTime = isoTime(v); badTime = !publicationTime; }
+        break;
       case 'status':
         if (point) point.status = v;
         break;

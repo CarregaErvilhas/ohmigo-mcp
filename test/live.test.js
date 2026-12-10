@@ -218,6 +218,12 @@ test('note: a NAP time that is there but impossible counts as outdated', limit, 
   live.freshUntil = 0;
   await live.ensure();
   assert.equal(live.info().outdated, false);
+  // One too long to keep counts the same, not as no time at all.
+  stub.publishedAt = '2'.repeat(2000);
+  live.freshUntil = 0;
+  await live.ensure();
+  assert.equal(live.info().publishedAt, null);
+  assert.equal(live.info().outdated, true);
 });
 
 test('note: a publication time that does not parse falls back on our last check', limit, async () => {
