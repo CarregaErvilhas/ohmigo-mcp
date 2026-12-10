@@ -168,9 +168,16 @@ export async function parseStatus(chunks) {
 // only when it is a plain ISO 8601 date-time (and a real one), so no other
 // text from the feed reaches the answer. Anything else is null, which the
 // age checks treat as too old.
-const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+// The zone may be missing (then Date.parse reads it as the server's local
+// time, as before), so a stalled feed's old time still counts in ageMs().
+// A day that doesn't exist (02-30) is refused: Date.parse would roll it over.
+const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})?$/;
 function isoTime(v) {
-  return typeof v === 'string' && ISO_TIME.test(v) && Number.isFinite(Date.parse(v)) ? v : null;
+  const m = typeof v === 'string' && ISO_TIME.exec(v);
+  if (!m) return null;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  return Number.isFinite(Date.parse(v)) ? v : null;
 }
 
 export function parseArchive(buf) {
