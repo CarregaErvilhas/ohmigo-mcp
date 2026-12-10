@@ -448,7 +448,7 @@ test('http: /dados is public, cacheable, unindexed, and has nothing that depends
   assert.deepEqual(postos.map(s => s.id).sort(), ['CNT-0001PL0002', 'CNT-9648PL0001', 'CNT-9648PL0003', 'CNT-9648PR0002']);
 });
 
-test('http: a site the NAP left nameless is its id prefix\'s operator everywhere, and says so', async () => {
+test('http: a site whose operator nap-dashboard inferred is that operator everywhere, and says so', async () => {
   const named = (await call('lookup_charger', { query: 'CNT-9648PL0001' })).structuredContent.sites[0];
   const lent = (await call('lookup_charger', { query: 'CNT-0001PL0002', lang: 'en' })).structuredContent;
   const [card] = lent.sites;
@@ -499,7 +499,7 @@ test('http: lookup_charger says each note once in its text', async () => {
   const r = await call('lookup_charger', { query: 'Continente', limit: 10, lang: 'en' });
   assert.ok(r.structuredContent.sites.filter(s => s.operatorInferred).length >= 2);
   const summary = r.content[0].text.split('\n\n')[0];
-  assert.equal(summary.split('\n').filter(l => /inferred from the charger's id prefix/.test(l)).length, 1);
+  assert.equal(summary.split('\n').filter(l => /inferred from the operator code in the sockets' EVSE ids/.test(l)).length, 1);
   // Each such site's own line says it in a few words, for the answer to repeat.
   for (const s of r.structuredContent.sites.filter(x => x.operatorInferred)) {
     assert.match(summary.split('\n').find(l => l.startsWith(`${s.siteId}:`)), /\(operator inferred: the NAP names none\)/);
@@ -521,7 +521,7 @@ test('http: a site with nobody to lend it an operator stays nameless, and /dados
   assert.ok(row.name);
   const cont = operators.find(o => o.id === 'CONT');
   assert.equal(cont.inferred, 2);
-  assert.equal(cont.inferredNote, '2 locais sem operador no PAN, atribuídos pelo prefixo do id');
+  assert.equal(cont.inferredNote, '2 locais sem operador no PAN, atribuídos pelo código nos ids EVSE');
   // The nameless first site of a group doesn't leave the row nameless.
   assert.equal(cont.name, 'Modelo Continente Hipermercados, S.A.');
   const postos = await (await fetch(`${base}/dados/postos.json?op=${encodeURIComponent(row.key)}`)).json();
