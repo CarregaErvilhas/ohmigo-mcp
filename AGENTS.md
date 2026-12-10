@@ -15,6 +15,7 @@ node scripts/call.mjs <tool> '<json>'     # call a tool against the local server
 npm run offers:scrape -- --check          # parse the newest custofinal post, write nothing
 npm run offers:gaps                       # operators with direct-payment signals and no offer
 node evals/serve.mjs                      # behaviour evals with a model: use the ohmigo-evals skill (evals/README.md)
+# .github/workflows/evals.yml is off (`if: false`) until there is a model API key: run the evals by hand
 ```
 
 ## Rules

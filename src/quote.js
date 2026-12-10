@@ -55,6 +55,13 @@ import { translator } from './i18n.js';
 import { limiter } from './limit.js';
 import { napEurPerKwh, napFeesPlan, napPlan } from './live.js';
 import { describePlan, opcCost, vatFor } from './opc.js';
+
+const vatDrift = new Set();
+function warnVatDrift(region, vat) {
+  if (vatDrift.has(region)) return;
+  vatDrift.add(region);
+  console.warn(`VAT drift: ceme-v2 says ${vat} for ${region}, opc.js REGION_VAT says ${vatFor(region)}`);
+}
 import { forAudiences, isStale, napNote, offersAt, ownWalkUp, perMinuteAt } from './offers.js';
 import { appliesToCustomers, promosHere, promoTips, unpricedHere, withPromos } from './promos.js';
 import { forCarFields, gridOf, plugLabel } from './socket.js';
@@ -622,6 +629,9 @@ export async function quotePoint(hit, car, opts = {}) {
   if (point.level == null) base.assumptions.push(t('assume.levelUnknown'));
 
   const vat = ceme.vat; // the region's VAT multiplier, e.g. 1.23 on the mainland
+  // opc.js keeps a copy of ceme-v2's table for prices that don't go through
+  // it: a difference means one of the two changed alone.
+  if (typeof vat === 'number' && vat !== vatFor(base.region)) warnVatDrift(base.region, vat);
   const { plan, source, type, adhocOnly } = priv ? { plan: null, source: null } : feePlan(point, lp);
   let opc = { low: 0, high: 0, parts: null };
   if (plan) opc = opcCost(plan, { kwh: session.kwh, minutes: pluggedMinutes });
