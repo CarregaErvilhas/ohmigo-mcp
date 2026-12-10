@@ -223,7 +223,15 @@ function cleanOpc(v, report) {
   return Object.keys(out).length ? out : undefined;
 }
 
+// A socket's numbers, from nap-dashboard. The producer types them, but a
+// string or an object here would reach quote.js and the answer: a field that
+// is not a finite number goes.
+const POINT_NUMBERS = ['kw', 'v', 'a', 'napKw', 'napV', 'napA', 'napPrice', 'phases'];
+
 function cleanPoint(p, report) {
+  for (const k of POINT_NUMBERS) {
+    if (p[k] != null && !Number.isFinite(p[k])) { count(report, `dropped point.${k}`); delete p[k]; }
+  }
   if (p.id != null) p.id = checked(cleanId, p.id, 'point.id', report);
   if (p.pair != null) {
     if (!Array.isArray(p.pair)) {

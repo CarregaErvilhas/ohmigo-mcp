@@ -448,3 +448,14 @@ test('tariffs still lists when promos fail: every cached call returns a promise'
   await assert.doesNotReject(promos().catch(() => null));
   assert.equal(typeof tariffs().catch, 'function', 'a cache hit too');
 });
+
+test('a reply past the read limit is refused, not buffered whole', async () => {
+  const { simulate } = await fresh();
+  // 65 MiB in 1 MiB pieces: the reader stops at 64 MiB.
+  let sent = 0;
+  stub(() => new Response(new ReadableStream({
+    pull(c) { if (sent++ < 65) c.enqueue(new Uint8Array(1024 * 1024)); else c.close(); },
+  })));
+  await assert.rejects(simulate({ kwh: 10, at: at(0) }), /larger than/);
+  assert.ok(sent <= 66);
+});

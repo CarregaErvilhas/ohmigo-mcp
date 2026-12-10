@@ -22,6 +22,9 @@ import { envNumber, MAX_TIMER_MS } from './env.js';
 const gunzip = promisify(gunzipCb);
 const MAX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
 const MAX_SHARD_CONCURRENCY = 4;
+// Shard files loading at once in the whole process, whatever the number of
+// requests: each one holds its gzip and the parsed JSON in memory.
+export const MAX_SHARD_LOADS = 8;
 
 const TTL_MS = envNumber('SITE_USAGE_TTL_SECONDS', 3600) * 1000;
 // A file that failed is not asked for again for a while.
@@ -99,6 +102,20 @@ export class SiteUsage {
     this.timeoutMs = timeoutMs;
     this.shards = new Map();   // xx -> { until, sites: Map(id -> summary) } | { until, failed: true }
     this.pending = new Map();  // xx -> Promise
+    this.loading = 0;          // loads running, up to MAX_SHARD_LOADS
+    this.waiting = [];         // resolvers of loads waiting for a slot
+  }
+
+  // loadShard, but at most MAX_SHARD_LOADS at a time in this process.
+  async limitedLoad(xx) {
+    if (this.loading >= MAX_SHARD_LOADS) await new Promise(r => this.waiting.push(r));
+    else this.loading++;
+    try { return await this.loadShard(xx); }
+    finally {
+      const next = this.waiting.shift();
+      if (next) next();   // the slot goes straight to the next in line
+      else this.loading--;
+    }
   }
 
   async loadShard(xx) {
@@ -135,7 +152,7 @@ export class SiteUsage {
     const have = this.shards.get(xx);
     if (have && Date.now() < have.until) return Promise.resolve(have);
     if (this.pending.has(xx)) return this.pending.get(xx);
-    const p = this.loadShard(xx)
+    const p = this.limitedLoad(xx)
       .catch(e => {
         console.warn(`[ohmigo] ${e.message}`);
         // A copy past its TTL still answers until a new one comes in.

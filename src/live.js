@@ -122,7 +122,7 @@ export async function parseStatus(chunks) {
     stack.pop();
     const v = textOverflow ? '' : text.trim();
     switch (n.local) {
-      case 'publicationTime': if (stack.length === 1 && v) publicationTime = v; break;
+      case 'publicationTime': if (stack.length === 1 && v) publicationTime = isoTime(v); break;
       case 'status':
         if (point) point.status = v;
         break;
@@ -164,6 +164,15 @@ export async function parseStatus(chunks) {
 // { publishedAt, points: { 'SITE/POINT': { s: status, f: [{ policy, eur }] } } }.
 // Same output as parseStatus. Statuses go through the same allow-list, so a
 // word we don't know is `other`, never read as usable.
+// The feed's publication time, relayed to the assistant as publishedAt: kept
+// only when it is a plain ISO 8601 date-time (and a real one), so no other
+// text from the feed reaches the answer. Anything else is null, which the
+// age checks treat as too old.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+function isoTime(v) {
+  return typeof v === 'string' && ISO_TIME.test(v) && Number.isFinite(Date.parse(v)) ? v : null;
+}
+
 export function parseArchive(buf) {
   const raw = buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf, { maxOutputLength: 64 * 1024 * 1024 }) : buf;
   const obj = JSON.parse(raw.toString('utf8'));
@@ -181,7 +190,7 @@ export function parseArchive(buf) {
     const fees = (Array.isArray(v.f) ? v.f : []).filter(f => f && typeof f.policy === 'string' && okFee(f.eur));
     points.set(pointKey(k.slice(0, slash), k.slice(slash + 1)), { status, fees: fees.map(f => ({ policy: f.policy, eur: f.eur })) });
   }
-  return { publicationTime: obj.publishedAt, points, otherStatuses };
+  return { publicationTime: isoTime(obj.publishedAt), points, otherStatuses };
 }
 
 // NAP fees -> the same plan shape as the MOBI.E tariff file (see opc.js).
@@ -323,6 +332,7 @@ export class LiveStatus {
   async fetchArchive() {
     const res = await this.fetch(this.archiveUrl, {
       headers: this.source === 'archive' && this.archiveEtag ? revalidate(this.archiveEtag) : {},
+      redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     });
     let publicationTime = this.publicationTime, points = this.points, otherStatuses = this.otherStatuses, bytes = this.bytesLast;
@@ -357,6 +367,7 @@ export class LiveStatus {
   async fetchNap() {
     const res = await this.fetch(URL_, {
       headers: this.source === 'nap' && this.etag ? revalidate(this.etag) : {},
+      redirect: 'error',
       signal: AbortSignal.timeout(120_000),
     });
     if (res.status === 304 && this.source === 'nap') { this.markFetched(); return; }
