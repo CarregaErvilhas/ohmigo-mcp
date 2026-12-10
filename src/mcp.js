@@ -752,7 +752,7 @@ const MAX_KINDS = 8;
 const canonical = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x);
 // Sockets with the same key are one line in an estimate. operatorInferred: a
-// socket on a lent site must not merge into a named sibling's, or its
+// socket on an inferred site must not merge into a named sibling's, or its
 // assumption goes with it. Hours likewise: merged across sites with different
 // hours, a closing warning would be lost or invented.
 export const socketKindKey = (site, point) => canonical([point.kw, point.cable, point.connector, point.dc, point.level, point.regime, point.opc, point.napPrice, point.napFees ?? null, site.operatorId, !!site.operatorInferred, site.hours ?? null, site.osm?.openingHours ?? null]);

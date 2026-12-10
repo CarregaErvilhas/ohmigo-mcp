@@ -57,7 +57,7 @@ export function cleanText(value, max, onCut) {
 
 const text = max => (value, onCut) => cleanText(value, max, onCut);
 // A short code that can't be dropped: operatorId, regime. Absent, an operatorId
-// would make a site look unnamed to lendOperators, and a regime would price it
+// would make a site look unnamed to list_operators, and a regime would price it
 // as MOBI.E with no assumption saying so. Capped, it stays what it was: a code
 // nothing here knows, handled as today.
 const code = max => (value, onCut) => cleanText(String(value), max, onCut) ?? '?';

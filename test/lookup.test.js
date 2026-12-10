@@ -19,8 +19,10 @@ const ds = new Dataset({
     site('ATL-MLD-00011', 'MLD-00011', 'Mealhada', 'Avenida da Floresta', 'Atlante Infra Portugal, S.A', 'ATLA', 40.38, -8.45),
     site('CNT-9648PL0001', '9648PL0001', 'Leiria', 'R. Vale de Lobos 37', 'Modelo Continente Hipermercados, S.A.', 'CONT', 39.75, -8.80,
       { osm: { name: 'Continente Leiria', brand: 'Continente Plug&Charge', location: 'underground' } }),
-    // Continente publishes some sites with no operator at all.
-    site('CNT-0001PL0002', '0001PL0002', 'Matosinhos', 'Rua João Mendonça 505', null, null, 41.18, -8.66),
+    // Continente publishes some sites with no operator at all: nap-dashboard
+    // fills it from the EVSE code and says so (operatorSrc).
+    site('CNT-0001PL0002', '0001PL0002', 'Matosinhos', 'Rua João Mendonça 505', 'Modelo Continente Hipermercados, S.A.', 'CONT', 41.18, -8.66,
+      { operatorSrc: 'evse' }),
     site('TSL-d9df0db6-fea7-4f68-be57-13dbb28dbae1', 'd9df0db6-fea7-4f68-be57-13dbb28dbae1', 'Mealhada', 'R. São Domingos', 'Tesla', 'TSLA', 40.37, -8.48),
     site('LDL-CBR-00001', 'CBR-00001', 'Coimbra', 'Rua do Brasil', 'Helexia II Energy Services, Lda.', 'HELX', 40.2, -8.42, { osm: { brand: 'Lidl' } }),
     site('SMF-VFR-00001', 'VFR-00001', 'Santa Maria da Feira', 'Rua Central', 'EDP Comercial', 'EDPC', 40.92, -8.54),
@@ -32,7 +34,7 @@ const ds = new Dataset({
 });
 const ids = (q, opts) => ds.lookup(q, opts).results.map(h => h.site.id);
 
-test('a nameless site takes the operator of its id prefix, marked as inferred', () => {
+test('a site whose operator nap-dashboard inferred is marked as inferred', () => {
   const s = ds.siteById.get('CNT-0001PL0002');
   assert.equal(s.operator, 'Modelo Continente Hipermercados, S.A.');
   assert.equal(s.operatorId, 'CONT');
@@ -40,58 +42,25 @@ test('a nameless site takes the operator of its id prefix, marked as inferred', 
   assert.equal(ds.siteById.get('CNT-9648PL0001').operatorInferred, undefined);
 });
 
-test('two named operators without ids sharing a prefix lend nothing', () => {
-  const lent = new Dataset({ sites: [
-    site('NON-1', '1', 'A', '', 'One', null, 40, -8), site('NON-2', '2', 'A', '', 'Two', null, 40, -8),
-    site('NON-3', '3', 'A', '', null, null, 40, -8),
-  ] }).siteById;
-  assert.equal(lent.get('NON-3').operator, null);
+test('nothing is lent by id prefix: a nameless site stays nameless', () => {
+  const data = new Dataset({ sites: [
+    site('SPL-1', '1', 'A', '', 'Usual', 'SPL', 40, -8), site('SPL-2', '2', 'A', '', null, null, 40, -8),
+    // A mark with no operator to go with it marks nothing.
+    site('SPL-3', '3', 'A', '', null, null, 40, -8, { operatorSrc: 'evse' }),
+  ] });
+  assert.equal(data.siteById.get('SPL-2').operator, null);
+  assert.equal(data.siteById.get('SPL-3').operatorInferred, undefined);
 });
 
-test('a prefix lends its most common spelling, and the lent name does not vote', () => {
+test('an inferred site counts for its operator and names it where it is alone', () => {
   const data = new Dataset({ sites: [
-    site('SPL-1', '1', 'A', '', 'Usual', 'SPL', 40, -8), site('SPL-2', '2', 'A', '', 'Usual', 'SPL', 40, -8),
-    site('SPL-3', '3', 'A', '', 'Rare', 'SPL', 40, -8), site('SPL-4', '4', 'A', '', 'Usual', 'SPL', 40, -8, { region: 'MAD' }),
-    site('SPL-5', '5', 'A', '', null, null, 40, -8), site('SPL-6', '6', 'A', '', null, null, 40, -8),
-    site('SPL-7', '7', 'A', '', null, null, 40, -8), site('LON-1', '8', 'A', '', null, null, 40, -8, { region: 'AZO' }),
-    site('SPL-8', '9', 'A', '', null, null, 40, -8, { region: 'AZO' }),
+    site('SPL-1', '1', 'A', '', 'Usual', 'SPL', 40, -8), site('SPL-2', '2', 'A', '', 'Rare', 'SPL', 40, -8),
+    site('SPL-3', '3', 'A', '', 'Usual', 'SPL', 40, -8, { region: 'AZO', operatorSrc: 'evse' }),
   ] });
-  assert.equal(data.siteById.get('SPL-5').operator, 'Usual');
   const [op] = data.operators().filter(o => o.operatorId === 'SPL');
-  assert.equal(op.name, 'Usual');
-  assert.deepEqual(op.otherNames, ['Rare']);
-  // Where a filter leaves only inferred sites, the lent name still names it.
-  assert.deepEqual(data.operators({ region: 'AZO' }).map(o => o.name).sort(), ['?', 'Usual']);
-});
-
-test('a nameless site of the same operator does not hide the lent name', () => {
-  const data = new Dataset({ sites: [
-    site('AAA-1', '1', 'A', '', 'One', 'ONE', 40, -8),
-    site('AAA-2', '2', 'A', '', null, null, 40, -8, { region: 'AZO' }),
-    // A published id its prefix can't name: it stays nameless, under ONE.
-    site('BBB-1', '3', 'A', '', null, 'ONE', 40, -8, { region: 'AZO' }),
-    site('CCC-1', '4', 'A', '', null, null, 40, -8, { region: 'MAD' }),
-  ] });
-  assert.equal(data.siteById.get('BBB-1').operator, null);
-  assert.deepEqual(data.operators({ region: 'AZO' }).map(o => [o.operatorId, o.name, o.otherNames]), [['ONE', 'One', undefined]]);
-  assert.equal(data.operators({ region: 'MAD' })[0].name, '?');
-});
-
-test('an id prefix lends only what is safe to lend', () => {
-  const lent = new Dataset({ sites: [
-    site('MIX-1', '1', 'A', '', 'One', 'ONE', 40, -8), site('MIX-2', '2', 'A', '', 'Two', 'TWO', 40, -8),
-    site('MIX-3', '3', 'A', '', null, null, 40, -8),
-    site('ONE-1', '4', 'A', '', 'One', 'ONE', 40, -8),
-    site('ONE-2', '5', 'A', '', null, 'TWO', 40, -8),
-    site('LON-1', '6', 'A', '', null, null, 40, -8),
-  ] }).siteById;
-  // Two operators share the prefix: it says nothing.
-  assert.equal(lent.get('MIX-3').operator, null);
-  // A published id wins over the prefix.
-  assert.equal(lent.get('ONE-2').operator, null);
-  assert.equal(lent.get('ONE-2').operatorId, 'TWO');
-  // Nobody with a name has the prefix.
-  assert.equal(lent.get('LON-1').operatorInferred, undefined);
+  assert.equal(op.inferredSites, 1);
+  // Where a filter leaves only inferred sites, their name still names it.
+  assert.deepEqual(data.operators({ region: 'AZO' }).map(o => o.name), ['Usual']);
 });
 
 test('lookup: a MOBI.E code, however it is written', () => {
@@ -134,7 +103,7 @@ test('lookup: brand names from offers/networks.json and from OpenStreetMap', () 
   assert.deepEqual(ids('continente plug charge leiria'), ['CNT-9648PL0001']);
 });
 
-test('lookup: a site without an operator borrows the one its id prefix belongs to', () => {
+test('lookup: a site with an inferred operator is found by it', () => {
   assert.ok(ids('continente matosinhos').includes('CNT-0001PL0002'));
 });
 
