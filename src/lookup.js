@@ -111,34 +111,15 @@ const hits = (token, ws) => ws.some(w => w === token || (token.length >= 3 && w.
 // sites without one (all the sites with neither fall under one key).
 export const operatorKey = s => s.operatorId || `name:${s.operator || '?'}`;
 
-// Some operators publish part of their sites without a name (Continente's
-// "CNT-0001PL0002" sites have no operator). Their id prefix is shared with the
-// named ones, so a prefix that belongs to one operator lends it to them, under
-// the spelling most of its sites use. That makes it a guess, so the site keeps
-// `operatorInferred` for the answers to say so. A prefix two operators share
-// says nothing, and an operatorId the NAP did publish is never replaced.
-// Dataset calls this first, so everything downstream (search, offers,
-// promotions, labels) sees the same operator.
-export function lendOperators(sites) {
-  const prefixOp = new Map();
-  for (const s of sites) {
-    if (!s.operator) continue;
-    const p = s.id.split('-')[0];
-    const key = operatorKey(s);
-    const cur = prefixOp.get(p);
-    if (cur === null) continue;
-    if (cur && cur.key !== key) { prefixOp.set(p, null); continue; }
-    const op = cur ?? { key, operatorId: s.operatorId, names: new Map() };
-    op.names.set(s.operator, (op.names.get(s.operator) || 0) + 1);
-    prefixOp.set(p, op);
-  }
-  for (const s of sites) {
-    if (s.operator) continue;
-    const op = prefixOp.get(s.id.split('-')[0]);
-    if (!op || (s.operatorId && s.operatorId !== op.operatorId)) continue;
-    const [[operator]] = [...op.names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    Object.assign(s, { operator, operatorId: op.operatorId, operatorInferred: true });
-  }
+// Some operators publish part of their sites with no operator at all (part of
+// Continente's network). nap-dashboard fills those in when it builds the
+// dataset, from the operator code in the sockets' EVSE ids (PT*CNT*E...), and
+// marks them `operatorSrc: 'evse'`: one rule, the same on every site and
+// service that reads the dataset. Here that becomes `operatorInferred`, for the
+// answers to say the operator is inferred, not published. Nothing is lent by
+// id prefix any more: that guessed differently from everyone else.
+export function markInferred(sites) {
+  for (const s of sites) if (s.operatorSrc === 'evse' && s.operator) s.operatorInferred = true;
 }
 
 // The search index: what each site can be found by. Built once per dataset.

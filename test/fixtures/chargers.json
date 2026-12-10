@@ -354,8 +354,8 @@
    "region": "CONT",
    "city": "Matosinhos",
    "address": "Rua João Mendonça 505",
-   "operator": null,
-   "operatorId": null,
+   "operator": "Modelo Continente Hipermercados, S.A.",
+   "operatorId": "CONT",
    "website": null,
    "payment": [
     "apps"
@@ -374,7 +374,8 @@
      "regime": "sem_ceme",
      "napPrice": 0.37
     }
-   ]
+   ],
+   "operatorSrc": "evse"
   },
   {
    "id": "ZZZ-FAR-00001",
@@ -414,8 +415,8 @@
    "region": "CONT",
    "city": "Leiria",
    "address": "R. Vale de Lobos 37",
-   "operator": null,
-   "operatorId": null,
+   "operator": "Modelo Continente Hipermercados, S.A.",
+   "operatorId": "CONT",
    "website": null,
    "payment": [
     "apps"
@@ -449,7 +450,8 @@
      "regime": "sem_ceme",
      "napPrice": 0.37
     }
-   ]
+   ],
+   "operatorSrc": "evse"
   }
  ]
 }
