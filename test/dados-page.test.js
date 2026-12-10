@@ -32,7 +32,11 @@ async function load({ hash = '', answer }) {
     on.click({ target: { closest: s => (s === '[data-op]' ? { dataset: { op } } : null) } });
     await tick();
   };
-  return { meta, app, open };
+  const retry = async () => {
+    on.click({ target: { closest: s => (s === '[data-retry]' ? {} : null) } });
+    await tick();
+  };
+  return { meta, app, open, retry };
 }
 
 const ok = body => ({ ok: true, status: 200, json: async () => body });
@@ -100,6 +104,15 @@ test('dados page: a failed load says so in plain words, and never as a raw error
     assert.match(m, /Não foi possível carregar os dados/);
     assert.doesNotMatch(m, /A carregar|TypeError|fetch|token|undefined/);
   }
+});
+
+test('dados page: after a failed load, "Tentar outra vez" loads again', async () => {
+  const answers = [() => fail(500), () => ok(dump())];
+  const p = await load({ answer: () => answers.shift()() });
+  assert.match(p.meta(), /Não foi possível/);
+  await p.retry();
+  assert.match(p.meta(), /ohmigo 1\.0\.0/);
+  assert.match(p.app(), /De onde vem cada coisa/);
 });
 
 test('dados page: a failed operator load replaces "A carregar…", and closing and reopening retries', async () => {

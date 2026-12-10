@@ -19,10 +19,11 @@
     font-display: swap;
   }
   [hidden] { display: none !important; }
+  html:not(.js) #meta { display: none; }
   /* Uma página para ler o que o MCP sabe, não um painel. */
   :root {
     --bg: #ffffff; --bg-alt: #f4f6f4; --card: #ffffff; --fg: #1b1b1b; --muted: #52575c; --mut: #52575c;
-    --line: #d4d4d4; --soft: rgba(0,0,0,.035);
+    --line: #d4d4d4; --line-strong: #64748b; --soft: rgba(0,0,0,.035);
     --green: #15803d; --green-deep: #0c5f2a; --on-green: #ffffff; --green-soft: #dcfce7; --green-ink: #14532d;
     --acc: var(--green); --warn: #b45309; --bad: #b91c1c;
     --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 12px rgba(15, 23, 42, .06);
@@ -34,7 +35,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #141414; --bg-alt: #1a1f1d; --card: #1b2220; --fg: #e8e8e8; --muted: #9aa0a6; --mut: #9aa0a6;
-      --line: #3a3a3a; --soft: rgba(255,255,255,.05);
+      --line: #3a3a3a; --line-strong: #6f857b; --soft: rgba(255,255,255,.05);
       --green: #4ade80; --green-deep: #0f7a36; --on-green: #052e16; --green-soft: #173726; --green-ink: #bbf7d0;
       --acc: var(--green); --warn: #f59e0b; --bad: #f87171;
       --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.3);
@@ -43,7 +44,7 @@
   }
   :root[data-theme="dark"] {
     --bg: #141414; --bg-alt: #1a1f1d; --card: #1b2220; --fg: #e8e8e8; --muted: #9aa0a6; --mut: #9aa0a6;
-    --line: #3a3a3a; --soft: rgba(255,255,255,.05);
+    --line: #3a3a3a; --line-strong: #6f857b; --soft: rgba(255,255,255,.05);
     --green: #4ade80; --green-deep: #0f7a36; --on-green: #052e16; --green-soft: #173726; --green-ink: #bbf7d0;
     --acc: var(--green); --warn: #f59e0b; --bad: #f87171;
     --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.3);
@@ -78,6 +79,8 @@
     .btn, .links .go, .cta a, .theme, .vision, .menu-btn, .tab[aria-selected="true"] { border: 2px solid ButtonText; }
   }
   /* vision: end */
+  /* High contrast already draws --line at full strength. */
+  :root[data-vision="hc"] { --line-strong: var(--line); }
 
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font); overflow-wrap: break-word; }
@@ -93,8 +96,10 @@
   .links { display: flex; gap: 14px; align-items: center; font-weight: 700; }
   .links a { color: var(--fg); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; padding: 4px 6px; }
   .links a:hover { color: var(--acc); }
-  .tools { display: flex; gap: 8px; align-items: center; }
-  .theme, .vision { display: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+  .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .langs { display: flex; gap: 4px; font-weight: 700; }
+  .langs a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--fg); }
+  .theme, .vision { display: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card);
     color: var(--fg); place-items: center; cursor: pointer; padding: 0; box-shadow: var(--shadow); }
   .js .theme, .js .vision { display: grid; }
   .vision[aria-pressed="true"] { border: 2px solid var(--acc); color: var(--green-ink); }
@@ -120,7 +125,7 @@
   main { padding: 14px 16px 36px; }
   search.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
   search.bar label { color: var(--mut); font-size: .88rem; font-weight: 600; }
-  input[type=search] { font: inherit; padding: 7px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); flex: 1 1 220px; max-width: 340px; }
+  input[type=search] { font: inherit; padding: 7px 10px; min-height: 40px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); flex: 1 1 220px; max-width: 340px; }
   @media (pointer: coarse) { input[type=search] { min-height: 44px; } }
 
   .table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overscroll-behavior: contain; margin-bottom: 12px; }
@@ -143,7 +148,7 @@
   .card b { display: block; font-size: 1.4rem; }
   .card span { color: var(--mut); font-size: .84rem; }
   ul.plans { margin: 0; padding-left: 16px; }
-  button.lnk { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--acc); cursor: pointer; padding: 5px 10px; min-height: 36px; font: inherit; font-weight: 600; }
+  button.lnk { background: none; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--acc); cursor: pointer; padding: 5px 10px; min-height: 36px; font: inherit; font-weight: 600; }
   button.lnk:hover { border-color: var(--acc); }
   @media (pointer: coarse) { button.lnk { min-height: 44px; } }
   .op-panel { margin-top: 14px; border: 2px solid var(--acc); border-radius: 10px; padding: 12px 14px; background: var(--soft); }
@@ -179,6 +184,10 @@
       <a href="/grupo">O grupo</a>
     </nav>
     <div class="tools">
+      <nav class="langs" aria-label="Idioma">
+        <a href="/">PT</a>
+        <a href="/en" lang="en" hreflang="en">EN</a>
+      </nav>
       <button class="theme" type="button" id="theme" aria-label="Tema claro. Mudar para tema escuro"
         data-to-dark="Tema claro. Mudar para tema escuro" data-to-light="Tema escuro. Mudar para tema claro"
         data-to-sys-dark="Tema claro manual. Voltar ao tema escuro do sistema" data-to-sys-light="Tema escuro manual. Voltar ao tema claro do sistema" aria-pressed="false">
@@ -195,17 +204,20 @@
   <div class="head-inner">
     <h1 id="conteudo" tabindex="-1">O que o ohmigo está a servir</h1>
     <p class="intro">Estes são os dados públicos brutos que as ferramentas do ohmigo consultam (NAP, MOBI.E, ceme-v2 e ofertas diretas). O preço de cada sessão varia com a bateria, a potência e a hora.</p>
-    <p class="meta" id="meta">A carregar…</p>
+    <p class="intro">Esta página só existe em português: PT e EN abrem a página inicial. <span lang="en">This page is only available in Portuguese.</span></p>
+    <p class="meta" id="meta" role="status">A carregar…</p>
+    <p><button type="button" class="lnk" id="retry" data-retry hidden>Tentar outra vez</button></p>
     <div id="tabs" class="tablist" role="tablist" aria-label="Secções de dados"></div>
   </div>
 </header>
 <main>
+  <noscript><p>Esta página precisa de JavaScript. Os mesmos dados estão em <a href="/dados.json">/dados.json</a>.</p></noscript>
   <search id="search-bar" class="bar" hidden>
     <label for="q">Filtrar:</label>
     <input type="search" id="q" placeholder="Nome, CEME, operador…">
     <span id="shown" class="mut" role="status"></span>
   </search>
-  <div id="app" role="tabpanel" aria-labelledby="tab-resumo"></div>
+  <div id="app" role="tabpanel" aria-labelledby="tab-resumo" aria-busy="true"></div>
 </main>
 <footer>
   <nav class="foot-nav" aria-label="Ligações do rodapé">
@@ -254,7 +266,14 @@ function nav() {
 function drawBody() {
   const app = $('#app');
   if (app.setAttribute) app.setAttribute('aria-labelledby', `tab-${tab}`);
+  // Redrawing replaces the focused "postos"/"fechar" button, which would drop
+  // focus to the page: give it to the same operator's button in the table.
+  const old = document.activeElement?.closest?.('#app [data-op]');
   app.innerHTML = cemeStale() + TABS[tab].render(fold(q));
+  if (!old) return;
+  const row = [...app.querySelectorAll('button[aria-expanded]')].find(b => b.dataset.op === old.dataset.op);
+  // Scroll only when coming from the panel's "fechar", far below the row.
+  (row ?? $('#conteudo'))?.focus({ preventScroll: old.hasAttribute('aria-expanded') });
 }
 function draw() {
   nav();
@@ -458,6 +477,7 @@ function notas(f) {
 }
 
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-retry]')) return load();
   const t = e.target.closest('[data-t]');
   if (t) { tab = t.dataset.t; q = ''; location.hash = tab; draw();
     // draw() replaced the button, so focus would fall back to the page.
@@ -503,20 +523,49 @@ document.addEventListener('keydown', e => {
     if (focused) { focused.focus(); if (focused.scrollIntoView) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
 });
+// Back and Forward change the hash only; the tab has to follow it.
+globalThis.addEventListener?.('hashchange', () => {
+  const t = location.hash.slice(1) || 'resumo';
+  if (!D || t === tab || !Object.hasOwn(TABS, t)) return;
+  const onTabs = document.activeElement?.closest?.('#tabs');
+  tab = t; q = ''; draw();
+  if (onTabs) $(`#tabs [data-t="${tab}"]`)?.focus();
+});
 document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; drawBody(); } });
 
-fetch('/dados.json').then(r => {
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
-}).then(d => {
-  D = d;
-  if (!Object.hasOwn(TABS, tab)) tab = 'resumo';
-  $('#meta').textContent = `ohmigo ${d.version} · dataset de ${new Date(d.dataAsOf).toLocaleString('pt-PT')} · gerado ${new Date(d.now).toLocaleString('pt-PT')}`;
-  draw();
-}).catch(e => {
-  console.error(e);
-  $('#meta').innerHTML = '<span class="err">Não foi possível carregar os dados. Tenta outra vez daqui a pouco.</span>';
-});
+let loading = false;
+function load() {
+  if (loading) return;
+  loading = true;
+  $('#meta').textContent = 'A carregar…';
+  $('#app')?.setAttribute?.('aria-busy', 'true');
+  fetch('/dados.json').then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }).then(d => {
+    D = d;
+    // The hash may have changed while this was loading.
+    const h = location.hash.slice(1);
+    tab = Object.hasOwn(TABS, h) ? h : 'resumo';
+    $('#meta').textContent = `ohmigo ${d.version} · dataset de ${new Date(d.dataAsOf).toLocaleString('pt-PT')} · gerado ${new Date(d.now).toLocaleString('pt-PT')}`;
+    draw();
+    const retry = $('#retry');
+    if (retry) {
+      // Hiding the focused button would drop focus to the page.
+      if (document.activeElement === retry) $('#conteudo')?.focus();
+      retry.hidden = true;
+    }
+  }).catch(e => {
+    console.error(e);
+    $('#meta').innerHTML = '<span class="err">Não foi possível carregar os dados. Tenta outra vez daqui a pouco.</span>';
+    const retry = $('#retry');
+    if (retry) retry.hidden = false;
+  }).finally(() => {
+    loading = false;
+    $('#app')?.removeAttribute?.('aria-busy');
+  });
+}
+load();
 </script>
 <!-- prefs: shared theme, vision and storage-sync script (PREFS_SCRIPT), put here by src/site.js -->
 </body>
