@@ -604,6 +604,11 @@ export async function quotePoint(hit, car, opts = {}) {
     : t('assume.startOnly', { from: base.session.startLocal }));
   if (opts.monthKwhLost) base.assumptions.push(t('assume.monthKwhLost'));
   if (sim.staleSince) base.assumptions.push(t('assume.cemeStale', { minutes: Math.ceil((Date.now() - sim.staleSince) / 60_000) }));
+  // opc.js keeps a copy of ceme-v2's table for prices that don't go through
+  // it (the ad hoc price too, below, even when no CEME tariff is shown): a
+  // difference means one of the two changed alone.
+  const simVat = sim.data.find(q => typeof q.vat === 'number')?.vat;
+  if (simVat != null && simVat !== vatFor(base.region)) warnVatDrift(base.region, simVat);
   const byCard = priv && !site.public;
   const quotes = eligible(byCard ? cardOnly(sim.data) : sim.data, audiences, tariffIds);
   if (byCard) base.assumptions.push(t('assume.privateCard'));
@@ -629,9 +634,6 @@ export async function quotePoint(hit, car, opts = {}) {
   if (point.level == null) base.assumptions.push(t('assume.levelUnknown'));
 
   const vat = ceme.vat; // the region's VAT multiplier, e.g. 1.23 on the mainland
-  // opc.js keeps a copy of ceme-v2's table for prices that don't go through
-  // it: a difference means one of the two changed alone.
-  if (typeof vat === 'number' && vat !== vatFor(base.region)) warnVatDrift(base.region, vat);
   const { plan, source, type, adhocOnly } = priv ? { plan: null, source: null } : feePlan(point, lp);
   let opc = { low: 0, high: 0, parts: null };
   if (plan) opc = opcCost(plan, { kwh: session.kwh, minutes: pluggedMinutes });

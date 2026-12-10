@@ -92,7 +92,7 @@ const okFee = eur => Number.isFinite(eur) && eur >= 0 && eur <= 5;
 
 export async function parseStatus(chunks) {
   const points = new Map();
-  let publicationTime = null;
+  let publicationTime = null, badTime = false;
   const p = new SaxesParser({ xmlns: true });
   const stack = [];
   let text = '';
@@ -122,7 +122,7 @@ export async function parseStatus(chunks) {
     stack.pop();
     const v = textOverflow ? '' : text.trim();
     switch (n.local) {
-      case 'publicationTime': if (stack.length === 1 && v) publicationTime = isoTime(v); break;
+      case 'publicationTime': if (stack.length === 1 && v) { publicationTime = isoTime(v); badTime = !publicationTime; } break;
       case 'status':
         if (point) point.status = v;
         break;
@@ -157,7 +157,7 @@ export async function parseStatus(chunks) {
   }
   p.close();
   if (err) throw err;
-  return { publicationTime, points, otherStatuses };
+  return { publicationTime, badTime, points, otherStatuses };
 }
 
 // Parses the archive's status file (gzip or plain JSON, bytes in a Buffer):
@@ -260,6 +260,7 @@ export class LiveStatus {
     this.fetch = fetchImpl;
     this.points = new Map();
     this.publicationTime = null;
+    this.badTime = false;
     this.fetchedAt = null;
     this.etag = null;
     this.running = null;
@@ -365,6 +366,7 @@ export class LiveStatus {
     this.points = points;
     this.otherStatuses = otherStatuses;
     this.publicationTime = publicationTime;
+    this.badTime = false; // the age check above already refused a bad one
     this.archiveEtag = res.status === 304 ? this.archiveEtag : res.headers.get('etag');
     this.bytesLast = bytes;
     this.source = 'archive';
@@ -379,11 +381,14 @@ export class LiveStatus {
     });
     if (res.status === 304 && this.source === 'nap') { this.markFetched(); return; }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { publicationTime, points, otherStatuses } = await parseStatus(res.body);
+    const { publicationTime, badTime, points, otherStatuses } = await parseStatus(res.body);
     if (points.size < 1000) throw new Error(`only ${points.size} points parsed`);
     this.points = points;
     this.otherStatuses = otherStatuses;
     this.publicationTime = publicationTime;
+    // A time that is there but refused (2026-02-30) says nothing about the
+    // age: the data counts as outdated until a file with a real time comes.
+    this.badTime = badTime;
     this.etag = res.headers.get('etag');
     this.bytesLast = Number(res.headers.get('content-length')) || null;
     this.source = 'nap';
@@ -422,7 +427,7 @@ export class LiveStatus {
       // the copy is fresh, what it says isn't.
       // Past the TTL with its jitter plus one publish cycle: a fresh copy can
       // carry that much age on top, so a normal one doesn't read as a stall.
-      outdated: ageMs != null && (!this.fresh() || ageMs > this.ttlMs * 1.1 + PUBLISH_MS),
+      outdated: ageMs != null && (this.badTime || !this.fresh() || ageMs > this.ttlMs * 1.1 + PUBLISH_MS),
       checkedAt: this.fetchedAt && new Date(this.fetchedAt).toISOString(),
       fresh: this.fresh(),
       refreshing: !!this.running,

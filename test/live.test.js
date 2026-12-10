@@ -207,6 +207,19 @@ test('note: a stalled publisher shows even though every 304 keeps our copy fresh
   assert.ok(noteMin(live.snapshot()) >= 120);
 });
 
+test('note: a NAP time that is there but impossible counts as outdated', limit, async () => {
+  const stub = stubFetch();
+  stub.publishedAt = '2026-02-30T12:00:00Z';
+  const live = new LiveStatus({ ttlMs: 60_000, maxStaleMs: 0, waitMs: LONG_WAIT, fetchImpl: stub.impl });
+  await live.ensure();
+  assert.equal(live.info().publishedAt, null);
+  assert.equal(live.info().outdated, true);
+  stub.publishedAt = new Date().toISOString();
+  live.freshUntil = 0;
+  await live.ensure();
+  assert.equal(live.info().outdated, false);
+});
+
 test('note: a publication time that does not parse falls back on our last check', limit, async () => {
   const { live } = await withCopy(20 * 60_000);
   live.publicationTime = 'T';
