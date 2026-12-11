@@ -52,7 +52,7 @@ nap-dashboard writes this file, and its [`docs/network-model.md`](https://github
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "generatedAt": "2026-10-28T16:55:50+00:00",
   "sites": [{
     "id": "IOY-ALB-00019", "code": "ALB-00019",
@@ -101,7 +101,7 @@ nap-dashboard writes this file, and its [`docs/network-model.md`](https://github
 - `accessibility`: the NAP's own DATEX II accessibility values, `|`-joined ("disabilityAccessible"). `wheelchair()` in `src/data.js` reads it first, then OpenStreetMap's `wheelchair`; the `wheelchair` filter keeps yes and limited.
 - `places`: the named places from OpenStreetMap the site is in or right beside, most important first: `[{ "name": "MarShopping", "type": "mall", "osm": "way/191497844", "m": 24 }]`. `m` is metres to the place's outline (0 = inside). OSM never says which mall a charger belongs to, so nap-dashboard works it out (`scripts/osm_places.py` there: point in polygon, a small radius that depends on the type). That's why a charger can be "at" a mall and actually be in the street beside it, and why the assistant is told to say "at or beside". Optional; `src/clean.js` lists the types and limits it accepts. `lookup_charger` searches the names, so "Mar Shopping" finds the chargers there though none is named so.
 - `stationAreas` (top level, next to `sites`): the locations nap-dashboard groups sites into, with the rules in the Architecture repo (`Docs/hubs.md`). A station area (`EST-w…`) is the OSM area around one group of chargers, named after the shopping centre or service area it is in. Each lists its `sites`. `locationsOf` (`src/data.js`) gives each site a `location`, its station area, whose name `lookup_charger` searches, so "Galp Colombo" finds the Galp sites there that the NAP names only by their code. `lookup_charger` also returns `locations`: for the location of each site shown, every operator there with its sites, sockets and top power, so the assistant can compare them; "Colombo" shows each of its station areas. The model used to have `hubs` too (places holding several station areas); they were dropped, and `hubs` is ignored if present. Optional: without them nothing changes.
-- `schema`: bumped by nap-dashboard when the format changes incompatibly. ohmigo refuses a schema it doesn't know, rather than misreading it.
+- `schema`: bumped by nap-dashboard when the format changes incompatibly. ohmigo reads 1 and 2 (2 is 1 without `hubs`) and refuses any other, rather than misreading it.
 
 ## Third-party text
 

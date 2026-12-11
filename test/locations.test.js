@@ -39,6 +39,9 @@ test('a site takes its station area as location; an old model\'s hubs are ignore
   assert.equal(ods.siteById.get('GLP-LSB-00516').location.id, 'EST-w2');
   assert.equal(ods.siteById.get('CAP-LSB-00379').location, undefined);
   assert.equal(ods.locations.has('HUB-w9'), false);
+  // Schema 2 is schema 1 without hubs.
+  assert.equal(new Dataset({ ...raw(), schema: 2 }).siteById.get('GLP-LSB-00516').location.id, 'EST-w2');
+  assert.throws(() => Dataset.check({ ...raw(), schema: 3 }), /schema 3/);
 });
 
 test("the location's name finds the sites named only by their code", () => {

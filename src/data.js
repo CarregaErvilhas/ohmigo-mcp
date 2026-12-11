@@ -83,9 +83,10 @@ import { fold } from './text.js';
 const NO_OPC_TARIFF_MAX = 20;
 
 export const DEFAULT_URL = 'https://proximacentauri.ocarroeletrico.com/chargers.json';
-// The dataset format this code understands. nap-dashboard bumps SCHEMA in
-// ohmigo_dataset.py when the format changes incompatibly.
-const SCHEMA = 1;
+// The dataset formats this code understands. nap-dashboard bumps SCHEMA in
+// ohmigo_dataset.py when the format changes incompatibly. 2 is 1 without hubs,
+// which this code no longer reads.
+const SCHEMAS = [1, 2];
 // resolvePlace: shortest name it tries, and the share of all sites past which
 // a partial match is too generic to be a place (Lisboa, the biggest city, is
 // ~10 %).
@@ -201,7 +202,7 @@ export class Dataset {
   // Refuses a file from a format we don't know, instead of misreading it.
   static check(raw, { minSites = 1 } = {}) {
     const schema = raw.schema ?? 1;
-    if (schema !== SCHEMA) throw new Error(`dataset schema ${schema}, this server reads ${SCHEMA}`);
+    if (!SCHEMAS.includes(schema)) throw new Error(`dataset schema ${schema}, this server reads ${SCHEMAS.join(' or ')}`);
     if (!Array.isArray(raw.sites) || !raw.sites.length) throw new Error('dataset has no sites');
     if (raw.sites.length < minSites) throw new DatasetRefused(`dataset has only ${raw.sites.length} sites, under the floor of ${minSites}`);
     const ds = new Dataset(raw);
