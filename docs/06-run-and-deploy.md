@@ -101,6 +101,8 @@ The readiness check is `/healthz`, which only needs the 200 of the summary. Boot
 
 Open a pull request into `main` and merge it (direct pushes are blocked by the `main` ruleset, and the `test` check must pass). Zerops is connected to this repo (service `mcp` → Build, Deploy, Run Pipeline Settings: push to `main`, setup `mcp`) and builds and deploys on every merge, in about two minutes. No Zerops credential lives in GitHub. A deploy that fails its readiness check is dropped and the previous version keeps serving.
 
+A release that reads only schema 1 can't start from a schema 2 dataset: it refuses it at boot. Rolling back across the schema 2 cutover therefore needs a schema 1 artifact at the old instance's `DATASET_PATH`/`DATASET_URL`, checked to load, not just the previous build. An already running instance keeps serving either way; the artifact is for a replacement that has to cold-start.
+
 By hand, only as a last resort, from a clean copy of `main`:
 
 ```bash

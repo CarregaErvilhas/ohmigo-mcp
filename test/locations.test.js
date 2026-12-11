@@ -1,6 +1,6 @@
-// Hubs and charging stations from the dataset (data.js locationsOf): a site
-// is found by its location's name, and lookup_charger sets the operators at
-// one location side by side.
+// Charging stations from the dataset (data.js locationsOf): a site is found
+// by its location's name, and lookup_charger sets the operators at the
+// locations shown side by side.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Dataset } from '../src/data.js';
@@ -23,20 +23,25 @@ const raw = () => ({
     site('EDP-PRT-00001', 'EDP Comercial', 'EDPC', 50, { city: 'Porto' }),
   ],
   stationAreas: [
-    { id: 'EST-w1', name: 'Centro Comercial Colombo', sites: ['EDP-LSB-00798', 'EDP-LSB-00799'], hub: 'HUB-w9' },
-    { id: 'EST-w2', name: 'Centro Comercial Colombo', sites: ['GLP-LSB-00516', 'GLP-LSB-00517'], hub: 'HUB-w9' },
+    { id: 'EST-w1', name: 'Centro Comercial Colombo', sites: ['EDP-LSB-00798', 'EDP-LSB-00799'] },
+    { id: 'EST-w2', name: 'Centro Comercial Colombo', sites: ['GLP-LSB-00516', 'GLP-LSB-00517'] },
   ],
-  hubs: [{ id: 'HUB-w9', name: 'Centro Comercial Colombo', kind: 'mall',
-    sites: ['EDP-LSB-00798', 'EDP-LSB-00799', 'GLP-LSB-00516', 'GLP-LSB-00517', 'CAP-LSB-00379'] }],
 });
 
-test('a site takes its hub as location, else its station area', () => {
+test('a site takes its station area as location; an old model\'s hubs are ignored', () => {
   const ds = new Dataset(raw());
-  assert.deepEqual(ds.siteById.get('GLP-LSB-00516').location, { id: 'HUB-w9', level: 'hub', name: 'Centro Comercial Colombo' });
+  assert.deepEqual(ds.siteById.get('GLP-LSB-00516').location, { id: 'EST-w2', level: 'stationArea', name: 'Centro Comercial Colombo' });
   assert.equal(ds.siteById.get('EDP-PRT-00001').location, undefined);
-  const noHub = raw();
-  noHub.hubs = [];
-  assert.equal(new Dataset(noHub).siteById.get('GLP-LSB-00516').location.id, 'EST-w2');
+  const old = raw();
+  old.hubs = [{ id: 'HUB-w9', name: 'Centro Comercial Colombo', kind: 'mall',
+    sites: ['EDP-LSB-00798', 'EDP-LSB-00799', 'GLP-LSB-00516', 'GLP-LSB-00517', 'CAP-LSB-00379'] }];
+  const ods = new Dataset(old);
+  assert.equal(ods.siteById.get('GLP-LSB-00516').location.id, 'EST-w2');
+  assert.equal(ods.siteById.get('CAP-LSB-00379').location, undefined);
+  assert.equal(ods.locations.has('HUB-w9'), false);
+  // Schema 2 is schema 1 without hubs.
+  assert.equal(new Dataset({ ...raw(), schema: 2 }).siteById.get('GLP-LSB-00516').location.id, 'EST-w2');
+  assert.throws(() => Dataset.check({ ...raw(), schema: 3 }), /schema 3/);
 });
 
 test("the location's name finds the sites named only by their code", () => {
@@ -48,7 +53,6 @@ test("the location's name finds the sites named only by their code", () => {
 
 test('a dataset without locations works as before', () => {
   const old = raw();
-  delete old.hubs;
   delete old.stationAreas;
   const ds = new Dataset(old);
   assert.equal(ds.locations.size, 0);
@@ -60,35 +64,34 @@ test('lookup_charger lists every operator at the location of the sites shown', a
   const ds = new Dataset(raw());
   const hits = ds.lookup('Galp Colombo', { limit: Infinity }).results;
   const [loc] = locationsTable(ds, hits);
-  assert.equal(loc.id, 'HUB-w9');
-  assert.equal(loc.sites, 5);
-  assert.deepEqual(loc.operators.map(o => [o.operator, o.sites, o.sockets, o.maxKw]),
-    [['Galp Power OPC', 2, 4, 22], ['EDP Comercial', 2, 4, 11], ['Capwatt Services, S.A.', 1, 2, 150]]);
+  assert.equal(loc.id, 'EST-w2');
+  assert.equal(loc.sites, 2);
+  assert.deepEqual(loc.operators.map(o => [o.operator, o.sites, o.sockets, o.maxKw]), [['Galp Power OPC', 2, 4, 22]]);
+  // "Colombo" shows both station areas, so their operators sit side by side.
+  const both = locationsTable(ds, ds.lookup('Colombo', { limit: Infinity }).results);
+  assert.deepEqual(both.map(l => l.id).sort(), ['EST-w1', 'EST-w2']);
   assert.equal(locationsTable(ds, ds.lookup('Porto', { limit: Infinity }).results), undefined);
 });
 
-test("lookup_charger shows the location's photos, a hub's with its station areas'", async () => {
+test("lookup_charger shows the location's photos", async () => {
   const withPhotos = raw();
   const ph = (n, credit) => ({ src: `https://pictures.ocarroeletrico.com/L-${n}.thumb.jpg`, page: `https://olhaoposto.ocarroeletrico.com/p/${n}`, credit, license: 'CC BY-SA 4.0' });
-  withPhotos.hubs[0].stationAreas = ['EST-w1', 'EST-w2'];
-  withPhotos.hubs[0].photos = [ph(1, 'Ana')];
   withPhotos.stationAreas[1].photos = [ph(2, 'Rui'), { src: '../evil.jpg' }];
   const ds = new Dataset(withPhotos);
-  assert.deepEqual(ds.locations.get('HUB-w9').photos.map(p => p.credit), ['Ana', 'Rui']);
   assert.deepEqual(ds.locations.get('EST-w2').photos.map(p => p.credit), ['Rui']);
   assert.equal(ds.locations.get('EST-w1').photos, undefined);
   const s = ds.siteById.get('GLP-LSB-00516');
-  assert.deepEqual(s.locationPhotos.map(p => p.credit), ['Ana', 'Rui']);
+  assert.deepEqual(s.locationPhotos.map(p => p.credit), ['Rui']);
   assert.equal(ds.siteById.get('EDP-PRT-00001').locationPhotos, undefined);
   // Not in what find_chargers shows for each site.
-  assert.deepEqual(s.location, { id: 'HUB-w9', level: 'hub', name: 'Centro Comercial Colombo' });
+  assert.deepEqual(s.location, { id: 'EST-w2', level: 'stationArea', name: 'Centro Comercial Colombo' });
 });
 
 test('lookup_charger: a location photo says it is of the location, never of this site', async () => {
   const { sitePhotos } = await import('../src/mcp.js');
   const withPhotos = raw();
   withPhotos.stationAreas[1].photos = [{ src: 'https://pictures.ocarroeletrico.com/L-2.thumb.jpg', page: 'https://olhaoposto.ocarroeletrico.com/p/2', credit: 'Rui', license: 'CC BY-SA 4.0' }];
-  const ds = new Dataset({ ...withPhotos, hubs: [] });
+  const ds = new Dataset(withPhotos);
   const [p] = sitePhotos(ds.siteById.get('GLP-LSB-00516'));
   assert.equal(p.kind, 'location');
   assert.equal(p.location, 'Centro Comercial Colombo');

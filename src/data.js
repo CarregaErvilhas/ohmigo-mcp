@@ -22,13 +22,13 @@
 // = inside), worked out by nap-dashboard; OSM doesn't say which a charger is at.
 // All of this is third-party text and numbers: see clean.js for what's kept.
 //
-// `stationAreas` and `hubs` (optional, Architecture Docs/hubs.md): the
-// locations nap-dashboard groups sites into. A station area (EST-w…) is the
-// OSM area around one group of chargers; a hub (HUB-w…) a place such as a
-// shopping centre with several of them, usually of several operators. Each
-// site gets `location` (its hub, else its station area): "Colombo" then finds
-// the Galp sites there, which only carry a code, and lookup_charger can set
-// the operators at one place side by side.
+// `stationAreas` (optional, Architecture Docs/hubs.md): the locations
+// nap-dashboard groups sites into. A station area (EST-w…) is the OSM area
+// around one group of chargers, named after the shopping centre or service
+// area it is in. Each site gets `location` (its station area): "Colombo" then
+// finds the Galp sites there, which only carry a code, and lookup_charger can
+// set the operators at the station areas it shows side by side. The model had
+// a level above (hubs); it was dropped, and `hubs` is no longer read.
 //
 // The sites fit in memory easily, and the linear scan that filters them per
 // query takes a few milliseconds, so that scan has no spatial index. Grouping
@@ -83,9 +83,10 @@ import { fold } from './text.js';
 const NO_OPC_TARIFF_MAX = 20;
 
 export const DEFAULT_URL = 'https://proximacentauri.ocarroeletrico.com/chargers.json';
-// The dataset format this code understands. nap-dashboard bumps SCHEMA in
-// ohmigo_dataset.py when the format changes incompatibly.
-const SCHEMA = 1;
+// The dataset formats this code understands. nap-dashboard bumps SCHEMA in
+// ohmigo_dataset.py when the format changes incompatibly. 2 is 1 without hubs,
+// which this code no longer reads.
+const SCHEMAS = [1, 2];
 // resolvePlace: shortest name it tries, and the share of all sites past which
 // a partial match is too generic to be a place (Lisboa, the biggest city, is
 // ~10 %).
@@ -201,7 +202,7 @@ export class Dataset {
   // Refuses a file from a format we don't know, instead of misreading it.
   static check(raw, { minSites = 1 } = {}) {
     const schema = raw.schema ?? 1;
-    if (schema !== SCHEMA) throw new Error(`dataset schema ${schema}, this server reads ${SCHEMA}`);
+    if (!SCHEMAS.includes(schema)) throw new Error(`dataset schema ${schema}, this server reads ${SCHEMAS.join(' or ')}`);
     if (!Array.isArray(raw.sites) || !raw.sites.length) throw new Error('dataset has no sites');
     if (raw.sites.length < minSites) throw new DatasetRefused(`dataset has only ${raw.sites.length} sites, under the floor of ${minSites}`);
     const ds = new Dataset(raw);
@@ -471,31 +472,26 @@ export function cardPayment(site) {
   return { value, nap, osm, disagree: nap !== null && osm !== null && nap !== osm };
 }
 
-// id -> { id, level: 'hub' | 'stationArea', name, sites: [site], photos }, and
-// each site's `location` ({ id, level, name }). A hub without a name (a car
-// park) goes by its address. Names are OSM's: cleaned like the other
-// third-party text. `photos` are olh'o'posto's «Local» ones (the location as a
-// whole: the way in, the overview; nap-dashboard's ohmigo_dataset.py), cleaned
-// like a site's; a hub's own first, then its station areas'.
-const LOCATION_ID = /^(HUB|EST)-[wr]\d+$/;
+// id -> { id, level: 'stationArea', name, sites: [site], photos }, and each
+// site's `location` ({ id, level, name }). Names are OSM's: cleaned like the
+// other third-party text. `photos` are olh'o'posto's «Local» ones (the location
+// as a whole: the way in, the overview; nap-dashboard's ohmigo_dataset.py),
+// cleaned like a site's.
+const LOCATION_ID = /^EST-[wr]\d+$/;
 export function locationsOf(raw, siteById) {
   const out = new Map();
   const add = (x, level) => {
     if (!x || !LOCATION_ID.test(String(x.id)) || !Array.isArray(x.sites)) return;
-    const name = cleanText(x.name, 120) ?? cleanText([x.address, x.city].filter(Boolean).join(', '), 120) ?? null;
+    const name = cleanText(x.name, 120) ?? null;
     const sites = x.sites.map(id => (typeof id === 'string' ? siteById.get(cleanId(id)) : undefined)).filter(Boolean);
     const photos = cleanPhotos(x.photos, PHOTOS_MAX, {}) ?? [];
-    if (sites.length >= 2) out.set(x.id, { id: x.id, level, name, sites, photos, areas: Array.isArray(x.stationAreas) ? x.stationAreas : [] });
+    if (sites.length < 2) return;
+    const loc = { id: x.id, level, name, sites };
+    if (photos.length) loc.photos = photos;
+    out.set(x.id, loc);
   };
-  for (const h of Array.isArray(raw.hubs) ? raw.hubs : []) add(h, 'hub');
   for (const a of Array.isArray(raw.stationAreas) ? raw.stationAreas : []) add(a, 'stationArea');
   for (const loc of out.values()) {
-    const all = [...loc.photos, ...loc.areas.flatMap(id => out.get(id)?.photos ?? [])].slice(0, PHOTOS_MAX);
-    delete loc.areas;
-    if (all.length) loc.photos = all; else delete loc.photos;
-  }
-  // The hub first: it is the place the driver names.
-  for (const loc of [...out.values()].sort((a, b) => (a.level === 'hub' ? 0 : 1) - (b.level === 'hub' ? 0 : 1))) {
     for (const site of loc.sites) {
       if (site.location) continue;
       site.location = { id: loc.id, level: loc.level, name: loc.name };
