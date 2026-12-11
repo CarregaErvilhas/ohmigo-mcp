@@ -589,7 +589,7 @@ function siteCard(h, live, t, audiences = [], notes = [], carVolts, usage) {
   };
 }
 
-// The hubs and charging stations the sites shown belong to (data.js
+// The charging stations the sites shown belong to (data.js
 // locationsOf), each with every operator there: all the location's sites, not
 // only the ones shown, so the assistant can set the operators at one place
 // side by side ("which is cheaper at the Colombo?") and price each with
