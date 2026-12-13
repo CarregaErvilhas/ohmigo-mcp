@@ -28,7 +28,7 @@ import { chargers, dump, forgetDump } from './dump.js';
 import { createServer, QA } from './mcp.js';
 import { unknownNetworks } from './promos.js';
 import { SiteUsage } from './usage.js';
-import { DADOS_HTML, FONT_FILES, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL } from './site.js';
+import { DADOS_HTML, FONT_FILES, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL, VIZINHO_FILES } from './site.js';
 import { INDEXNOW_KEY, indexNowSubmit } from './indexnow.js';
 import { statsSummary } from './stats.js';
 import { COMMIT, SOURCE_URL, VERSION } from './version.js';
@@ -177,15 +177,15 @@ const sendImage = (req, res, type, body) => {
 };
 
 // Hoisted: SITE_HEADERS above uses it too.
-function csp(scriptSrc) {
-  return `default-src 'self'; script-src ${scriptSrc}; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+function csp(scriptSrc, styleSrc = "'unsafe-inline'") {
+  return `default-src 'self'; script-src ${scriptSrc}; style-src ${styleSrc}; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 }
 // Inline scripts allowed by hash instead of 'unsafe-inline'. <script> with no
 // attributes skips the JSON blocks, which browsers don't run. Change a script
 // and its hash follows. The landing page's script is the same in both languages.
 const inlineScripts = html => [...new Set([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`))].join(' ');
-const LANDING_HEADERS = { ...SITE_HEADERS, 'content-security-policy': csp(inlineScripts(Object.values(PAGES).join(''))) };
+const LANDING_HEADERS = { ...SITE_HEADERS, 'content-security-policy': csp(`'self' ${inlineScripts(Object.values(PAGES).join(''))}`, "'self' 'unsafe-inline'") };
 // Privacy, support and terms, also rendered at boot, one copy per URL
 // (src/site.js). Directories and assistants' review forms want a stable URL
 // for each. Their only script is the landing page's theme script, allowed by
@@ -302,6 +302,11 @@ async function handle(req, res) {
   if (FONT_FILES[url.pathname] && get) {
     const f = FONT_FILES[url.pathname];
     res.writeHead(200, { 'content-type': f.type, 'content-length': f.body.length, 'cache-control': 'public, max-age=86400', 'cross-origin-resource-policy': 'same-origin', 'x-content-type-options': 'nosniff' });
+    return res.end(req.method === 'HEAD' ? undefined : f.body);
+  }
+  if (VIZINHO_FILES[url.pathname] && get) {
+    const f = VIZINHO_FILES[url.pathname];
+    res.writeHead(200, { 'content-type': f.type, 'content-length': f.body.length, 'cache-control': 'public, max-age=3600', 'cross-origin-resource-policy': 'same-origin', 'x-content-type-options': 'nosniff' });
     return res.end(req.method === 'HEAD' ? undefined : f.body);
   }
   if ((LEGAL_PAGES[url.pathname] || GROUP_PAGES[url.pathname]) && get) {

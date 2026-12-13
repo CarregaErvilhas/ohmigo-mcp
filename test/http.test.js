@@ -698,8 +698,14 @@ test('http: privacy, support and terms, one rendered copy per URL', async () => 
     assert.ok(html.includes(`<link rel="canonical" href="https://ohmigo.ocarroeletrico.com${path}">`), path);
     assert.match(r.headers.get('content-security-policy'), /script-src 'sha256-[^' ]+' 'sha256-[^' ]+'(;|$)/, path);
   }
-  // The landing page still runs its own script.
-  assert.match((await fetch(`${base}/`)).headers.get('content-security-policy'), /script-src 'sha256-/);
+  // The landing page runs its inline scripts and the same-origin vizinho widget.
+  const landingCsp = (await fetch(`${base}/`)).headers.get('content-security-policy');
+  assert.match(landingCsp, /script-src 'self' 'sha256-/);
+  assert.match(landingCsp, /style-src 'self' 'unsafe-inline'/);
+  for (const p of ['/vizinho.js', '/vizinho.css', '/group.json']) {
+    const r = await fetch(`${base}${p}`);
+    assert.equal(r.status, 200, p);
+  }
   // A home link from these pages asks for the language it is already in.
   assert.equal((await fetch(`${base}/?lang=pt`, { redirect: 'manual' })).status, 200);
   assert.equal((await fetch(`${base}/en?lang=en`, { redirect: 'manual' })).status, 200);

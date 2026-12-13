@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { CTA, DADOS_HTML, FONT_FILES, GROUP, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, GROUP_STRINGS, LEGAL, LEGAL_PAGES, OG_IMAGE_URL, PAGES, PREFS_SCRIPT, SITEMAP, THEME_SCRIPT } from '../src/site.js';
+import { CTA, DADOS_HTML, FONT_FILES, GROUP, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, GROUP_STRINGS, LEGAL, LEGAL_PAGES, OG_IMAGE_URL, PAGES, PREFS_SCRIPT, SITEMAP, THEME_SCRIPT, VIZINHO_FILES } from '../src/site.js';
 
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const S = JSON.parse(html.match(/<script type="application\/json" id="strings">([\s\S]*?)<\/script>/)[1]);
@@ -367,8 +367,9 @@ test('brand: the mascots and fonts served are the submodule\'s, with no copy in 
   const brand = path => readFileSync(new URL(`../brand/${path}`, import.meta.url));
   for (const [path, { body }] of Object.entries(GROUP_IMAGES)) assert.deepEqual(body, brand(path.slice(1)), path);
   for (const [path, { body }] of Object.entries(FONT_FILES)) assert.deepEqual(body, brand(path.slice(1)), path);
+  for (const [path, { body }] of Object.entries(VIZINHO_FILES)) assert.deepEqual(body, brand(path.slice(1)), path);
   for (const page of Object.values(PAGES)) assert.doesNotMatch(page.toString(), /install-bar|install-dialog|site\.webmanifest|data-install-/);
-  for (const copy of ['grupo', 'fonts', 'install.js']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
+  for (const copy of ['grupo', 'fonts', 'install.js', 'vizinho.js', 'vizinho.css', 'group.json']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
 });
 
 for (const [lang, path] of Object.entries(GROUP_PATHS)) {
