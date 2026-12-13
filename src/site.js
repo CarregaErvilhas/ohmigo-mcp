@@ -50,6 +50,12 @@ export const FONT_FILES = {
   '/fonts/nunito-latin.woff2': { type: 'font/woff2', body: brand('fonts/nunito-latin.woff2') },
   '/fonts/OFL-Nunito.txt': { type: 'text/plain; charset=utf-8', body: brand('fonts/OFL-Nunito.txt') },
 };
+// Shared cross-promotion widget assets, served straight from brand/.
+export const VIZINHO_FILES = {
+  '/vizinho.js': { type: 'application/javascript; charset=utf-8', body: brand('vizinho.js') },
+  '/vizinho.css': { type: 'text/css; charset=utf-8', body: brand('vizinho.css') },
+  '/group.json': { type: 'application/json; charset=utf-8', body: brand('group.json') },
+};
 // Shared theme, vision and cross-tab storage sync script for every site page.
 // Reads localized labels from #theme / #vision data-* attributes so secondary
 // pages stay free of #strings JSON payloads.
