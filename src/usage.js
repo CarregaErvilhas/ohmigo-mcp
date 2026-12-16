@@ -15,6 +15,7 @@
 // turned at once into one small summary per site (the shape siteHistory reads)
 // and dropped: the 256 files hold ~90 MB of JSON, the summaries a few MB.
 import { gunzip as gunzipCb } from 'node:zlib';
+import { internalHeaders } from './env.js';
 import { promisify } from 'node:util';
 import { DEFAULT_URL } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
@@ -119,7 +120,13 @@ export class SiteUsage {
   }
 
   async loadShard(xx) {
-    const res = await this.fetch(new URL(`${xx}.json.gz`, this.baseUrl), { redirect: 'error', signal: AbortSignal.timeout(this.timeoutMs) });
+    const url = new URL(`${xx}.json.gz`, this.baseUrl);
+    const headers = internalHeaders(url);
+    const res = await this.fetch(url, {
+      ...(Object.keys(headers).length ? { headers } : {}),
+      redirect: 'error',
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
     if (!res.ok) {
       await res.body?.cancel?.().catch(() => {});
       throw new Error(`site usage ${xx}: HTTP ${res.status}`);

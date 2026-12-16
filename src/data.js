@@ -40,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { PHOTOS_MAX, cleanId, cleanPhotos, cleanSite, cleanText, reportLine } from './clean.js';
 
 import { clusterPlaces, serviceAreas, sideFor } from './direction.js';
+import { internalHeaders } from './env.js';
 import { haversineKm, routeDistance } from './geo.js';
 import { siteOpen } from './hours.js';
 import { Index, markInferred, operatorKey } from './lookup.js';
@@ -180,7 +181,7 @@ export class Dataset {
     if (path) return Dataset.check(JSON.parse(await readFile(path, 'utf8')));
     const url = process.env.DATASET_URL || DEFAULT_URL;
     const res = await fetch(url, {
-      headers: etag ? revalidate(etag) : {},
+      headers: { ...(etag ? revalidate(etag) : {}), ...internalHeaders(url) },
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });

@@ -130,3 +130,42 @@ test('data: ampsSource says whether a socket\'s current was seen on OpenStreetMa
   ])] });
   assert.deepEqual(ds.sites[0].points.map(p => p.ampsSource), ['osm', 'osm', 'nap', undefined]);
 });
+
+test('data: Dataset.load attaches X-OCE-Internal only for proximacentauri when OCE_INTERNAL_SECRET is set', async t => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    seen.push({ url, headers: opts?.headers, redirect: opts?.redirect });
+    return new Response(null, { status: 304 });
+  });
+  const saved = {
+    DATASET_PATH: process.env.DATASET_PATH,
+    DATASET_URL: process.env.DATASET_URL,
+    OCE_INTERNAL_SECRET: process.env.OCE_INTERNAL_SECRET,
+  };
+  t.after(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+  delete process.env.DATASET_PATH;
+
+  // Without secret: no header.
+  process.env.DATASET_URL = 'https://proximacentauri.ocarroeletrico.com/chargers.json';
+  delete process.env.OCE_INTERNAL_SECRET;
+  assert.equal(await Dataset.load({ etag: '"abc"' }), null);
+  assert.equal(seen[0].headers['X-OCE-Internal'], undefined);
+  assert.equal(seen[0].headers['if-none-match'], '"abc"');
+  assert.equal(seen[0].redirect, 'error');
+
+  // With secret on proximacentauri: header attached.
+  process.env.OCE_INTERNAL_SECRET = 'internal-xyz';
+  assert.equal(await Dataset.load({ etag: '"abc"' }), null);
+  assert.equal(seen[1].headers['X-OCE-Internal'], 'internal-xyz');
+  assert.equal(seen[1].headers['if-none-match'], '"abc"');
+
+  // With secret on a third-party DATASET_URL: header NOT leaked.
+  process.env.DATASET_URL = 'https://example.invalid/chargers.json';
+  assert.equal(await Dataset.load({}), null);
+  assert.equal(seen[2].headers['X-OCE-Internal'], undefined);
+});

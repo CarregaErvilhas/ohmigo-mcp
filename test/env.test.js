@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { envNumber, MAX_TIMER_MS } from '../src/env.js';
+import { envNumber, internalHeaders, MAX_TIMER_MS } from '../src/env.js';
 
 const read = (value, opts) => envNumber('X', 7, { ...opts, env: { X: value } });
 
@@ -38,4 +38,29 @@ test('envNumber warns once per variable', t => {
   envNumber('ONCE', 7, opts);
   assert.equal(warn.mock.callCount(), 1);
   assert.match(warn.mock.calls[0].arguments[0], /ONCE .* using 7/);
+});
+
+test('internalHeaders sends X-OCE-Internal only to internal HTTPS hosts when OCE_INTERNAL_SECRET is set', () => {
+  const proxima = 'https://proximacentauri.ocarroeletrico.com/chargers.json';
+  const archive = 'https://ohm-age.ocarroeletrico.com/v1/PT/status.json.gz';
+  assert.deepEqual(internalHeaders(proxima, { env: {} }), {});
+  assert.deepEqual(internalHeaders(proxima, { env: { OCE_INTERNAL_SECRET: '' } }), {});
+  assert.deepEqual(internalHeaders(proxima, { env: { OCE_INTERNAL_SECRET: '   ' } }), {});
+
+  const env = { OCE_INTERNAL_SECRET: 'secret-token' };
+  assert.deepEqual(internalHeaders(proxima, { env }), { 'X-OCE-Internal': 'secret-token' });
+  assert.deepEqual(internalHeaders(archive, { env }), { 'X-OCE-Internal': 'secret-token' });
+  assert.deepEqual(internalHeaders(new URL('https://PROXIMACENTAURI.ocarroeletrico.com/data/sites/00.json.gz'), { env }), {
+    'X-OCE-Internal': 'secret-token',
+  });
+  for (const other of [
+    'http://proximacentauri.ocarroeletrico.com/chargers.json',
+    'http://ohm-age.ocarroeletrico.com/v1/PT/status.json.gz',
+    'https://proximacentauri.ocarroeletrico.com.evil.example/chargers.json',
+    'https://ceme.ocarroeletrico.com/v1/tariffs',
+    'https://example.invalid/chargers.json',
+    'not-a-url',
+  ]) {
+    assert.deepEqual(internalHeaders(other, { env }), {}, other);
+  }
 });

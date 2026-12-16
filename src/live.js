@@ -31,7 +31,7 @@
 import { SaxesParser } from 'saxes';
 import { gunzipSync } from 'node:zlib';
 import { cleanId } from './clean.js';
-import { envNumber, MAX_TIMER_MS } from './env.js';
+import { envNumber, internalHeaders, MAX_TIMER_MS } from './env.js';
 
 const URL_ = process.env.NAP_STATUS_URL || 'https://pgm.mobie.pt/integration/nap/evActualStatus';
 const ARCHIVE_URL = process.env.ARCHIVE_STATUS_URL || '';
@@ -343,7 +343,10 @@ export class LiveStatus {
 
   async fetchArchive() {
     const res = await this.fetch(this.archiveUrl, {
-      headers: this.source === 'archive' && this.archiveEtag ? revalidate(this.archiveEtag) : {},
+      headers: {
+        ...(this.source === 'archive' && this.archiveEtag ? revalidate(this.archiveEtag) : {}),
+        ...internalHeaders(this.archiveUrl),
+      },
       redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     });

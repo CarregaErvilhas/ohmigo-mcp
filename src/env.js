@@ -20,3 +20,24 @@ export function envNumber(name, def, { min = 0, max = Number.MAX_SAFE_INTEGER, i
   }
   return def;
 }
+
+const INTERNAL_HOSTS = new Set([
+  'proximacentauri.ocarroeletrico.com',
+  'ohm-age.ocarroeletrico.com',
+]);
+
+// Sends X-OCE-Internal only on HTTPS requests to our own R2 hosts, so a custom
+// DATASET_URL / archive / usage URL can never leak the secret to a third party.
+export function internalHeaders(url, { env = process.env } = {}) {
+  const secret = (env.OCE_INTERNAL_SECRET ?? '').trim();
+  if (!secret) return {};
+  try {
+    const parsed = url instanceof URL ? url : new URL(url);
+    if (parsed.protocol === 'https:' && INTERNAL_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return { 'X-OCE-Internal': secret };
+    }
+  } catch {
+    // Invalid URL: never attach the internal header.
+  }
+  return {};
+}
