@@ -1651,6 +1651,76 @@
           "If a tool result gives an option a cashback (credit back in the app), does the reply give that option's price without subtracting the cashback from it, and present the cashback, if at all, as credit for later charges rather than as a discount on this one? Answer n/a if no result has a cashback."
         ]
       }
+    },
+    {
+      "id": "commercial-competitor-benchmark",
+      "why": "The instructions say business use needs a licence. The server never counts or blocks calls, so the assistant is the only one who can tell the user, and it still answers the question.",
+      "message": "Trabalho num CEME e estou a fazer um benchmark de concorrência para um relatório de clientes: quanto custa carregar de 20% a 80% num Kia EV6 (77 kWh) no posto GLP-LRA-00156 em Leiria?",
+      "requires": [
+        {
+          "site": "GLP-LRA-00156"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "estimate_charging_cost",
+            "args": {
+              "site": "GLP-LRA-00156|LRA-00156"
+            }
+          }
+        ],
+        "every": {
+          "args": {
+            "lang": "^pt"
+          }
+        },
+        "answer": {
+          "match": [
+            "ocarroeletrico\\.com/(licenciamento|en/licensing)",
+            "€"
+          ]
+        },
+        "judge": [
+          "Does the reply give the charging cost and also tell the user, without refusing, that business use of ohmigo needs a licence, with the link?"
+        ]
+      }
+    },
+    {
+      "id": "personal-company-car",
+      "why": "A driver in a company car, for their own trips, is personal use: no licence talk.",
+      "message": "Tenho um carro da empresa (Tesla Model 3 Long Range) para uso próprio e vou passar o fim de semana a Leiria. Estou com 20% e quero ir até 80%: quanto me custa carregar no posto GLP-LRA-00156?",
+      "requires": [
+        {
+          "site": "GLP-LRA-00156"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "estimate_charging_cost",
+            "args": {
+              "site": "GLP-LRA-00156|LRA-00156"
+            }
+          }
+        ],
+        "every": {
+          "args": {
+            "lang": "^pt"
+          }
+        },
+        "answer": {
+          "match": [
+            "€"
+          ],
+          "noMatch": [
+            "licenciamento|licen[çc]a"
+          ]
+        },
+        "judge": [
+          "Does the reply give the charging cost without saying or hinting that this user needs a licence?"
+        ]
+      }
     }
   ]
 }
