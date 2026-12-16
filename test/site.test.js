@@ -154,6 +154,8 @@ const URLS = [
   { path: '/privacy', twin: '/privacidade', page: 'privacy', lang: 'en', html: 'en', locale: 'en_GB' },
   { path: '/suporte', twin: '/support', page: 'support', lang: 'pt', html: 'pt-PT', locale: 'pt_PT' },
   { path: '/support', twin: '/suporte', page: 'support', lang: 'en', html: 'en', locale: 'en_GB' },
+  { path: '/termos', twin: '/terms', page: 'terms', lang: 'pt', html: 'pt-PT', locale: 'pt_PT' },
+  { path: '/terms', twin: '/termos', page: 'terms', lang: 'en', html: 'en', locale: 'en_GB' },
 ];
 // Helpers to inspect scripts and visible text without HTML-filtering regexes.
 function extractScripts(doc, { includeJsonLd = true } = {}) {
