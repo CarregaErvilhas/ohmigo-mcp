@@ -22,6 +22,12 @@ import { createServer } from '../src/mcp.js';
 
 const QUERY_TOOLS = ['find_cheapest_charging', 'estimate_charging_cost', 'lookup_charger', 'list_ceme_tariffs', 'ev_rules_portugal'];
 
+function deliver(guard, tool, args, meta, outcome = { ok: true }) {
+  const pre = guard.beforeToolCall(tool, args, meta);
+  if (pre.blocked) return pre;
+  return guard.afterToolCall(tool, args, meta, outcome, pre);
+}
+
 test('commercial: schema exposes usage_context and licenseNotice guidance on the 5 query tools', async () => {
   const ds = new Dataset(JSON.parse(readFileSync(new URL('fixtures/chargers.json', import.meta.url), 'utf8')));
   const server = createServer(() => ds, new LiveStatus());
@@ -85,12 +91,20 @@ test('commercial: personal driver (including company car for personal travel) ha
   assert.equal(d2.commercial, false);
 });
 
-test('commercial: explicit usage_context counts turns 1..3 and blocks on turn 4+', () => {
+test('commercial: explicit usage_context counts delivered turns 1..3, skips errors, and blocks on turn 4+', () => {
   const guard = new CommercialGuard();
   const meta = { sessionId: 'b2b-session-0001' };
 
+  // Retryable errors must not consume commercial turns.
+  for (let i = 0; i < 3; i++) {
+    const failed = deliver(guard, 'estimate_charging_cost', {
+      site: 'GLP-LRA-00156', battery_kwh: 77, start_pct: 20, usage_context: 'commercial',
+    }, meta, { ok: false });
+    assert.equal(failed.blocked, false);
+  }
+
   for (let turn = 1; turn <= MAX_FREE_COMMERCIAL_TURNS; turn++) {
-    const d = guard.beforeToolCall('estimate_charging_cost', {
+    const d = deliver(guard, 'estimate_charging_cost', {
       site: 'GLP-LRA-00156', battery_kwh: 77, start_pct: 20, usage_context: 'commercial',
     }, meta);
     assert.equal(d.commercial, true);
@@ -98,7 +112,7 @@ test('commercial: explicit usage_context counts turns 1..3 and blocks on turn 4+
     assert.equal(d.turn, turn);
   }
 
-  const d4 = guard.beforeToolCall('estimate_charging_cost', {
+  const d4 = deliver(guard, 'estimate_charging_cost', {
     site: 'GLP-LRA-00156', battery_kwh: 77, start_pct: 20, usage_context: 'commercial',
   }, meta);
   assert.equal(d4.commercial, true);
@@ -106,9 +120,9 @@ test('commercial: explicit usage_context counts turns 1..3 and blocks on turn 4+
   assert.equal(d4.turn, 4);
 
   // Omitting usage_context after exhausting the 3 commercial turns stays blocked.
-  const d5 = guard.beforeToolCall('lookup_charger', { query: 'GLP-LRA-00156' }, meta);
+  const d5 = deliver(guard, 'lookup_charger', { query: 'GLP-LRA-00156' }, meta);
   assert.equal(d5.blocked, true);
-  assert.equal(d5.turn, 5);
+  assert.equal(d5.turn, 4);
 });
 
 test('commercial: shared OpenAI and Anthropic egress IPs never collide without Mcp-Session-Id', () => {
@@ -139,9 +153,9 @@ test('commercial: shared OpenAI and Anthropic egress IPs never collide without M
   // With Mcp-Session-Id, sessions from the same OpenAI IP are tracked and isolated.
   const sA = { sessionId: 'openai-session-aaaa', ip: '20.171.206.15', userAgent: 'ChatGPT-User' };
   const sB = { sessionId: 'openai-session-bbbb', ip: '20.171.206.15', userAgent: 'ChatGPT-User' };
-  for (let i = 1; i <= 3; i++) assert.equal(guard.beforeToolCall('lookup_charger', { query: 'x', usage_context: 'commercial' }, sA).blocked, false);
-  assert.equal(guard.beforeToolCall('lookup_charger', { query: 'x', usage_context: 'commercial' }, sA).blocked, true);
-  const dB = guard.beforeToolCall('lookup_charger', { query: 'x', usage_context: 'commercial' }, sB);
+  for (let i = 1; i <= 3; i++) assert.equal(deliver(guard, 'lookup_charger', { query: 'x', usage_context: 'commercial' }, sA).blocked, false);
+  assert.equal(deliver(guard, 'lookup_charger', { query: 'x', usage_context: 'commercial' }, sA).blocked, true);
+  const dB = deliver(guard, 'lookup_charger', { query: 'x', usage_context: 'commercial' }, sB);
   assert.equal(dB.blocked, false);
   assert.equal(dB.turn, 1);
 });
@@ -159,11 +173,18 @@ test('commercial: stateless fallback hashes IP + User-Agent + clientInfo.name fo
   assert.ok(!k1.includes(ip), 'raw IP is never stored in key');
 
   for (let i = 1; i <= 3; i++) {
-    const d = guard.beforeToolCall('lookup_charger', { query: 'Leiria', usage_context: 'commercial' }, { ip, userAgent: 'custom-mcp/1.0' });
+    const d = deliver(guard, 'lookup_charger', { query: 'Leiria', usage_context: 'commercial' }, { ip, userAgent: 'custom-mcp/1.0' });
     assert.equal(d.turn, i);
     assert.equal(d.blocked, false);
   }
-  assert.equal(guard.beforeToolCall('lookup_charger', { query: 'Leiria', usage_context: 'commercial' }, { ip, userAgent: 'custom-mcp/1.0' }).blocked, true);
+  assert.equal(deliver(guard, 'lookup_charger', { query: 'Leiria', usage_context: 'commercial' }, { ip, userAgent: 'custom-mcp/1.0' }).blocked, true);
+
+  // If a second distinct clientName initializes on the same IP + UA, the hint
+  // becomes ambiguous rather than silently reassigning calls to the newer name.
+  guard.noteClientInfo({ ip, userAgent: 'custom-mcp/1.0', clientName: 'other-bot' });
+  const kAmbiguous = guard.resolveSessionKey({ ip, userAgent: 'custom-mcp/1.0' });
+  assert.notEqual(kAmbiguous, k3, 'ambiguous IP+UA must not silently adopt the second client name');
+  assert.equal(kAmbiguous, guard.resolveSessionKey({ ip, userAgent: 'custom-mcp/1.0', clientName: '' }));
 
   // extractClientIp prefers cf-connecting-ip, then x-forwarded-for, then socket.
   assert.equal(extractClientIp({ headers: { 'cf-connecting-ip': '203.0.113.5', 'x-forwarded-for': '198.51.100.1' }, socket: { remoteAddress: '127.0.0.1' } }), '203.0.113.5');

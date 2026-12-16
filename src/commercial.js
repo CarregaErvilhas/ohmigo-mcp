@@ -238,13 +238,21 @@ export class CommercialGuard {
 
   // Remember `clientInfo.name` from `initialize` for non-shared IPs so
   // stateless clients that skip `Mcp-Session-Id` include it in their fallback key.
+  // If two distinct client names initialize from the same IP + User-Agent, mark
+  // the pair ambiguous so one client cannot silently hijack the other's bucket.
   noteClientInfo({ ip, userAgent, clientName } = {}) {
     if (!clientName) return;
     const normIp = normalizeIp(ip);
     if (!normIp || isSharedPlatformIp(normIp) || isSharedPlatformUserAgent(userAgent)) return;
+    const name = String(clientName).slice(0, 64);
     const hintKey = hashKey(`${normIp}\0${userAgent || ''}`);
+    const prev = this._clientHints.get(hintKey);
+    const active = prev && this.now() - prev.lastSeen < this.ttlMs;
+    const next = active && (prev.ambiguous || prev.name !== name)
+      ? { name: '', ambiguous: true, lastSeen: this.now() }
+      : { name, ambiguous: false, lastSeen: this.now() };
     this._clientHints.delete(hintKey);
-    this._clientHints.set(hintKey, { name: String(clientName).slice(0, 64), lastSeen: this.now() });
+    this._clientHints.set(hintKey, next);
     while (this._clientHints.size > MAX_CLIENT_HINTS) {
       this._clientHints.delete(this._clientHints.keys().next().value);
     }
@@ -351,19 +359,23 @@ export class CommercialGuard {
       return { key, commercial: false, blocked: false, turn: session.commercialTurns, maxTurns: MAX_FREE_COMMERCIAL_TURNS, reasons: [] };
     }
 
-    session.commercialTurns++;
-    const blocked = session.commercialTurns > MAX_FREE_COMMERCIAL_TURNS;
+    const nextTurn = session.commercialTurns + 1;
+    const blocked = nextTurn > MAX_FREE_COMMERCIAL_TURNS;
+    // Do not increment session.commercialTurns until afterToolCall confirms a
+    // non-error answer was delivered, so retryable errors never burn allowance.
     return {
       key,
       commercial: true,
       blocked,
-      turn: session.commercialTurns,
+      turn: nextTurn,
       maxTurns: MAX_FREE_COMMERCIAL_TURNS,
       reasons: reasons.length ? reasons : ['session_limit'],
     };
   }
 
   afterToolCall(toolName, args = {}, reqMeta = {}, outcome = {}, priorDecision = null) {
+    // Failed / error tool calls never consume a commercial turn.
+    if (outcome.ok === false) return { ...(priorDecision ?? {}), commercial: false, blocked: false };
     const key = priorDecision?.key ?? this.resolveSessionKey(reqMeta);
     if (!key) return priorDecision;
     const session = this.getSession(key);
@@ -376,8 +388,11 @@ export class CommercialGuard {
       addDistantLocation(session.locations, outcome.location);
     }
 
-    // Already counted as commercial in beforeToolCall: do not double-count.
-    if (priorDecision?.commercial) return priorDecision;
+    if (priorDecision?.commercial) {
+      session.commercialTurns++;
+      const blocked = session.commercialTurns > MAX_FREE_COMMERCIAL_TURNS;
+      return { ...priorDecision, turn: session.commercialTurns, blocked };
+    }
 
     const reasons = evaluateHeuristics(session);
     if (!reasons.length) return priorDecision;

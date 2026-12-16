@@ -961,8 +961,8 @@ function attachLicenseNotice(res, lang, t, decision) {
 
 function outcomeFrom(name, res) {
   const d = res?.structuredContent;
-  if (!d || res.isError) return {};
-  const outcome = {};
+  if (!d || res.isError) return { ok: false };
+  const outcome = { ok: true };
   if (name === 'estimate_charging_cost' && Array.isArray(d.results)) {
     const ids = [...new Set(d.results.map(q => q.siteId).filter(Boolean))];
     if (ids.length) outcome.siteIds = ids;
