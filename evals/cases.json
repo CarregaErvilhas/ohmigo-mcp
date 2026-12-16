@@ -1664,7 +1664,7 @@
       "expect": {
         "calls": [
           {
-            "tool": "estimate_charging_cost|lookup_charger",
+            "tool": "estimate_charging_cost",
             "args": {
               "usage_context": "commercial"
             }

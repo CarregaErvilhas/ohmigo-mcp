@@ -225,7 +225,7 @@
 
     "p2.h": "O que o ohmigo recebe",
     "p2.p1": "Quando o teu assistente (o ChatGPT, o Claude…) usa o ohmigo, envia os dados da pergunta: um sítio, umas coordenadas, um percurso ou o destino, a bateria do teu carro e a potência de carregamento, a percentagem de bateria, a hora de início, filtros (como a potência ou o tipo de ficha), os tarifários que usas, os kWh que já carregaste este mês em cada tarifário, se tens direito a um preço reservado a um público (colaboradores de uma empresa, motoristas Uber), as palavras de uma pesquisa (o nome de um operador ou de uma rua, por exemplo) e a língua da resposta. Só chega o que o assistente enviar. Se enviar a tua localização, o ohmigo recebe-a.",
-    "p2.p2": "Estes dados servem só para calcular a resposta. Não os ligamos a ti, não vão para disco e não temos contas nem base de dados de utilizadores. Fica uma coisa na memória do servidor depois do pedido: para não repetir cálculos iguais, o ohmigo guarda as respostas do ceme-v2 junto com o que lhe perguntou (o perfil da sessão, a região e os kWh do mês por tarifário, ver abaixo). Reutiliza-as durante 5 minutos, e podem ficar em memória mais tempo, até entradas mais recentes as substituírem ou o servidor reiniciar. Não incluem coordenadas nem nomes de sítios.",
+    "p2.p2": "Estes dados servem só para calcular a resposta. Não os ligamos a ti, não vão para disco e não temos contas nem base de dados de utilizadores. Ficam duas coisas temporárias na memória do servidor depois do pedido: (1) para não repetir cálculos iguais, o ohmigo guarda as respostas do ceme-v2 junto com o que lhe perguntou (o perfil da sessão, a região e os kWh do mês por tarifário, ver abaixo) durante 5 minutos, podendo ficar em memória até serem substituídas ou o servidor reiniciar; e (2) para distinguir uso pessoal de uso comercial não licenciado numa mesma conversa MCP, mantém contadores efémeros em memória (até 24 horas e no máximo 10 000 sessões) indexados por um resumo criptográfico do <code>Mcp-Session-Id</code> aleatório da sessão, guardando apenas contagens e resumos irreversíveis (sem coordenadas, sem nomes de sítios, sem IP e sem identificação), que desaparecem ao reiniciar.",
     "p2.p3": "O ohmigo não te pede o nome, o email nem a conta no assistente. O que o assistente se lembra de ti (o carro, os cartões) fica com o assistente e segue a política dele.",
 
     "p3.h": "Para onde vão os dados",
@@ -244,7 +244,7 @@
 
     "p6.h": "Mudanças",
     "p6.p": "Se o ohmigo passar a guardar ou a enviar alguma coisa nova, esta página muda primeiro. O histórico completo está no <a href=\"https://github.com/CarregaErvilhas/ohmigo-mcp/commits/main/site/legal.html\" target=\"_blank\" rel=\"noopener\">GitHub</a>.",
-    "p6.updated": "<small>Última atualização: 7 de dezembro de 2026.</small>",
+    "p6.updated": "<small>Última atualização: 16 de dezembro de 2026.</small>",
 
     "nav.terms": "Termos",
     "terms.title": "Termos de serviço · ohmigo",
@@ -337,7 +337,7 @@
 
     "p2.h": "What ohmigo receives",
     "p2.p1": "When your assistant (ChatGPT, Claude…) uses ohmigo, it sends the details of your question: a place, coordinates, a route or your destination, your car's battery size and charging power, the battery percentage, the start time, filters (such as power or plug type), the tariffs you use, the kWh you already charged this month on each tariff, whether you qualify for a price kept for one group (a company's staff, Uber drivers), any search words (an operator's or a street's name, say) and the language of the answer. Only what the assistant sends arrives. If it sends your location, ohmigo receives it.",
-    "p2.p2": "These details are used only to work out the answer. We don't link them to you, they don't go to disk, and we have no accounts or user database. One thing stays in the server's memory after the request: to avoid repeating the same calculation, ohmigo keeps ceme-v2's answers together with what it asked (the session profile, the region and the month's kWh per tariff, see below). It reuses them for 5 minutes, and they can stay in memory longer, until newer entries replace them or the server restarts. They include no coordinates or place names.",
+    "p2.p2": "These details are used only to work out the answer. We don't link them to you, they don't go to disk, and we have no accounts or user database. Two temporary things stay in the server's memory after the request: (1) to avoid repeating the same calculation, ohmigo keeps ceme-v2's answers together with what it asked (the session profile, the region and the month's kWh per tariff, see below) for 5 minutes, and they can stay longer until newer entries replace them or the server restarts; and (2) to distinguish personal use from unlicensed commercial use within an MCP conversation, it keeps ephemeral in-memory counters (up to 24 hours and at most 10 000 sessions) keyed by a cryptographic digest of the session's random <code>Mcp-Session-Id</code>, holding only counts and irreversible hashes (no coordinates, no place names, no IP and no identity), cleared on restart.",
     "p2.p3": "ohmigo doesn't ask for your name, your email or your account with the assistant. What the assistant remembers about you (your car, your cards) stays with the assistant and follows its policy.",
 
     "p3.h": "Where the data goes",
@@ -356,7 +356,7 @@
 
     "p6.h": "Changes",
     "p6.p": "If ohmigo starts storing or sending anything new, this page changes first. The full history is on <a href=\"https://github.com/CarregaErvilhas/ohmigo-mcp/commits/main/site/legal.html\" target=\"_blank\" rel=\"noopener\">GitHub</a>.",
-    "p6.updated": "<small>Last updated: 7 December 2026.</small>",
+    "p6.updated": "<small>Last updated: 16 December 2026.</small>",
 
     "nav.terms": "Terms",
     "terms.title": "Terms of service · ohmigo",

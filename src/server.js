@@ -21,7 +21,7 @@ import { createServer as createHttp } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { cemeHealth } from './ceme.js';
-import { CommercialGuard, extractClientIp } from './commercial.js';
+import { CommercialGuard } from './commercial.js';
 import { Dataset, DatasetRefused } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
 import { LiveStatus } from './live.js';
@@ -385,13 +385,8 @@ async function handle(req, res) {
   // QA mode logs every call, so a tester can see what the client actually sent.
   if (QA) console.log('[ohmigo] qa:', body?.method, body?.params?.name ?? '', JSON.stringify(body?.params?.arguments ?? {}));
   const isInit = body?.method === 'initialize';
-  const ip = extractClientIp(req);
-  const userAgent = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
-  const clientName = isInit && typeof body?.params?.clientInfo?.name === 'string' ? body.params.clientInfo.name : '';
-  if (isInit && clientName) commercial.noteClientInfo({ ip, userAgent, clientName });
   const reqMeta = {
     sessionId: typeof req.headers['mcp-session-id'] === 'string' ? req.headers['mcp-session-id'] : undefined,
-    ip, userAgent, clientName,
   };
   const server = createServer(() => ds, live, usage, { guard: commercial, reqMeta });
   // Emit a session id on `initialize` so compliant MCP clients echo

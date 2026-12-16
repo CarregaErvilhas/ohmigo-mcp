@@ -36,10 +36,15 @@ export function linkModules(dir) {
 
 // One JSON-RPC request to the server, the way an MCP client sends it. The
 // server answers as server-sent events; the reply is the message with our id.
-export async function mcp(url, method, params = {}) {
+export async function mcp(url, method, params = {}, { sessionId } = {}) {
   const r = await fetch(`${url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' },
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
+      ...(sessionId && { 'mcp-session-id': sessionId }),
+    },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     signal: AbortSignal.timeout(120_000),
   });

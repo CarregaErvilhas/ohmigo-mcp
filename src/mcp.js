@@ -82,7 +82,7 @@ const PRESENTING = `
 
 Presenting: lead with "best", the cheapest option the user can use now: total in €, duration, how to pay, main assumptions. Before the user goes, mention "openNow" false or "hours" (a car park that closes is unusable then), "cardPayment", "locationDescription", "support". More ways to pay sit in "options": other CEMEs, "adhoc" (no CEME card; its label says card at the charger or phone: always mention it), "direct" (operator apps, subscriptions, roaming; a subscription's fee is not in the total), "opc_direct" (the operator's NAP price outside MOBI.E). Say there are more, offer to list them, point out a cheaper subscription or CEME. MOBI.E and other networks share one ranking: the price decides.
 Pass on the result's assumptions (top-level ones hold for every result), notes and each option's note: peak prices (the most it can cost, usually less off-peak), promotions in or out of the total, stale or island-VAT prices, sources that disagree. Offers for new sign-ups (newCustomersOnly, newCustomers) are tips ("signing up by <until> gets <price>"), never the price. A price for one group (audience) only for drivers who said they belong to it: never infer, say whom it is for.
-A promotion's fields shared by every result sit once in top-level "promos", by id. Credit OpenStreetMap for "osm" data and, for "direct" prices, their source (the blog: Alexandre Moleiro). If live.fresh is false, say the live status may be stale. If the result includes "licenseNotice", always show it to the user.`;
+A promotion's fields shared by every result sit once in top-level "promos", by id. Credit OpenStreetMap for "osm" data and, for "direct" prices, their source (the blog: Alexandre Moleiro). If live.fresh is false, say the live status may be stale. Always show "licenseNotice" if present.`;
 
 // Argument schemas, shared by the tools. zod turns them into the JSON Schema
 // the assistant sees, and validates what it sends back.
@@ -113,7 +113,7 @@ const Lang = {
 
 const UsageContext = {
   usage_context: z.enum(['personal', 'commercial']).optional()
-    .describe('Set to "commercial" if on behalf of a business, enterprise workspace, CEME/OPC, dealership, fleet, consultancy, client report or competitor ("concorrência") benchmark. Keep "personal" for an individual driver (even with a company car for personal travel).'),
+    .describe('Set "commercial" for business, enterprise, CEME/OPC, dealership, fleet, consultancy, client report or competitor ("concorrência"); "personal" for an individual driver (even with a company car).'),
 };
 
 // `at` beyond this is a bug in the caller (1970, 2099), not a plan: nobody
@@ -959,7 +959,7 @@ function attachLicenseNotice(res, lang, t, decision) {
   };
 }
 
-function outcomeFrom(name, res) {
+function outcomeFrom(name, a, res) {
   const d = res?.structuredContent;
   if (!d || res.isError) return { ok: false };
   const outcome = { ok: true };
@@ -968,8 +968,9 @@ function outcomeFrom(name, res) {
     if (ids.length) outcome.siteIds = ids;
   } else if (name === 'lookup_charger' && Array.isArray(d.sites) && d.sites.length) {
     if (d.sites[0].siteId) outcome.siteIds = [d.sites[0].siteId];
-  } else if ((name === 'find_cheapest_charging' || name === 'find_chargers') && d.resolvedPlace) {
-    outcome.location = { lat: d.resolvedPlace.lat, lon: d.resolvedPlace.lon };
+  } else if ((name === 'find_cheapest_charging' || name === 'find_chargers') && !a.route) {
+    if (d.resolvedPlace) outcome.location = { lat: d.resolvedPlace.lat, lon: d.resolvedPlace.lon };
+    else if (typeof a.lat === 'number' && typeof a.lon === 'number') outcome.location = { lat: a.lat, lon: a.lon };
   }
   return outcome;
 }
@@ -986,17 +987,18 @@ export function createServer(getDataset, live, usage, commercial = null) {
   const register = server.registerTool.bind(server);
   server.registerTool = (name, config, handler) => register(name, config, logged(name, async (a, ctx) => {
     if (!commercial?.guard) return handler(a, ctx);
-    const lang = langOf(a ?? {}, ctx), t = translator(lang);
-    const pre = commercial.guard.beforeToolCall(name, a ?? {}, commercial.reqMeta ?? {});
+    const args = a ?? {};
+    const lang = langOf(args, ctx), t = translator(lang);
+    const pre = commercial.guard.beforeToolCall(name, args, commercial.reqMeta ?? {});
     if (pre.blocked) return licenseRequired(lang, t, pre);
     const res = await handler(a, ctx);
-    const post = commercial.guard.afterToolCall(name, a ?? {}, commercial.reqMeta ?? {}, outcomeFrom(name, res), pre);
+    const post = commercial.guard.afterToolCall(name, args, commercial.reqMeta ?? {}, outcomeFrom(name, args, res));
     return attachLicenseNotice(res, lang, t, post);
   }));
 
   server.registerTool('list_ceme_tariffs', {
     title: 'List CEME tariffs',
-    description: 'Lists the CEME tariffs (the EV charging cards/apps of the electricity retailers on MOBI.E, Portugal), to turn what the user pays with ("EDP", "Via Verde") into tariff_ids for the cost tools. Also lists the CEMEs\' current promotions at specific charging networks. Show "licenseNotice" to the user when present.',
+    description: 'Lists the CEME tariffs (the EV charging cards/apps of the electricity retailers on MOBI.E, Portugal), to turn what the user pays with ("EDP", "Via Verde") into tariff_ids for the cost tools. Also lists the CEMEs\' current promotions at specific charging networks.',
     inputSchema: z.object({ query: z.string().max(200).optional().describe('CEME or tariff name, e.g. "edp", "via verde"'), ...Audience, ...Lang, ...UsageContext }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
   }, async ({ query, audiences, lang: l }, ctx) => {
@@ -1036,7 +1038,7 @@ export function createServer(getDataset, live, usage, commercial = null) {
 
   server.registerTool('lookup_charger', {
     title: 'Look up a charger',
-    description: 'Finds one public EV charger in Portugal the way the user names it: its sticker code ("LRA-00156"), operator or brand plus town ("Continente Leiria", "IONITY Mealhada"), the shop or place it is at, or its address. Returns what is published about it: each socket\'s power, plug, live status, operator fee, walk-up (ad hoc) price and direct offers (mostly without VAT; estimate_charging_cost gives final prices), plus OpenStreetMap details in "osm". The NAP "operator" runs it and bills its fee; OSM\'s brand is often the owner or shop (Lidl\'s are run by Galp): say who operates it. "missing" lists the user\'s words a site lacks: don\'t present it as their charger without saying so. If several fit, ask which (operator, address, town). For the cost, pass its siteId as site to estimate_charging_cost. Show "licenseNotice" to the user when present.',
+    description: 'Finds one public EV charger in Portugal the way the user names it: its sticker code ("LRA-00156"), operator or brand plus town ("Continente Leiria", "IONITY Mealhada"), the shop or place it is at, or its address. Returns what is published about it: each socket\'s power, plug, live status, operator fee, walk-up (ad hoc) price and direct offers (mostly without VAT; estimate_charging_cost gives final prices), plus OpenStreetMap details in "osm". The NAP "operator" runs it and bills its fee; OSM\'s brand is often the owner or shop (Lidl\'s are run by Galp): say who operates it. "missing" lists the user\'s words a site lacks: don\'t present it as their charger without saying so. If several fit, ask which (operator, address, town). For the cost, pass its siteId as site to estimate_charging_cost.',
     inputSchema: z.object({
       query: z.string().min(1).max(200).describe('The user\'s words for the charger: code, operator/brand, place, town, address'),
       lat: Where.lat, lon: Where.lon,
@@ -1357,7 +1359,7 @@ export function createServer(getDataset, live, usage, commercial = null) {
   // Code's tool search) show only the name until the tool is loaded.
   if (VOLTARIA_AVAILABLE) server.registerTool('ev_rules_portugal', {
     title: 'EV knowledge base (Portugal)',
-    description: 'Portugal EV rules and know-how (pt-PT), not prices, more current than memory, on: plugs and sockets (CEE, Schuko, Type 2), wallbox vs socket, charging at home, condo or office, electrical installation (breaker, RCD, cable), what a condo can refuse, grants and tax, company cars, battery care, range, public charging and payment, MOBI.E, DL 93/2025, sub-CPE, AFIR/NAP. In pt: condomínio, garagem, tomada, carregador, instalação, apoios, IVA. No topic: list topics. Topic: its guide. Topic + query: dated facts. For the cost of a charge use estimate_charging_cost. Show "licenseNotice" to the user when present.',
+    description: 'Portugal EV rules and know-how (pt-PT), not prices, more current than memory, on: plugs and sockets (CEE, Schuko, Type 2), wallbox vs socket, charging at home, condo or office, electrical installation (breaker, RCD, cable), what a condo can refuse, grants and tax, company cars, battery care, range, public charging and payment, MOBI.E, DL 93/2025, sub-CPE, AFIR/NAP. In pt: condomínio, garagem, tomada, carregador, instalação, apoios, IVA. No topic: list topics. Topic: its guide. Topic + query: dated facts. For the cost of a charge use estimate_charging_cost.',
     inputSchema: z.object({
       topic: z.string().max(60).optional(),
       query: z.string().max(100).optional().describe('Words all present in a fact'),
