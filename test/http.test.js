@@ -433,13 +433,13 @@ test('http: /dados is public, cacheable, unindexed, and has nothing that depends
   assert.match(page.headers.get('x-robots-tag'), /noindex/);
   assert.equal(page.headers.get('cache-tag'), 'ohmigo-dados');
   assert.equal(page.headers.get('link'), '<https://ocarroeletrico.com/licenciamento/>; rel="license"');
-  assert.match(page.headers.get('x-license-notice'), /Commercial use requires a licence/);
+  assert.match(page.headers.get('x-license-notice'), /Commercial, professional or business use requires a licence/);
 
   const r = await fetch(`${base}/dados.json`);
   assert.match(r.headers.get('cache-control'), /s-maxage=3600/);
   assert.match(r.headers.get('x-robots-tag'), /noindex/);
   assert.equal(r.headers.get('link'), '<https://ocarroeletrico.com/licenciamento/>; rel="license"');
-  assert.match(r.headers.get('x-license-notice'), /Commercial use requires a licence/);
+  assert.match(r.headers.get('x-license-notice'), /Commercial, professional or business use requires a licence/);
   const d = await r.json();
   assert.equal(d._license?.url, 'https://ocarroeletrico.com/licenciamento/');
   assert.equal(d._license?.urlEn, 'https://ocarroeletrico.com/en/licensing/');
@@ -805,8 +805,15 @@ test('http: public responses carry Link rel=license and X-License-Notice headers
     const r = await fetch(`${base}${path}`);
     assert.equal(r.status, 200, path);
     assert.equal(r.headers.get('link'), '<https://ocarroeletrico.com/licenciamento/>; rel="license"', path);
-    assert.match(r.headers.get('x-license-notice'), /Commercial use requires a licence/, path);
+    assert.match(r.headers.get('x-license-notice'), /Commercial, professional or business use requires a licence/, path);
   }
+  const postos = await fetch(`${base}/dados/postos.json?op=CONT`, { headers: { origin: 'https://claude.ai' } });
+  assert.match(postos.headers.get('access-control-expose-headers'), /\blink\b/);
+  assert.match(postos.headers.get('access-control-expose-headers'), /\bx-license-notice\b/);
+  const font = await fetch(`${base}/fonts/OFL-Nunito.txt`);
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get('link'), null);
+  assert.equal(font.headers.get('x-license-notice'), null);
 });
 
 test('http: the view gets the bridge, the version and no raw coordinates', async () => {
