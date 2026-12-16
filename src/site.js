@@ -183,9 +183,9 @@ export const LEGAL = {
   terms: {
     paths: { pt: '/termos', en: '/terms' },
     sections: [
-      ['t1.h', 't1.p'],
+      ['t1.h', 't1.p', 't1.p2', 't1.p3'],
       ['t2.h', 't2.p1', 't2.p2'],
-      ['t3.h', ['t3.li1', 't3.li2', 't3.li3'], 't3.p'],
+      ['t3.h', ['t3.li1', 't3.li2', 't3.li3', 't3.li4'], 't3.p'],
       ['t4.h', 't4.p'],
       ['t5.h', 't5.p'],
       ['t6.h', 't6.p'],
@@ -528,7 +528,7 @@ export const SITEMAP_URLS = SITEMAP_PATHS.flatMap(paths => Object.values(paths).
 // read by models, not by the people the two-language pages are for.
 export const LLMS_TXT = `# ohmigo
 
-> ohmigo is a free MCP server that gives AI assistants the prices at every public EV charger in Portugal published on the National Access Point (NAP), MOBI.E and the networks outside it. It estimates what a charging session costs for each way to pay and whether the charger is available now. It also answers EV rules and know-how for Portugal (charging at home and in a condominium, the electrical installation, grants and tax, company cars, batteries, public charging, AFIR and Decree-Law 93/2025) from the Voltaria guides (https://github.com/CarregaErvilhas/voltaria, CC BY 4.0), which cite their sources. No account, no sign-up, no authentication. All prices are estimates.
+> ohmigo is an MCP server (free for personal, non-commercial academic and non-profit use; commercial use requires a licence, see https://ocarroeletrico.com/en/licensing/) that gives AI assistants the prices at every public EV charger in Portugal published on the National Access Point (NAP), MOBI.E and the networks outside it. It estimates what a charging session costs for each way to pay and whether the charger is available now. It also answers EV rules and know-how for Portugal (charging at home and in a condominium, the electrical installation, grants and tax, company cars, batteries, public charging, AFIR and Decree-Law 93/2025) from the Voltaria guides (https://github.com/CarregaErvilhas/voltaria, CC BY 4.0), which cite their sources. No account, no sign-up, no authentication. All prices are estimates.
 
 MCP server (Streamable HTTP): ${SITE_URL}/mcp
 
