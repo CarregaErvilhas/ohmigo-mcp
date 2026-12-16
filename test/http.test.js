@@ -432,11 +432,19 @@ test('http: /dados is public, cacheable, unindexed, and has nothing that depends
   assert.match(page.headers.get('cache-control'), /s-maxage=3600/);
   assert.match(page.headers.get('x-robots-tag'), /noindex/);
   assert.equal(page.headers.get('cache-tag'), 'ohmigo-dados');
+  assert.equal(page.headers.get('link'), '<https://ocarroeletrico.com/licenciamento/>; rel="license"');
+  assert.match(page.headers.get('x-license-notice'), /Commercial, professional or business use requires a licence/);
 
   const r = await fetch(`${base}/dados.json`);
   assert.match(r.headers.get('cache-control'), /s-maxage=3600/);
   assert.match(r.headers.get('x-robots-tag'), /noindex/);
+  assert.equal(r.headers.get('link'), '<https://ocarroeletrico.com/licenciamento/>; rel="license"');
+  assert.match(r.headers.get('x-license-notice'), /Commercial, professional or business use requires a licence/);
   const d = await r.json();
+  assert.equal(d._license?.url, 'https://ocarroeletrico.com/licenciamento/');
+  assert.equal(d._license?.urlEn, 'https://ocarroeletrico.com/en/licensing/');
+  assert.match(d._license?.notice ?? '', /licença prévia/);
+  assert.match(d._license?.noticeEn ?? '', /prior licence/);
   assert.equal(d.partial, false);
   assert.equal(d.counts.sites, 8);
   assert.deepEqual(d.ceme.tariffs.map(t => t.id), ['edp-bt-x']);
@@ -784,10 +792,28 @@ test('http: llms.txt names the MCP address and only pages that answer', async ()
   const txt = await (await fetch(`${base}/llms.txt`)).text();
   assert.match(txt, /^# ohmigo\n/);
   assert.match(txt, /https:\/\/ohmigo\.ocarroeletrico\.com\/mcp\n/);
+  assert.match(txt, /## Licensing\n/);
+  assert.match(txt, /https:\/\/ocarroeletrico\.com\/en\/licensing\//);
   const paths = [...txt.matchAll(/\]\(https:\/\/ohmigo\.ocarroeletrico\.com(\/[^)]*)\)/g)].map(m => m[1]);
   assert.ok(paths.length >= 1);
   assert.ok(!paths.includes('/dados'), 'noindex, and empty without a script');
   for (const path of paths) assert.equal((await fetch(`${base}${path}`)).status, 200, path);
+});
+
+test('http: public responses carry Link rel=license and X-License-Notice headers', async () => {
+  for (const path of ['/', '/en', '/llms.txt', '/termos', '/dados/postos.json?op=CONT']) {
+    const r = await fetch(`${base}${path}`);
+    assert.equal(r.status, 200, path);
+    assert.equal(r.headers.get('link'), '<https://ocarroeletrico.com/licenciamento/>; rel="license"', path);
+    assert.match(r.headers.get('x-license-notice'), /Commercial, professional or business use requires a licence/, path);
+  }
+  const postos = await fetch(`${base}/dados/postos.json?op=CONT`, { headers: { origin: 'https://claude.ai' } });
+  assert.match(postos.headers.get('access-control-expose-headers'), /\blink\b/);
+  assert.match(postos.headers.get('access-control-expose-headers'), /\bx-license-notice\b/);
+  const font = await fetch(`${base}/fonts/OFL-Nunito.txt`);
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get('link'), null);
+  assert.equal(font.headers.get('x-license-notice'), null);
 });
 
 test('http: the view gets the bridge, the version and no raw coordinates', async () => {

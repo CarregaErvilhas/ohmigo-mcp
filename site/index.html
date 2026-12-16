@@ -348,6 +348,7 @@ try {
   .urlbox .btn { padding: 10px 20px; min-height: 46px; font-size: 16px; box-shadow: 0 4px 0 var(--green-deep); }
   .url-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
   .urlhint { font-size: 15px; color: var(--muted); margin: 0; flex: 1 1 320px; }
+  .license-note { margin: 12px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); font-size: 15px; }
   /* Single-row scrollable tabs with edge fade (never wraps to multi-row grid) */
   .tabs { display: flex; gap: 8px; margin: 26px 0 0; overflow-x: auto; padding: 4px 24px 12px 2px;
     scroll-snap-type: inline proximity; scroll-padding-inline: 24px; scrollbar-width: none;
@@ -716,6 +717,7 @@ try {
         <p class="urlhint" data-i="inst.urlhint"></p>
         <span class="copy-status" id="url-copy-status" role="status"></span>
       </div>
+      <p class="license-note" data-i="inst.license"></p>
 
       <div class="tabs" role="tablist" data-aria="a11y.tabs">
         <button class="tab" type="button" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true"><span class="dot" style="background:#d97757"></span><span>Claude</span><span class="tab-badge" data-i="badge.claude"></span></button>
@@ -891,6 +893,7 @@ try {
     <p data-i="foot.guides"></p>
     <p data-i="foot.more"></p>
     <p data-i="foot.code"></p>
+    <p data-i="foot.license"></p>
     <nav class="foot-nav" data-aria="a11y.footerNav">
       <a href="/grupo" data-i="nav.group"></a>
       <a href="/dados" data-i="nav.data"></a>
@@ -1044,6 +1047,7 @@ try {
     "inst.copyTest": "Copiar pergunta de teste",
     "inst.testQ": "Onde é mais barato carregar perto de mim?",
     "inst.urlhint": "Este é o endereço do ohmigo. Vais precisar dele no passo de “colar”. Abrir este endereço no browser não faz nada, é normal: é para o assistente, não para ti.",
+    "inst.license": "<b>Uso comercial:</b> ferramenta comunitária gratuita para uso pessoal, académico sem fins comerciais e associações sem fins lucrativos. Empresas, frotas, stands, consultoras e operadores precisam de <a href=\"https://ocarroeletrico.com/licenciamento/\" target=\"_blank\" rel=\"noopener\">licença comercial prévia</a> (ver <a href=\"/termos\">termos</a>).",
     "badge.claude": "Web / Desktop",
     "badge.chatgpt": "Planos pagos",
     "badge.grok": "Grátis na web",
@@ -1110,6 +1114,7 @@ try {
     "foot.guides": "Guias e factos: conteúdo do <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/deed.pt\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
     "foot.more": "Também d'O Carro Elétrico: <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">comparador de tarifários CEME</a> · <a href=\"https://postos.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">mapa e análise dos postos de carregamento (NAP)</a> · <a href=\"https://ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ocarroeletrico.com</a>",
     "foot.code": "ohmigo é de código aberto. Todos os preços são estimativas.",
+    "foot.license": "Gratuito para condutores e comunidade. Uso comercial requer licença — <a href=\"https://ocarroeletrico.com/licenciamento/\" target=\"_blank\" rel=\"noopener\">ver licenciamento</a>.",
     "foot.privacy": "Privacidade",
     "foot.support": "Suporte",
     "foot.terms": "Termos",
@@ -1250,6 +1255,7 @@ try {
     "inst.copyTest": "Copy test question",
     "inst.testQ": "Where's the cheapest place to charge near me?",
     "inst.urlhint": "This is ohmigo's address. You'll need it at the “paste” step. Opening it in your browser does nothing, and that's fine: it's for your assistant, not for you.",
+    "inst.license": "<b>Business use:</b> free community tool for personal, non-commercial academic and non-profit use. Businesses, fleets, dealerships, consultancies and operators need a <a href=\"https://ocarroeletrico.com/en/licensing/\" target=\"_blank\" rel=\"noopener\">prior commercial licence</a> (see <a href=\"/terms\">terms</a>).",
     "badge.claude": "Web / Desktop",
     "badge.chatgpt": "Paid plans",
     "badge.grok": "Free on web",
@@ -1316,6 +1322,7 @@ try {
     "foot.guides": "Guides and facts: content from <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.",
     "foot.more": "Also from O Carro Elétrico: <a href=\"https://ceme.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">CEME tariff comparison</a> · <a href=\"https://postos.ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">map and analysis of Portugal's chargers (NAP)</a> · <a href=\"https://ocarroeletrico.com\" target=\"_blank\" rel=\"noopener\">ocarroeletrico.com</a>",
     "foot.code": "ohmigo is open source. All prices are estimates.",
+    "foot.license": "Free for drivers and the community. Commercial use requires a licence — <a href=\"https://ocarroeletrico.com/en/licensing/\" target=\"_blank\" rel=\"noopener\">see licensing</a>.",
     "foot.privacy": "Privacy",
     "foot.support": "Support",
     "foot.terms": "Terms",
