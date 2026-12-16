@@ -72,3 +72,9 @@ test('budget: the presentation rules ride on the pricing tools, where every clie
 test('budget: the instructions send non-price EV questions to ev_rules_portugal, even when tools are deferred', () => {
   for (const must of [/Not a price\?/, /what a condo can refuse/, /newer than memory or the web/, /DL 93\/2025/, /by name only: load it/]) assert.match(INSTRUCTIONS, must);
 });
+
+// The server never counts or blocks calls, so this line is all a business user
+// hears about the licence the terms ask for.
+test('budget: the instructions say business use needs a licence, and that a company car is not one', () => {
+  for (const must of [/for a business .*tell the user it needs a licence/, /not a driver in a company car/, /ocarroeletrico\.com\/licenciamento\//]) assert.match(INSTRUCTIONS, must);
+});
