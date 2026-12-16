@@ -7,7 +7,6 @@
 // few summary lines and the full JSON), logs the call in <case dir>/calls.jsonl
 // for grade.mjs, and keeps the result in <case dir>/results/ for the judge.
 
-import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { caseDir, mcp, readJson, readLines, rel } from './lib.mjs';
@@ -32,12 +31,9 @@ try {
 }
 
 const n = readLines(join(dir, 'calls.jsonl')).length + 1;
-// Isolate MCP session state per case directory (and per --repeat copy) so
-// calls within one case share a conversation while other cases never collide.
-const sessionId = `eval-${createHash('sha256').update(dir).digest('hex').slice(0, 24)}`;
 let text, isError, code;
 try {
-  const m = await mcp(url, 'tools/call', { name: tool, arguments: args }, { sessionId });
+  const m = await mcp(url, 'tools/call', { name: tool, arguments: args });
   if (m.error) { isError = true; text = `Error: ${m.error.message}`; }
   else {
     isError = !!m.result.isError;

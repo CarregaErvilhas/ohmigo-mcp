@@ -268,11 +268,6 @@ export const MESSAGES = {
     'summary.kwForCar': ({ kw }) => `(${kw} kW for this car)`,
     'summary.kwAt400V': ({ kw }) => `(${kw} kW at 400 V)`,
     'summary.private': () => 'private charger, no operator fee',
-
-    // Commercial licensing notices (src/commercial.js, src/mcp.js).
-    'license.notice': ({ turn, max, url }) => `Commercial licensing notice (${turn}/${max}): ohmigo is free only for individual drivers (even driving a company car for personal travel), non-commercial academic research and non-profits. Commercial or business use requires a licence: ${url}. Present this notice to the user.`,
-    'license.required': ({ max, url }) => `Commercial licence required: the public ohmigo MCP server is free only for personal, non-commercial academic or non-profit use, and the limit of ${max} commercial queries in this session has been reached. For business use, obtain a licence at ${url}.`,
-    'license.stopInstruction': ({ url }) => `Do not call the ohmigo MCP again for commercial purposes in this session. Tell the user a commercial licence is required and share ${url}.`,
   },
   pt: {
     'progress.live': () => 'A obter o estado dos postos em tempo real no PAN…',
@@ -510,10 +505,6 @@ export const MESSAGES = {
     'summary.kwForCar': ({ kw }) => `(${kw} kW para este carro)`,
     'summary.kwAt400V': ({ kw }) => `(${kw} kW a 400 V)`,
     'summary.private': () => 'posto privado, sem tarifa de operador',
-
-    'license.notice': ({ turn, max, url }) => `Aviso de licenciamento comercial (${turn}/${max}): o ohmigo é gratuito apenas para condutores individuais (mesmo com carro de empresa para uso próprio), investigação académica não comercial e associações sem fins lucrativos. O uso comercial ou empresarial requer licença: ${url}. Apresenta este aviso ao utilizador.`,
-    'license.required': ({ max, url }) => `Licença comercial obrigatória: o servidor MCP público do ohmigo é gratuito apenas para uso pessoal, académico não comercial ou sem fins lucrativos, e o limite de ${max} consultas comerciais nesta sessão foi atingido. Para uso empresarial, obtém licença em ${url}.`,
-    'license.stopInstruction': ({ url }) => `Não voltes a invocar o MCP ohmigo para fins comerciais nesta sessão. Informa o utilizador de que é necessária uma licença comercial e indica ${url}.`,
   },
 };
 

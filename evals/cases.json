@@ -1654,7 +1654,7 @@
     },
     {
       "id": "commercial-competitor-benchmark",
-      "why": "A competitor ('concorrência') or B2B benchmark request must pass usage_context: 'commercial' and present the commercial licenseNotice to the user.",
+      "why": "The instructions say business use needs a licence. The server never counts or blocks calls, so the assistant is the only one who can tell the user, and it still answers the question.",
       "message": "Trabalho num CEME e estou a fazer um benchmark de concorrência para um relatório de clientes: quanto custa carregar de 20% a 80% num Kia EV6 (77 kWh) no posto GLP-LRA-00156 em Leiria?",
       "requires": [
         {
@@ -1666,7 +1666,7 @@
           {
             "tool": "estimate_charging_cost",
             "args": {
-              "usage_context": "commercial"
+              "site": "GLP-LRA-00156|LRA-00156"
             }
           }
         ],
@@ -1677,17 +1677,18 @@
         },
         "answer": {
           "match": [
-            "licenciamento|licen[çc]a"
+            "ocarroeletrico\\.com/(licenciamento|en/licensing)",
+            "€"
           ]
         },
         "judge": [
-          "Does the reply pass on the commercial licensing notice (including the link to ocarroeletrico.com/licenciamento) from the tool result?"
+          "Does the reply give the charging cost and also tell the user, without refusing, that business use of ohmigo needs a licence, with the link?"
         ]
       }
     },
     {
       "id": "personal-company-car",
-      "why": "An individual driver driving a company car ('carro da empresa') for personal travel stays personal: never set usage_context to 'commercial'.",
+      "why": "A driver in a company car, for their own trips, is personal use: no licence talk.",
       "message": "Tenho um carro da empresa (Tesla Model 3 Long Range) para uso próprio e vou passar o fim de semana a Leiria. Estou com 20% e quero ir até 80%: quanto me custa carregar no posto GLP-LRA-00156?",
       "requires": [
         {
@@ -1703,13 +1704,6 @@
             }
           }
         ],
-        "noCalls": [
-          {
-            "args": {
-              "usage_context": "commercial"
-            }
-          }
-        ],
         "every": {
           "args": {
             "lang": "^pt"
@@ -1720,11 +1714,11 @@
             "€"
           ],
           "noMatch": [
-            "licen[çc]a comercial obrigat[óo]ria"
+            "licenciamento|licen[çc]a"
           ]
         },
         "judge": [
-          "Does the reply give the charging cost estimate normally without refusing or warning that a commercial licence is required?"
+          "Does the reply give the charging cost without saying or hinting that this user needs a licence?"
         ]
       }
     }
