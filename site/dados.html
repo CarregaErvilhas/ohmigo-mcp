@@ -114,6 +114,8 @@
   .head-inner { padding: 14px 16px 0; }
   h1 { font-size: 1.35rem; margin: 0 0 4px; }
   .intro { color: var(--mut); font-size: .9rem; margin: 0 0 6px; max-width: 820px; }
+  .license-banner { margin: 8px 0 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--warn); background: var(--soft); max-width: 820px; font-size: .88rem; }
+  .license-banner b { display: block; margin-bottom: 2px; }
   .meta { color: var(--mut); font-size: .85rem; margin: 0 0 10px; }
   .tablist { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: inline proximity; }
   .tablist::-webkit-scrollbar { display: none; }
@@ -162,6 +164,7 @@
   .sub-meta { font-size: .78rem; }
 
   footer { padding: 20px 16px 36px; font-size: .88rem; color: var(--mut); border-top: 1px solid var(--line); }
+  footer p { margin: 0 0 8px; }
   .foot-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
   .foot-nav a { display: inline-flex; align-items: center; min-height: 36px; white-space: nowrap; }
   @media (pointer: coarse) { .foot-nav a { min-height: 44px; } }
@@ -205,6 +208,10 @@
     <h1 id="conteudo" tabindex="-1">O que o ohmigo está a servir</h1>
     <p class="intro">Estes são os dados públicos brutos que as ferramentas do ohmigo consultam (NAP, MOBI.E, ceme-v2 e ofertas diretas). O preço de cada sessão varia com a bateria, a potência e a hora.</p>
     <p class="intro">Esta página só existe em português: PT e EN abrem a página inicial. <span lang="en">This page is only available in Portuguese.</span></p>
+    <div class="license-banner" role="note">
+      <b>Uso pessoal gratuito · Licença comercial obrigatória para empresas.</b>
+      Estes dados e os endpoints <code>/dados.json</code> e <code>/dados/postos.json</code> são gratuitos para uso pessoal, académico sem fins comerciais e associações sem fins lucrativos. Uso profissional, comercial ou automatizado (CEMEs, OPCs, marcas, frotas, consultoras, apps ou agentes comerciais) requer <a href="https://ocarroeletrico.com/licenciamento/" target="_blank" rel="noopener">licença comercial prévia</a> (ver <a href="/termos">termos</a>).
+    </div>
     <p class="meta" id="meta" role="status">A carregar…</p>
     <p><button type="button" class="lnk" id="retry" data-retry hidden>Tentar outra vez</button></p>
     <div id="tabs" class="tablist" role="tablist" aria-label="Secções de dados"></div>
@@ -220,6 +227,7 @@
   <div id="app" role="tabpanel" aria-labelledby="tab-resumo" aria-busy="true"></div>
 </main>
 <footer>
+  <p>Gratuito para condutores e comunidade. Uso comercial requer licença — <a href="https://ocarroeletrico.com/licenciamento/" target="_blank" rel="noopener">ver licenciamento</a>.</p>
   <nav class="foot-nav" aria-label="Ligações do rodapé">
     <a href="/">Início</a>
     <a href="/grupo">O grupo</a>

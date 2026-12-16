@@ -550,6 +550,13 @@ MCP server (Streamable HTTP): ${SITE_URL}/mcp
 - [Terms of service](${SITE_URL}/terms)
 - [Source code](${REPO_URL})
 
+## Licensing
+
+- Free for personal use (including drivers with a company car), non-commercial academic research and non-profit associations.
+- Any commercial, professional or business use of the hosted service, \`/mcp\` endpoint or \`/dados*\` data dumps (including by CEMEs, OPCs, dealerships, fleet managers, consultancies, or integration into commercial apps/agents) requires a prior commercial licence.
+- Licensing details: https://ocarroeletrico.com/en/licensing/ (PT: https://ocarroeletrico.com/licenciamento/)
+- [Terms of service](${SITE_URL}/terms)
+
 ## Optional
 
 - [How it works](${REPO_URL}/blob/main/docs/01-how-it-works.md): the files and the tools, for developers

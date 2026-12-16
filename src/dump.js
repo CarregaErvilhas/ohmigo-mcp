@@ -99,6 +99,13 @@ async function build(ds) {
   const regimes = {};
   for (const s of ds.sites) for (const p of s.points) regimes[p.regime] = (regimes[p.regime] || 0) + 1;
   return {
+    _license: {
+      notice: 'Gratuito para uso pessoal, académico sem fins comerciais e associações sem fins lucrativos. Uso comercial ou automatizado requer licença prévia.',
+      noticeEn: 'Free for personal, non-commercial academic and non-profit use. Commercial or automated use requires a prior licence.',
+      url: 'https://ocarroeletrico.com/licenciamento/',
+      urlEn: 'https://ocarroeletrico.com/en/licensing/',
+      terms: 'https://ohmigo.ocarroeletrico.com/termos',
+    },
     partial: !!(sim.error || pr.error || since.length),
     ...(since.length && { staleSince: new Date(Math.min(...since)).toISOString() }),
     version: VERSION, dataAsOf: ds.generatedAt, now: new Date().toISOString(),

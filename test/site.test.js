@@ -64,6 +64,8 @@ test('site: llms.txt follows SITE_URL, as the sitemap does', () => {
     cwd: new URL('..', import.meta.url), env: { ...process.env, SITE_URL: 'https://staging.example/' }, encoding: 'utf8',
   });
   assert.match(txt, /https:\/\/staging\.example\/mcp\n/);
+  assert.match(txt, /## Licensing\n/);
+  assert.match(txt, /https:\/\/ocarroeletrico\.com\/en\/licensing\//);
   assert.doesNotMatch(txt, /ohmigo\.ocarroeletrico\.com/);
 });
 
@@ -370,8 +372,8 @@ test('brand: the mascots and fonts served are the submodule\'s, with no copy in 
   for (const [path, { body }] of Object.entries(GROUP_IMAGES)) assert.deepEqual(body, brand(path.slice(1)), path);
   for (const [path, { body }] of Object.entries(FONT_FILES)) assert.deepEqual(body, brand(path.slice(1)), path);
   for (const [path, { body }] of Object.entries(VIZINHO_FILES)) assert.deepEqual(body, brand(path.slice(1)), path);
-  for (const page of Object.values(PAGES)) assert.doesNotMatch(page.toString(), /install-bar|install-dialog|site\.webmanifest|data-install-/);
-  for (const copy of ['grupo', 'fonts', 'install.js', 'vizinho.js', 'vizinho.css', 'group.json']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
+  for (const page of Object.values(PAGES)) assert.doesNotMatch(page.toString(), /install-bar|install-dialog|site\.webmanifest|data-install-|license-bar/);
+  for (const copy of ['grupo', 'fonts', 'install.js', 'vizinho.js', 'vizinho.css', 'group.json', 'license-bar.js', 'license-bar.css']) assert.ok(!existsSync(new URL(`../site/${copy}`, import.meta.url)), copy);
 });
 
 for (const [lang, path] of Object.entries(GROUP_PATHS)) {
@@ -424,6 +426,10 @@ test('site: brand v1.1.1 invariants (color-scheme, footer navs, voice)', () => {
     assert.match(page, /id="vision"/, `${path} #vision`);
     const footer = page.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? '';
     assert.match(footer, /<nav\b[^>]*aria-label="[^"]+">/, `${path} footer <nav>`);
+    const licenseUrl = path === '/en' || path === '/group' || path === '/privacy' || path === '/support' || path === '/terms'
+      ? 'https://ocarroeletrico.com/en/licensing/'
+      : 'https://ocarroeletrico.com/licenciamento/';
+    assert.ok(footer.includes(`href="${licenseUrl}"`), `${path} footer licensing link`);
     const txt = visibleText(page);
     assert.doesNotMatch(txt, /\p{Emoji_Presentation}/u, `${path} no emoji`);
     assert.ok((txt.match(/!/g) || []).length <= 1, `${path} at most one exclamation mark`);
@@ -437,4 +443,7 @@ test('site: brand v1.1.1 invariants (color-scheme, footer navs, voice)', () => {
     assert.ok(nav, 'header has <nav>');
     assert.doesNotMatch(nav, /class="logo"|id="theme"|id="vision"|data-lang=/, 'logo and controls stay outside <nav>');
   }
+  assert.match(PAGES.pt.toString(), /class="license-note"[^>]*><b>Uso comercial:<\/b>/);
+  assert.match(PAGES.en.toString(), /class="license-note"[^>]*><b>Business use:<\/b>/);
+  assert.match(DADOS_HTML.toString(), /class="license-banner"[^>]*>/);
 });

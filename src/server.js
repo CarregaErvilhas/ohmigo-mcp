@@ -149,6 +149,10 @@ const send = (res, status, body, type = 'application/json') => {
 // robots.txt, sitemap.xml and llms.txt only change with a deploy.
 const PUBLIC_TEXT_CACHE = 'public, max-age=3600';
 const sendPublic = (res, body, type) => { res.writeHead(200, { 'content-type': type, 'cache-control': PUBLIC_TEXT_CACHE, 'x-content-type-options': 'nosniff' }); res.end(body); };
+const LICENSE_HEADERS = {
+  link: '<https://ocarroeletrico.com/licenciamento/>; rel="license"',
+  'x-license-notice': 'Free for personal, non-commercial academic and non-profit use. Commercial use requires a licence: https://ocarroeletrico.com/licenciamento/',
+};
 
 // Browser-based clients (MCP Inspector, claude.ai's connector check) send
 // CORS preflights. The server holds no user data and needs no cookies, so
@@ -278,6 +282,7 @@ async function handle(req, res) {
     return send(res, 400, 'bad request\n', 'text/plain; charset=utf-8');
   }
   if (corsOpen(url.pathname)) for (const [k, v] of Object.entries(CORS)) res.setHeader(k, v);
+  for (const [k, v] of Object.entries(LICENSE_HEADERS)) res.setHeader(k, v);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   // Health check for the hosting platform (and for you: it shows how fresh
   // the data is).
