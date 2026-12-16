@@ -16,11 +16,12 @@
 // with no session id. "Stateless" means any request can land on any instance,
 // and a restart loses nothing, because there's nothing to lose.
 
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttp } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { cemeHealth } from './ceme.js';
+import { CommercialGuard, extractClientIp } from './commercial.js';
 import { Dataset, DatasetRefused } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
 import { LiveStatus } from './live.js';
@@ -60,6 +61,8 @@ console.log(`[ohmigo] ${ds.sites.length} sites, data as of ${ds.generatedAt}`);
 const live = new LiveStatus();
 // Each site's usage history (src/usage.js), read on demand by lookup_charger.
 const usage = new SiteUsage();
+// In-memory commercial-use session tracker (LRU, 24 h TTL, zero disk writes).
+const commercial = new CommercialGuard();
 // Jittered, so two instances booting together don't both pull the whole feed
 // at the same second. A request before then just triggers it itself.
 if (process.env.LIVE_WARMUP !== '0') setTimeout(() => live.refresh(), Math.random() * 20_000).unref();
@@ -381,10 +384,20 @@ async function handle(req, res) {
   if (Array.isArray(body)) return send(res, 400, { jsonrpc: '2.0', error: { code: -32600, message: 'Invalid Request: JSON-RPC batches are not supported' }, id: null });
   // QA mode logs every call, so a tester can see what the client actually sent.
   if (QA) console.log('[ohmigo] qa:', body?.method, body?.params?.name ?? '', JSON.stringify(body?.params?.arguments ?? {}));
-  const server = createServer(() => ds, live, usage);
-  // Responses go out as a stream (SSE), not one JSON blob, so a progress
-  // message can reach the user while a tool waits for the live feed.
-  const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+  const isInit = body?.method === 'initialize';
+  const ip = extractClientIp(req);
+  const userAgent = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+  const clientName = isInit && typeof body?.params?.clientInfo?.name === 'string' ? body.params.clientInfo.name : '';
+  if (isInit && clientName) commercial.noteClientInfo({ ip, userAgent, clientName });
+  const reqMeta = {
+    sessionId: typeof req.headers['mcp-session-id'] === 'string' ? req.headers['mcp-session-id'] : undefined,
+    ip, userAgent, clientName,
+  };
+  const server = createServer(() => ds, live, usage, { guard: commercial, reqMeta });
+  // Emit a session id on `initialize` so compliant MCP clients echo
+  // `Mcp-Session-Id` on later turns; keep non-init requests stateless so
+  // clients that skip `initialize` or omit the header keep working.
+  const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: isInit ? () => randomUUID() : undefined });
   res.on('close', () => { closing(() => transport.close()); closing(() => server.close()); });
   try {
     await server.connect(transport);

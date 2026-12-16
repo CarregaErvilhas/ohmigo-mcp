@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -75,7 +76,7 @@ async function boot(dataset = 'test/fixtures/chargers.json') {
 async function call(name, args, url = base) {
   const r = await fetch(`${url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18', 'mcp-session-id': randomUUID() },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: name === 'tools/list' ? name : 'tools/call', params: name === 'tools/list' ? {} : { name, arguments: args } }),
   });
   const msgs = (await r.text()).split('\n').filter(l => l.startsWith('data: ')).map(l => JSON.parse(l.slice(6)));
@@ -123,8 +124,9 @@ test('http: every tool is read-only and talks to the outside world', async () =>
 // (a DPC's charger, priced with no site, instead of a seventh tool) from 21 300;
 // the presentation rules, moved out of INSTRUCTIONS (cut at 2048 by Claude
 // Code) onto both pricing tools, from 21 900; destructiveHint: false on
-// every tool, which OpenAI's directory wants explicit, from 26 000.
-const TOOLS_MAX_CHARS = 26_200;
+// every tool, which OpenAI's directory wants explicit, from 26 000;
+// usage_context and the licenseNotice rule on the 5 query tools, from 26 200.
+const TOOLS_MAX_CHARS = 28_500;
 
 test('http: the tool list stays small, and every tool says what it is for so tool search finds it', async () => {
   const { tools } = await call('tools/list');
