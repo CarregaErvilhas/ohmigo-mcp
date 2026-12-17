@@ -143,23 +143,9 @@
     {
       "id": "enable-mobility-tpa-enable",
       "prices": { "ac7": null, "ac22": null, "dc50": 0.46, "dc100": 0.46, "dc120": 0.52, "dc150": 0.52, "dc180": 0.52, "dcMax": 0.58 },
-      "until": "2027-01-15", "priceChange": true,
       "source": "https://www.enable-mobility.com/condutores",
       "checkedAt": "2026-12-17",
-      "why": "Until 15 Jan 2027 (enable-mobility-tpa-2027 from the 16th, a single 0,53), so prices are pinned here in case the blog posts the 2027 price before the switch; if the blog then lists it under a new id, disable that one (it would duplicate the 2027 offer). The prices are the ad hoc ones on Enable's page, 17 Dec 2026: 0,46 up to 99 kW, 0,52 from 100 to 199 kW, 0,58 from 200 kW."
-    },
-    {
-      "id": "enable-mobility-tpa-2027",
-      "add": true,
-      "label": "Enable Mobility - TPA",
-      "provider": "Enable Mobility", "plan": "TPA", "network": "Enable",
-      "scope": { "operatorIds": ["ENBL"] },
-      "walkUp": true, "subscription": false, "fee": null,
-      "prices": { "ac7": null, "ac22": null, "dc50": 0.53, "dc100": 0.53, "dc120": 0.53, "dc150": 0.53, "dc180": 0.53, "dcMax": 0.53 },
-      "from": "2027-01-16",
-      "source": "https://www.enable-mobility.com/condutores",
-      "checkedAt": "2026-12-17",
-      "why": "Enable's 2027 announcement (an image shared in the Facebook group Comunidade de Utilizadores de Redes de Carregamento de Veículos Elétricos, 16 Dec 2026; not on enable-mobility.com yet, re-check there): one price on Enable's own chargers, 0,53 €/kWh with energy, operator fee and taxes in. Two things are assumed, because the image doesn't say them: that it replaces the three ad hoc prices at the terminal (it names no payment method), and that it starts on 16 Jan 2027, the date it gives for the new MyEnable energy price (that one is in ceme-v2)."
+      "why": "The ad hoc prices on Enable's page, 17 Dec 2026: 0,46 up to 99 kW, 0,52 from 100 to 199 kW, 0,58 from 200 kW. They will go up in 2027 (new prices not known yet): give this entry an `until` with `priceChange` and add the 2027 one. The single 0,53 €/kWh of 2027 isn't a terminal price: it's only for the MyEnable app or card, and lives in ceme-v2 (PROMOS)."
     },
     {
       "id": "ionity-app-ionity",
