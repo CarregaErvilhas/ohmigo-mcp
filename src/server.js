@@ -151,7 +151,7 @@ const PUBLIC_TEXT_CACHE = 'public, max-age=3600';
 const sendPublic = (res, body, type) => { res.writeHead(200, { 'content-type': type, 'cache-control': PUBLIC_TEXT_CACHE, 'x-content-type-options': 'nosniff' }); res.end(body); };
 const LICENSE_HEADERS = {
   link: '<https://ocarroeletrico.com/licenciamento/>; rel="license"',
-  'x-license-notice': 'Free for personal, non-commercial academic and non-profit use. Commercial, professional or business use requires a licence: https://ocarroeletrico.com/licenciamento/',
+  'x-license-notice': 'Free for personal, non-commercial academic and non-profit use. Commercial, professional or business use requires a licence, and so does heavy use: https://ocarroeletrico.com/licenciamento/',
 };
 
 // Browser-based clients (MCP Inspector, claude.ai's connector check) send

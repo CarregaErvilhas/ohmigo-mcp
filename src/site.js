@@ -528,7 +528,7 @@ export const SITEMAP_URLS = SITEMAP_PATHS.flatMap(paths => Object.values(paths).
 // read by models, not by the people the two-language pages are for.
 export const LLMS_TXT = `# ohmigo
 
-> ohmigo is an MCP server (free for personal, non-commercial academic and non-profit use; commercial use requires a licence, see https://ocarroeletrico.com/en/licensing/) that gives AI assistants the prices at every public EV charger in Portugal published on the National Access Point (NAP), MOBI.E and the networks outside it. It estimates what a charging session costs for each way to pay and whether the charger is available now. It also answers EV rules and know-how for Portugal (charging at home and in a condominium, the electrical installation, grants and tax, company cars, batteries, public charging, AFIR and Decree-Law 93/2025) from the Voltaria guides (https://github.com/CarregaErvilhas/voltaria, CC BY 4.0), which cite their sources. No account, no sign-up, no authentication. All prices are estimates.
+> ohmigo is an MCP server (free for personal, non-commercial academic and non-profit use; commercial or heavy use requires a licence, see https://ocarroeletrico.com/en/licensing/) that gives AI assistants the prices at every public EV charger in Portugal published on the National Access Point (NAP), MOBI.E and the networks outside it. It estimates what a charging session costs for each way to pay and whether the charger is available now. It also answers EV rules and know-how for Portugal (charging at home and in a condominium, the electrical installation, grants and tax, company cars, batteries, public charging, AFIR and Decree-Law 93/2025) from the Voltaria guides (https://github.com/CarregaErvilhas/voltaria, CC BY 4.0), which cite their sources. No account, no sign-up, no authentication. All prices are estimates.
 
 MCP server (Streamable HTTP): ${SITE_URL}/mcp
 
@@ -553,7 +553,7 @@ MCP server (Streamable HTTP): ${SITE_URL}/mcp
 ## Licensing
 
 - Free for personal use (including drivers with a company car), non-commercial academic research and non-profit associations.
-- Any commercial, professional or business use of the hosted service, \`/mcp\` endpoint or \`/dados*\` data dumps (including by CEMEs, OPCs, dealerships, fleet managers, consultancies, or integration into commercial apps/agents) requires a prior commercial licence.
+- Any commercial, professional or business use of the hosted service, \`/mcp\` endpoint or \`/dados*\` data dumps (including by CEMEs, OPCs, dealerships, fleet managers, consultancies, or integration into commercial apps/agents) requires a prior licence. So does heavy use, even if non-commercial: automated queries in volume, far beyond what one person needs to charge their car.
 - Licensing details: https://ocarroeletrico.com/en/licensing/ (PT: https://ocarroeletrico.com/licenciamento/)
 - [Terms of service](${SITE_URL}/terms)
 
