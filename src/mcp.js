@@ -61,7 +61,7 @@ export const INSTRUCTIONS_MAX = 2048;
 // accounts and no sessions it can't tell who is calling, so it never counts or
 // blocks calls.
 const LICENSE_URL = 'https://ocarroeletrico.com/licenciamento/';
-export const INSTRUCTIONS = `EV charging in Portugal: prices every public charger on the NAP ("PAN" in pt), MOBI.E (CEME energy + operator (OPC) fee + taxes) and outside it (Tesla, Continente...), finds the cheapest; ev_rules_portugal has the rules.
+export const INSTRUCTIONS = `EV charging in Portugal: prices every public charger on the NAP (not "PAN"), MOBI.E (CEME energy + operator (OPC) fee + taxes) and outside it (Tesla, Continente...), finds the cheapest; ev_rules_portugal has the rules.
 
 Language: answer in the user's language, pass it as lang on every call; text comes in pt or en, translate for others.
 

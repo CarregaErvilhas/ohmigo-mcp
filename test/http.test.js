@@ -529,7 +529,7 @@ test('http: a site with nobody to lend it an operator stays nameless, and /dados
   assert.ok(row.name);
   const cont = operators.find(o => o.id === 'CONT');
   assert.equal(cont.inferred, 2);
-  assert.equal(cont.inferredNote, '2 locais sem operador no PAN, atribuídos pelo código nos ids EVSE');
+  assert.equal(cont.inferredNote, '2 locais sem operador no NAP, atribuídos pelo código nos ids EVSE');
   // The nameless first site of a group doesn't leave the row nameless.
   assert.equal(cont.name, 'Modelo Continente Hipermercados, S.A.');
   const postos = await (await fetch(`${base}/dados/postos.json?op=${encodeURIComponent(row.key)}`)).json();
