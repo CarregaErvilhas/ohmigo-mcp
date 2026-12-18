@@ -223,7 +223,7 @@ function forget(key) {
   cache.delete(key);
 }
 
-// LRU eviction: keep hot catalog endpoints (tariffs/promos) pinned ahead of
+// LRU eviction: keep hot catalogue endpoints (tariffs/promos) pinned ahead of
 // individual simulation entries.
 const PINNED_KEYS = new Set(['tariffs', 'promos']);
 function evict() {
