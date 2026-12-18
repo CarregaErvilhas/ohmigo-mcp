@@ -146,9 +146,23 @@
     {
       "id": "enable-mobility-tpa-enable",
       "prices": { "ac7": null, "ac22": null, "dc50": 0.46, "dc100": 0.46, "dc120": 0.52, "dc150": 0.52, "dc180": 0.52, "dcMax": 0.58 },
+      "until": "2027-01-15", "priceChange": true,
       "source": "https://www.enable-mobility.com/condutores",
       "checkedAt": "2026-12-17",
-      "why": "The ad hoc prices on Enable's page, 17 Dec 2026: 0,46 up to 99 kW, 0,52 from 100 to 199 kW, 0,58 from 200 kW. They will go up in 2027 (new prices not known yet): give this entry an `until` with `priceChange` and add the 2027 one. The single 0,53 €/kWh of 2027 isn't a terminal price: it's only for the MyEnable app or card, and lives in ceme-v2 (PROMOS)."
+      "why": "Until 15 Jan 2027: from the 16th it's enable-mobility-tpa-2027 (2 cents more on each band), so prices are pinned here in case the blog posts the 2027 price before the switch; if the blog then lists it under a new id, disable that one (it would duplicate the 2027 offer). The ad hoc prices on Enable's page, 17 Dec 2026: 0,46 up to 99 kW, 0,52 from 100 to 199 kW, 0,58 from 200 kW. The single 0,53 €/kWh of 2027 isn't a terminal price: it's only for the MyEnable app or card, and lives in ceme-v2 (PROMOS)."
+    },
+    {
+      "id": "enable-mobility-tpa-2027",
+      "add": true,
+      "label": "Enable Mobility - TPA",
+      "provider": "Enable Mobility", "plan": "TPA", "network": "Enable",
+      "scope": { "operatorIds": ["ENBL"] },
+      "walkUp": true, "subscription": false, "fee": null,
+      "prices": { "ac7": null, "ac22": null, "dc50": 0.48, "dc100": 0.48, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.6 },
+      "from": "2027-01-16",
+      "source": "https://www.enable-mobility.com/condutores",
+      "checkedAt": "2026-12-18",
+      "why": "Enable's terminal (ad hoc) prices go up 2 cents on each band in 2027 (told by a member of the Facebook group Comunidade de Utilizadores de Redes de Carregamento de Veículos Elétricos, 18 Dec 2026; not on enable-mobility.com yet, re-check there): 0,48 up to 99 kW, 0,54 from 100 to 199 kW, 0,60 from 200 kW. The start day is assumed: 16 Jan 2027, the day Enable's other 2027 prices start (MyEnable, in ceme-v2). AC stays without a terminal price, as today."
     },
     {
       "id": "ionity-app-ionity",

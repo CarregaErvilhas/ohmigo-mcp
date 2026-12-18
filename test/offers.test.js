@@ -306,6 +306,15 @@ test('offersAt: Atlante\'s app prices switch to the 2027 single price on 1 Jan',
   assert.equal(priceOf(atla, 'atlante-app-myatlante-business-2027-atlante', dec), undefined);
 });
 
+test('offersAt: Enable\'s terminal prices go up 2 cents on 16 Jan 2027', () => {
+  const enable = { id: 'ENB-X', operatorId: 'ENBL', region: 'CONT' };
+  const own = (kw, at) => offersAt(enable, { kw, dc: true, regime: 'mobie' }, [], new Date(at)).filter(x => x.offer.walkUp && x.offer.scope.operatorIds?.includes('ENBL'));
+  for (const [kw, before, after] of [[50, 0.46, 0.48], [150, 0.52, 0.54], [400, 0.58, 0.6]]) {
+    assert.deepEqual(own(kw, '2027-01-15T23:30:00Z').map(x => x.eurPerKwh), [before]);
+    assert.deepEqual(own(kw, '2027-01-16T00:30:00Z').map(x => x.eurPerKwh), [after]);
+  }
+});
+
 test('offersAt: a promotion ends on its `until` day and the regular price takes over', () => {
   const telpark = { id: 'EPK-X', operatorId: 'EPKS', region: 'CONT' }, ac = { kw: 22, dc: false, regime: 'mobie_sem_tarifa' };
   const own = at => offersAt(telpark, ac, [], new Date(at)).filter(x => x.offer.scope.operatorIds?.includes('EPKS'));
