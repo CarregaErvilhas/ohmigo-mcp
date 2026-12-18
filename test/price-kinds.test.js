@@ -33,7 +33,7 @@ test('price kinds: the OPC fee goes on the CEME energy, labelled as a fee withou
   assert.equal(q.opc.source, 'mobie');
   assert.equal(q.opc.priceType, 'opc_fee');
   assert.equal(q.opc.includesEnergy, false);
-  assert.equal(q.opc.priceLabel, 'Taxa do operador (OPC), sem energia');
+  assert.equal(q.opc.priceLabel, 'Tarifa do operador (OPC), sem energia');
   assert.equal(q.total.complete, true);
   assert.equal(q.total.mayCountEnergyTwice, undefined);
   assert.equal(q.headline.total, r2(8 + q.opc.eurWithVat), 'the CEME total plus the fee with VAT');

@@ -263,6 +263,6 @@ test('promoTips: a tariff shown above wins, so the tip matches the price', () =>
   ];
   const [tip] = promoTips(quotes, { operatorId: 'EDPC' }, { opc: { low: 10, high: 10 }, vat: 1.23, shown: new Set(['edp-bt-cartoedp-2']) }, translator('pt'));
   assert.equal(tip.tariffId, 'edp-bt-cartoedp-2');
-  assert.equal(tip.label, 'EDP nos postos EDP: 0,47 €/kWh tudo incluído (tarifa do operador e IVA incluídos)');
+  assert.equal(tip.label, 'EDP nos postos EDP: 0,47 €/kWh tudo incluído (tarifa do operador e IVA)');
   assert.match(tip.note, /nesta rede, até 2026-12-31; substitui/);
 });

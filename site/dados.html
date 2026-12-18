@@ -336,7 +336,7 @@ function tarifarios(f) {
   const rows = all.filter(t => match(f, t.ceme, t.name, t.id, t.kind));
   shown(rows.length, all.length);
   const per = PERIODS.filter(p => all.some(t => t.prices?.[p] != null));
-  return `<p class="help">Os tarifários que o ceme-v2 devolve ao ohmigo (${esc(D.ceme.region)}), por CEME. Preços por período: energia+TAR sem IVA, €/kWh. Os indexados seguem o OMIE de cada quarto de hora, por isso não têm preço fixo aqui: as tools pedem-no ao ceme-v2 para a hora da sessão.</p>
+  return `<p class="help">Os tarifários que o ceme-v2 devolve ao ohmigo (${esc(D.ceme.region)}), por CEME. Preços por período: energia+TAR sem IVA, €/kWh. Os indexados seguem o OMIE de cada quarto de hora, por isso não têm preço fixo aqui: as ferramentas pedem-no ao ceme-v2 para a hora da sessão.</p>
   <div class="table-wrap" role="region" tabindex="0" aria-label="Tarifários CEME">
   <table>
     <thead><tr><th scope="col">CEME</th><th scope="col">Tarifário</th><th scope="col">Tipo</th><th scope="col">Tensão</th><th scope="col">Horário</th>${per.map(p => `<th scope="col" class="num">${p.replace('_', ' ').toLowerCase()}</th>`).join('')}<th scope="col" class="num">Ativação €</th><th scope="col">Promos</th><th scope="col">Flags</th></tr></thead>
@@ -360,7 +360,7 @@ function promos(f) {
   if (!Array.isArray(D.promos)) return `<p class="err">${CEME_DOWN}</p>`;
   const rows = D.promos.filter(p => match(f, p.ceme, p.name, p.network, p.id));
   shown(rows.length, D.promos.length);
-  return `<p class="help">Promoções que o ceme-v2 ainda não deu por terminadas. "Rede" é a label que <code>networks.json</code> mapeia para operadores; uma label desconhecida não aplica em lado nenhum.</p>
+  return `<p class="help">Promoções que o ceme-v2 ainda não deu por terminadas. "Rede" é o nome que o <code>networks.json</code> associa a operadores; com um nome desconhecido, a promoção não se aplica a nenhum posto.</p>
   <div class="table-wrap" role="region" tabindex="0" aria-label="Promoções CEME">
   <table>
     <thead><tr><th scope="col">CEME</th><th scope="col">Promoção</th><th scope="col">Rede</th><th scope="col">Tipo</th><th scope="col" class="num">Valor</th><th scope="col">Período</th><th scope="col">Estado</th><th scope="col">Tarifários</th></tr></thead>
@@ -385,7 +385,7 @@ function ofertas(f) {
   shown(rows.length, all.length);
   const bands = BANDS.filter(b => all.some(o => o.prices?.[b] != null));
   const scope = o => o.scope.mobie ? tag('toda a MOBI.E') : o.scope.operatorIds ? o.scope.operatorIds.map(x => tag(x)).join('') : tag('?', 'bad');
-  return `<p class="help">Preços pagos fora do CEME (app do operador, subscrição, TPA, roaming), €/kWh com IVA, por escalão de potência. Origem "custofinal" = scrape semanal; "manual" = <code>manual.json</code> ganha. Desatualizada = verificada há mais de 90 dias.</p>
+  return `<p class="help">Preços pagos fora do CEME (app do operador, subscrição, TPA, roaming), €/kWh com IVA, por escalão de potência. Origem "custofinal" = recolha semanal automática; "manual" = escrita à mão no <code>manual.json</code>, que tem prioridade. Desatualizada = verificada há mais de 90 dias.</p>
   <div class="table-wrap" role="region" tabindex="0" aria-label="Ofertas diretas">
   <table>
     <thead><tr><th scope="col">Oferta</th><th scope="col">Rede</th><th scope="col">Aplica a</th>${bands.map(b => `<th scope="col" class="num">${b}</th>`).join('')}<th scope="col" class="num">Mensalidade</th><th scope="col">Flags</th><th scope="col">Verificado</th></tr></thead>
@@ -463,7 +463,7 @@ function postos(sites, opName) {
       <td>${p.offers.map(x => `<span class="tag" title="${esc(x.id)}">${esc(x.label)}: ${eur(x.eurPerKwh)}</span>`).join('')}</td>
     </tr>`).join('')}
     </tbody>
-  </table>${rows.length > max ? `<p class="mut">A mostrar ${max} de ${rows.length} linhas; filtra por operador mais pequeno ou abre outro.</p>` : ''}</div>`;
+  </table>${rows.length > max ? `<p class="mut">A mostrar ${max} de ${rows.length} linhas: este operador tem demasiadas para as mostrar todas.</p>` : ''}</div>`;
 }
 
 function notas(f) {
