@@ -1,6 +1,6 @@
 {
   "about": "Hand-maintained corrections and additions to offers/custofinal.json (the scraped blog). An entry whose id exists there overrides the fields it lists; {\"id\": ..., \"disable\": true} removes it; {\"add\": true} adds a new offer (all fields required); an override or disable whose id is not in the scrape fails the tests. Every entry needs source and checkedAt, and the source host must be in sourceHosts (also for offers/nap-notes.json). Guide: docs/04-operator-offers.md.",
-  "sourceHosts": ["custofinal.blogspot.com", "fleetmagazine.pt", "adhoc.pwrdt.com", "www.tesla.com", "atlante.energy", "www.telpark.com", "electroverse.com", "www.ionity.eu", "www.facebook.com"],
+  "sourceHosts": ["custofinal.blogspot.com", "fleetmagazine.pt", "adhoc.pwrdt.com", "www.tesla.com", "atlante.energy", "www.telpark.com", "electroverse.com", "www.ionity.eu", "www.facebook.com", "www.enable-mobility.com"],
   "offers": [
     {
       "id": "telpark-app-telpark-lancamento-telpark",
@@ -139,6 +139,13 @@
       "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
       "checkedAt": "2026-12-01",
       "why": "Atlante's email to myAtlante Business customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is other operators' chargers; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
+    },
+    {
+      "id": "enable-mobility-tpa-enable",
+      "prices": { "ac7": null, "ac22": null, "dc50": 0.46, "dc100": 0.46, "dc120": 0.52, "dc150": 0.52, "dc180": 0.52, "dcMax": 0.58 },
+      "source": "https://www.enable-mobility.com/condutores",
+      "checkedAt": "2026-12-17",
+      "why": "The ad hoc prices on Enable's page, 17 Dec 2026: 0,46 up to 99 kW, 0,52 from 100 to 199 kW, 0,58 from 200 kW. They will go up in 2027 (new prices not known yet): give this entry an `until` with `priceChange` and add the 2027 one. The single 0,53 €/kWh of 2027 isn't a terminal price: it's only for the MyEnable app or card, and lives in ceme-v2 (PROMOS)."
     },
     {
       "id": "ionity-app-ionity",
