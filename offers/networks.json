@@ -20,6 +20,7 @@
     "Prio": { "operatorIds": ["PRIO"] },
     "REMO": { "operatorIds": ["REMO"] },
     "Telpark": { "operatorIds": ["EPKS"] },
-    "Tesla Supercharger": { "operatorIds": ["TSLA"] }
+    "Tesla Supercharger": { "operatorIds": ["TSLA"] },
+    "Zunder": { "operatorIds": ["ZUNP", "ZUND"] }
   }
 }
