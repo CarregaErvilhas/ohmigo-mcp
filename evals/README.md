@@ -45,7 +45,7 @@ Variants (`--variant`) show the assistant the instructions whole (`full`), cut a
 
 Off for now: the job in `.github/workflows/evals.yml` never runs until a model API key is provided, and the provider won't be Anthropic. Until then, run the evals by hand before merging a pull request that changes what the assistant reads, Dependabot's `voltaria/` bumps included.
 
-The job is written for Claude Code: it picks the cases whose checks name `ev_rules_portugal` and runs them with `evals/ci.sh`, the skill's steps with headless sessions, failing unless every case that ran passed. Turning it on takes a provider switch in the harness, the new key as both an Actions and a Dependabot secret (Dependabot's pull requests don't get Actions secrets), and removing the job's `if: false`. A failure can be the model's, so read the case before blaming the change (see [Reading the results](#reading-the-results)).
+The job is written for Claude Code: it picks the cases whose checks name `ev_rules_portugal` and runs them with `evals/ci.sh` (the skill's steps, with headless sessions), failing unless every case that ran passed. Turning it on takes a provider switch in the harness, the new key as both an Actions and a Dependabot secret (Dependabot's pull requests don't get Actions secrets), and removing the job's `if: false`. A failure can be the model's, so read the case before blaming the change (see [Reading the results](#reading-the-results)).
 
 ## A case
 

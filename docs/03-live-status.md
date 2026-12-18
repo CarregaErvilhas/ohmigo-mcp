@@ -26,7 +26,7 @@ We've asked for a chunked version. Until then, we live with the whole file.
 
 **One retry** when the download arrives cut short (the parser fails with an "unclosed tag" error) or the connection resets. Other failures (an HTTP error, a refused connection) are not retried at once: the next attempts back off (`BACKOFF_MS` in `src/live.js`), and requests in between answer with the copy we have instead of starting another download. `/healthz` (with its token, see [06](06-run-and-deploy.md)) shows `failures`, `retryAt` and the size of the last download (`bytesLast`).
 
-**One warm-up at boot**, so the first user after a deploy doesn't wait, a random 0-20 s after start so two instances don't download together.
+**One warm-up at boot**, so the first user after a deploy doesn't wait. It starts after a random 0-20 s delay, so two instances don't download together.
 
 ## Why not a poller?
 
