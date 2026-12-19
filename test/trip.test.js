@@ -92,3 +92,22 @@ test('trip: an old list stands in while a site is down', async (t) => {
   assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
   assert.equal(asked.length, 4);
 });
+
+test('trip: a broken file never replaces a good list, nor stops a trip of photos', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  for (const rows of [null, {}, []]) {
+    forget();
+    replies[CONFIRM_URL] = { rows };
+    const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
+    assert.equal(d.stops.length, 2);
+    assert.ok(d.notes.some(n => /only has photos/.test(n)));
+  }
+  for (const sites of [null, {}, []]) {
+    forget();
+    replies = { [SITES_URL]: SITES, [CONFIRM_URL]: CONFIRM };
+    await trip({ km: 3 });
+    t.mock.timers.tick(2 * 60 * 60_000);
+    replies[SITES_URL] = { sites };
+    assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
+  }
+});

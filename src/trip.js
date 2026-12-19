@@ -17,14 +17,18 @@ const TIMEOUT_MS = 10_000;
 let cached = null; // { until, places, questions: whether the questions loaded }
 let pending = null; // the download in flight, shared by concurrent calls
 
-async function json(url) {
+// `list`: the array the file is about. A reply without it (or with none) is a
+// broken file, not news: it must not replace a good list for an hour.
+async function json(url, list) {
   const r = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return r.json();
+  const body = await r.json();
+  if (!Array.isArray(body?.[list]) || !body[list].length) throw new Error(`${url}: no ${list}`);
+  return body;
 }
 
 async function refresh() {
-  const [sites, confirm] = await Promise.allSettled([json(SITES_URL), json(CONFIRM_URL)]);
+  const [sites, confirm] = await Promise.allSettled([json(SITES_URL, 'sites'), json(CONFIRM_URL, 'rows')]);
   for (const r of [sites, confirm]) if (r.status === 'rejected') console.error('trip:', r.reason?.message);
   if (sites.status === 'rejected') {
     if (!cached) throw sites.reason;
