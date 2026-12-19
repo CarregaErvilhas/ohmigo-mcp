@@ -223,7 +223,7 @@ test('Electroverse per minute: priced from manual.json where its rate was seen',
   assert.deepEqual(row(atlante, 22), [['electroverse-atlante', 0.6, undefined, undefined]]);
   assert.deepEqual([60, 150, 300].map(kw => offersAt(atlante, { kw, dc: true, regime: 'mobie' }).find(x => x.offer.id === 'electroverse-atlante').eurPerKwh), [0.6, 0.7, 0.7]);
   // GLPG sites bill like the rest of MOBI.E.
-  assert.deepEqual(row({ operatorId: 'GLPG' }, 22), [['electroverse-outros-mobi-e', 0.42, undefined, 0.3]]);
+  assert.deepEqual(row({ operatorId: 'GLPG' }, 22), [['electroverse-rede-mobi-e', 0.42, undefined, 0.3]]);
   for (const site of [galp, emel, atlante]) assert.deepEqual(ev(site, { kw: 22 }, perMinuteAt), []);
 });
 
@@ -319,13 +319,21 @@ test('offersAt: a promotion ends on its `until` day and the regular price takes 
   const telpark = { id: 'EPK-X', operatorId: 'EPKS', region: 'CONT' }, ac = { kw: 22, dc: false, regime: 'mobie_sem_tarifa' };
   const own = at => offersAt(telpark, ac, [], new Date(at)).filter(x => x.offer.scope.operatorIds?.includes('EPKS'));
   const ids = at => own(at).map(x => x.offer.id);
-  assert.deepEqual(ids('2026-12-31T23:30:00Z'), ['telpark-app-telpark-lancamento-telpark'], '23:30 UTC on 31 Dec is still 31 Dec in Lisbon');
-  assert.deepEqual(ids('2027-01-01T00:30:00Z'), ['telpark-app-telpark']);
+  assert.deepEqual(ids('2026-12-31T23:30:00Z'), ['telpark-app-telpark'], '23:30 UTC on 31 Dec is still 31 Dec in Lisbon');
+  assert.deepEqual(ids('2027-01-01T00:30:00Z'), ['telpark-app-telpark-2027']);
   assert.equal(own('2026-11-10T12:00:00Z')[0].eurPerKwh, 0.59);
   assert.equal(own('2027-02-01T12:00:00Z')[0].eurPerKwh, 0.69);
   // In winter the Azores are an hour behind UTC: still 31 Dec there.
   assert.equal(civilDay(new Date('2027-01-01T00:30:00Z'), 'AZO'), '2026-12-31');
   assert.equal(activeOn({ from: '2027-01-01' }, '2026-12-31'), false);
+});
+
+test('a blog row for a plan kept by hand does not show twice', () => {
+  const ids = (operatorId, at) => offersAt({ operatorId, region: 'CONT' }, { kw: 300, dc: true, regime: 'mobie' }, [], new Date(at))
+    .filter(x => x.offer.scope.operatorIds).map(x => x.offer.id).sort();
+  assert.deepEqual(ids('ZUNP', '2026-12-22T12:00:00Z'), ['zunder-app-zunder-easy-zunder', 'zunder-app-zunder-pro-zunder', 'zunder-app-zunder-sem-plano-zunder', 'zunder-tpa-app-zunder']);
+  // MyEnable's price is ceme-v2's, from 16 Jan 2027: only the terminal here.
+  assert.deepEqual(ids('ENBL', '2026-12-22T12:00:00Z'), ['enable-mobility-tpa-enable']);
 });
 
 test('gaps: operators with direct-payment signals and no scoped offer', () => {
@@ -428,7 +436,7 @@ test('per-session fee: in the total, said in the note; staff offer is half of El
   const { directOptionsForTest } = await import('../src/quote.js');
   const powerdot = { operatorId: 'HORZ' }, dc = { kw: 150, dc: true, regime: 'mobie' };
   const staff = offersAt(powerdot, dc, ['powerdot-staff']).find(x => x.offer.id === 'electroverse-powerdot-staff-powerdot');
-  const ev = offersAt(powerdot, dc).find(x => x.offer.id === 'electroverse-outros-mobi-e');
+  const ev = offersAt(powerdot, dc).find(x => x.offer.id === 'electroverse-rede-mobi-e');
   assert.equal(staff.eurPerKwh, ev.eurPerKwh / 2);
   const [o] = directOptionsForTest([staff], { kwh: 38.71 }, 'pt', 'CONT');
   assert.equal(o.total, 14.24); // 38,71 × 0,36 + 0,30
