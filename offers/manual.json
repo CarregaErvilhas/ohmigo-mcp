@@ -249,10 +249,10 @@
       "walkUp": false,
       "subscription": false,
       "fee": null,
-      "prices": { "ac7": 0.6, "ac11": 0.6, "ac22": 0.6, "ac43": 0.6, "dc50": 0.6, "dc100": 0.6, "dc120": 0.7, "dc150": 0.7, "dc180": 0.75, "dcMax": 0.7 },
+      "prices": { "ac7": 0.6, "ac11": 0.6, "ac22": 0.6, "ac43": 0.6, "dc50": 0.6, "dc60": 0.6, "dc100": 0.7, "dc120": 0.7, "dc150": 0.7, "dc180": 0.75, "dcMax": 0.7 },
       "source": "https://electroverse.com/pt-PT/map",
       "checkedAt": "2026-12-19",
-      "why": "Seen again on 19 Dec 2026, still without fees: 0.60 at AC 22 and DC 50-60 kW (LRS-00098), 0.70 at 150 kW (PBL-00018) and 300 kW (TNV-00031). The blog's 18 Dec 2026 list has only one Electroverse row (DC, all of MOBI.E), so this network's row of its 22 Nov notice is kept here. Electroverse's map, 23 Nov 2026, at 8 Atlante sites, no time price and no connection fee at any: 0.60 €/kWh at AC 7 and 22 kW and DC 50-60 kW (PRT-00221/00225, LSB-00662, LSB-80044, GMR-70012, STB-00122; some from screenshots), 0.70 at DC 100 kW (TVD-00041), 150 kW (PBL-00018) and 300 kW (TNV-00031..00034). The blog's notice marks AC 22 as kWh + minutes (not seen anywhere, so perMinute is emptied) and has 0.75 above 180 kW (0.70 seen). Our dc100 band (51-100 kW) holds 228 Atlante sockets at 60 kW (0.60) and 76 at 100 kW (0.70): it gets 0.60, so a 100 kW Atlante socket shows 0.10 €/kWh too low."
+      "why": "Seen again on 19 Dec 2026, still without fees: 0.60 at AC 22 and DC 50-60 kW (LRS-00098), 0.70 at 150 kW (PBL-00018) and 300 kW (TNV-00031). The blog's 18 Dec 2026 list has only one Electroverse row (DC, all of MOBI.E), so this network's row of its 22 Nov notice is kept here. Electroverse's map, 23 Nov 2026, at 8 Atlante sites, no time price and no connection fee at any: 0.60 €/kWh at AC 7 and 22 kW and DC 50-60 kW (PRT-00221/00225, LSB-00662, LSB-80044, GMR-70012, STB-00122; some from screenshots), 0.70 at DC 100 kW (TVD-00041), 150 kW (PBL-00018) and 300 kW (TNV-00031..00034). The blog's notice marks AC 22 as kWh + minutes (not seen anywhere, so perMinute is emptied) and has 0.75 above 180 kW (0.70 seen). The blog has one column for 51-100 kW, so the 60 kW sockets have their own dc60 price here."
     },
     {
       "id": "electroverse-galp",

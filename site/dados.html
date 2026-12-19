@@ -378,7 +378,7 @@ function promos(f) {
   </div>`;
 }
 
-const BANDS = ['ac7', 'ac22', 'dc50', 'dc100', 'dc120', 'dc150', 'dc180', 'dcMax', 'all'];
+const BANDS = ['ac7', 'ac22', 'dc50', 'dc60', 'dc100', 'dc120', 'dc150', 'dc180', 'dcMax', 'all'];
 function ofertas(f) {
   const all = D.offers.list;
   const rows = all.filter(o => match(f, o.label, o.provider, o.network, o.id));

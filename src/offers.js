@@ -28,7 +28,7 @@
 
 import { readFileSync } from 'node:fs';
 import { cleanText } from './clean.js';
-import { bandFor, bandPrice } from './offers-parse.js';
+import { bandFor, bandPrice, offerBand } from './offers-parse.js';
 import { REGION_TZ } from './profile.js';
 import { onNetwork } from './promos.js';
 
@@ -120,7 +120,10 @@ export function offersAt(site, point, audiences = [], at = new Date()) {
   const band = bandFor(point);
   return candidates(site, point, audiences, at)
     .filter(offer => !unpricedMinutes(offer, band))
-    .map(offer => ({ offer, eurPerKwh: bandPrice(offer.prices, band), ...(offer.minuteEur?.[band] && { eurPerMin: offer.minuteEur[band] }), ...extras(offer, site, at) }))
+    .map(offer => {
+      const b = offerBand(offer, band);
+      return { offer, eurPerKwh: bandPrice(offer.prices, b), ...(offer.minuteEur?.[b] && { eurPerMin: offer.minuteEur[b] }), ...extras(offer, site, at) };
+    })
     .filter(x => x.eurPerKwh != null);
 }
 
@@ -147,7 +150,10 @@ function extras(offer, site, at) {
 }
 
 // Billed per minute at this power, and nobody has given us the rate.
-export const unpricedMinutes = (offer, band) => !!offer.perMinute?.includes(band) && offer.minuteEur?.[band] == null;
+export const unpricedMinutes = (offer, band) => {
+  const b = offerBand(offer, band);
+  return !!offer.perMinute?.includes(b) && offer.minuteEur?.[b] == null;
+};
 
 // The offers that apply here but bill per minute on top of the kWh at this
 // power, at a rate nobody publishes: [{ offer }]. Same rules as offersAt().

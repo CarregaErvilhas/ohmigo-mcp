@@ -147,7 +147,7 @@ export const BANDS = {
   '≤7.4': 'ac7', '11..22': 'ac22', '11': 'ac11', '22': 'ac22', '43': 'ac43',
   '≤50': 'dc50', '100': 'dc100', '120': 'dc120', '150': 'dc150', '180': 'dc180', '>180': 'dcMax',
 };
-const BAND_KEYS = new Set(Object.values(BANDS));
+const BAND_KEYS = new Set([...Object.values(BANDS), 'dc60']); // dc60: manual.json only, see offerBand()
 
 const decode = s => s
   .replace(/<[^>]+>/g, '')
@@ -305,19 +305,27 @@ export function toOffers(tables, networks, source) {
   return { offers, unmapped: [...unmapped], skipped };
 }
 
-// The blog's band for a charge point.
+// The power band of a charge point: the blog's, with its 51-100 kW one split at
+// 60 (see offerBand()).
 export function bandFor(point) {
   const kw = point.kw;
   if (kw == null) return null;
   // 11.04 / 22.08 kW (16 / 32 A three-phase) count as 11 / 22.
   if (!point.dc) return kw <= 7.4 ? 'ac7' : kw <= 11.5 ? 'ac11' : kw <= 22.5 ? 'ac22' : 'ac43';
   if (kw <= 50) return 'dc50';
+  if (kw <= 60) return 'dc60';
   if (kw <= 100) return 'dc100';
   if (kw <= 120) return 'dc120';
   if (kw <= 150) return 'dc150';
   if (kw <= 180) return 'dc180';
   return 'dcMax';
 }
+
+// The band an offer uses for a point's band. The blog has one column for
+// 51-100 kW, but some providers charge 60 kW sockets less than 100 kW ones
+// (Electroverse at Atlante): manual.json can then give a `dc60` price. An offer
+// without one uses dc100, for the price and for the minutes.
+export const offerBand = (offer, band) => band === 'dc60' && !('dc60' in (offer.prices ?? {})) ? 'dc100' : band;
 
 // An offer's price in a band: null = not offered there. ac11 and ac43 are
 // only in notices; an offer that doesn't list them (the price list's

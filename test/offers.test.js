@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { applyNotices, bandFor, bandPrice, BLOG_HOST, MAX_EUR_PER_KWH, MAX_LABEL_LENGTH, MIN_EUR_PER_KWH, offerProblems, parseTables, pricePosts, toOffers } from '../src/offers-parse.js';
+import { applyNotices, bandFor, bandPrice, offerBand, BLOG_HOST, MAX_EUR_PER_KWH, MAX_LABEL_LENGTH, MIN_EUR_PER_KWH, offerProblems, parseTables, pricePosts, toOffers } from '../src/offers-parse.js';
 import { NETWORKS } from '../src/promos.js';
 import { activeOn, AUDIENCES, civilDay, gaps, isStale, mergeOffers, NAP_NOTES, noteFor, OFFERS, offersAt, ownWalkUp, perMinuteAt, unpricedMinutes } from '../src/offers.js';
 
@@ -198,8 +198,8 @@ test('toOffers: scope from networks.json, walk-up, fees, unmapped and unknown la
 
 test('bandFor: the blog power bands', () => {
   const b = (kw, dc) => bandFor({ kw, dc });
-  assert.deepEqual([b(3.7, false), b(7.4, false), b(11, false), b(11.04, false), b(13.8, false), b(22, false), b(22.08, false), b(43, false), b(50, true), b(60, true), b(120, true), b(150, true), b(175, true), b(350, true), b(null, true)],
-    ['ac7', 'ac7', 'ac11', 'ac11', 'ac22', 'ac22', 'ac22', 'ac43', 'dc50', 'dc100', 'dc120', 'dc150', 'dc180', 'dcMax', null]);
+  assert.deepEqual([b(3.7, false), b(7.4, false), b(11, false), b(11.04, false), b(13.8, false), b(22, false), b(22.08, false), b(43, false), b(50, true), b(60, true), b(62.5, true), b(100, true), b(120, true), b(150, true), b(175, true), b(350, true), b(null, true)],
+    ['ac7', 'ac7', 'ac11', 'ac11', 'ac22', 'ac22', 'ac22', 'ac43', 'dc50', 'dc60', 'dc100', 'dc100', 'dc120', 'dc150', 'dc180', 'dcMax', null]);
 });
 
 test('bandPrice: the list\'s one AC column covers 11 and 43 kW; a notice\'s own bands win, even empty', () => {
@@ -221,7 +221,7 @@ test('Electroverse per minute: priced from manual.json where its rate was seen',
   assert.deepEqual(row(emel, 22), [['electroverse-emel', 0.6, 0.25, 0.3]]);
   // The notice's per-minute AC 22 wasn't seen at Atlante: plain kWh, no fee.
   assert.deepEqual(row(atlante, 22), [['electroverse-atlante', 0.6, undefined, undefined]]);
-  assert.deepEqual([60, 150, 300].map(kw => offersAt(atlante, { kw, dc: true, regime: 'mobie' }).find(x => x.offer.id === 'electroverse-atlante').eurPerKwh), [0.6, 0.7, 0.7]);
+  assert.deepEqual([60, 100, 150, 300].map(kw => offersAt(atlante, { kw, dc: true, regime: 'mobie' }).find(x => x.offer.id === 'electroverse-atlante').eurPerKwh), [0.6, 0.7, 0.7, 0.7]);
   // GLPG sites bill like the rest of MOBI.E.
   assert.deepEqual(row({ operatorId: 'GLPG' }, 22), [['electroverse-rede-mobi-e', 0.42, undefined, 0.3]]);
   for (const site of [galp, emel, atlante]) assert.deepEqual(ev(site, { kw: 22 }, perMinuteAt), []);
@@ -233,6 +233,14 @@ test('unpricedMinutes: per minute at a band without its rate means no price ther
   assert.equal(unpricedMinutes(offer, 'ac43'), true);
   assert.equal(unpricedMinutes(offer, 'ac11'), false);
   assert.equal(unpricedMinutes({ perMinute: [] }, 'ac22'), false, 'manual.json emptied it: priced per kWh');
+});
+
+test('offerBand: 60 kW uses the 100 kW band, price and minutes, unless the offer has its own', () => {
+  const blog = { prices: { dc100: 0.7 }, perMinute: ['dc100'] };
+  assert.equal(offerBand(blog, 'dc60'), 'dc100');
+  assert.equal(unpricedMinutes(blog, 'dc60'), true);
+  assert.equal(offerBand({ prices: { dc60: 0.6, dc100: 0.7 } }, 'dc60'), 'dc60');
+  assert.equal(offersAt({ operatorId: 'PRIO' }, { kw: 60, dc: true, regime: 'mobie' }).find(x => x.offer.id === 'prio-tpa-prio').eurPerKwh, 0.7);
 });
 
 test('mergeOffers: manual overrides fields and prices band by band, adds, disables', () => {
