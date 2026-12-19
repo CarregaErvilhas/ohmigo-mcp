@@ -232,7 +232,7 @@
       "scope": { "operatorIds": ["HORZ"] },
       "walkUp": false, "subscription": false, "fee": null,
       "audience": "powerdot-staff",
-      "prices": { "ac7": 0.205, "ac22": 0.21, "dc50": 0.3, "dc100": 0.36, "dc120": 0.36, "dc150": 0.36, "dc180": 0.395, "dcMax": 0.395 },
+      "prices": { "ac7": 0.2, "ac22": 0.21, "dc50": 0.3, "dc100": 0.36, "dc120": 0.36, "dc150": 0.36, "dc180": 0.395, "dcMax": 0.395 },
       "sessionEur": 0.3,
       "source": "https://custofinal.blogspot.com/2026/10/blog-post_14.html",
       "checkedAt": "2026-10-30",
