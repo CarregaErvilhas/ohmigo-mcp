@@ -270,7 +270,7 @@
       "sessionEur": 0.3,
       "source": "https://electroverse.com/pt-PT/map",
       "checkedAt": "2026-12-19",
-      "why": "Seen again on 19 Dec 2026: AC 22 kW 0.42 €/kWh + 0.05 €/min + 0.30 € (OBR-00010), DC 120 kW 0.72 + 0.30 € (LSB-00712). The blog's 18 Dec 2026 list has only one Electroverse row (DC, all of MOBI.E), so this network's row of its 22 Nov notice is kept here. The blog's notice (22 Nov 2026) marks Galp AC 22 and 43 as kWh + minutes without the rates. Electroverse's public map, 23 Nov 2026: AC 22 kW 0.42 €/kWh + 0.05 €/min at all 19 GLPP sites seen (ALB-00022, ALM-00106, ALM-90010, AMD-00068, AVR-00093, BRG-00159, BTL-90001, GMR-00172, GMR-90001, LGS-00018, LRA-00139, LRA-00143, LSB-00519, MRV-90001, OBR-00014, OBR-00015, PMS-90001, SSB-00009, SXL-00071), whatever Galp's own MOBI.E time fee there (0.0375, 0.039 or 0.125 €/min); PRT-00314 the same in the app (screenshot). AC 43 kW 0.60 €/kWh + 0.08 €/min at 6 sites (ALQ-00005, CTB-00056, OER-00069, OER-00076, SXL-00073, TVR-00027). AC 7 and 11 kW and DC have no time price, as in the notice. A 0.30 € connection fee per session everywhere. Scope GLPP only: at the two GLPG sites seen (GLG-LSB-00310, GLG-SNS-00006) AC 22 is 0.42 without minutes and DC 50 0.60, the MOBI.E-wide row's prices, so those get electroverse-rede-mobi-e."
+      "why": "Seen again on 19 Dec 2026: AC 22 kW 0.42 €/kWh + 0.05 €/min + 0.30 € (OBR-00010), DC 120 kW 0.72 + 0.30 € (LSB-00712). Two sights that do not fit, not acted on: LRS-80033 (AC 4 kW) 0.40 with a fee of 0.37 €, and the 60 kW sockets of OBR-00010, which showed a 0.32 € fee and no kWh price. The blog's 18 Dec 2026 list has only one Electroverse row (DC, all of MOBI.E), so this network's row of its 22 Nov notice is kept here. The blog's notice (22 Nov 2026) marks Galp AC 22 and 43 as kWh + minutes without the rates. Electroverse's public map, 23 Nov 2026: AC 22 kW 0.42 €/kWh + 0.05 €/min at all 19 GLPP sites seen (ALB-00022, ALM-00106, ALM-90010, AMD-00068, AVR-00093, BRG-00159, BTL-90001, GMR-00172, GMR-90001, LGS-00018, LRA-00139, LRA-00143, LSB-00519, MRV-90001, OBR-00014, OBR-00015, PMS-90001, SSB-00009, SXL-00071), whatever Galp's own MOBI.E time fee there (0.0375, 0.039 or 0.125 €/min); PRT-00314 the same in the app (screenshot). AC 43 kW 0.60 €/kWh + 0.08 €/min at 6 sites (ALQ-00005, CTB-00056, OER-00069, OER-00076, SXL-00073, TVR-00027). AC 7 and 11 kW and DC have no time price, as in the notice. A 0.30 € connection fee per session everywhere. Scope GLPP only: at the two GLPG sites seen (GLG-LSB-00310, GLG-SNS-00006) AC 22 is 0.42 without minutes and DC 50 0.60, the MOBI.E-wide row's prices, so those get electroverse-rede-mobi-e."
     },
     {
       "id": "electroverse-rede-mobi-e",
@@ -278,7 +278,7 @@
       "sessionEur": 0.3,
       "source": "https://electroverse.com/pt-PT/map",
       "checkedAt": "2026-12-19",
-      "why": "The blog's 18 Dec 2026 list leaves AC out of this row: the AC prices are its 22 Nov notice's. DC 50 kW stays at 0.60: the blog now has 0.61, but the map still shows 0.60 + a fee per session (AZB-00011, 19 Dec 2026), and the map's own reference price spreads that fee over the kWh (0.41 for 0.40 + 0.30 €), so 0.61 would count the fee twice. On 19 Dec some sites showed a fee of 0.37 € instead of 0.30 (Powerdot CTB-00027 and AZB-00011) and CTB-00027 0.79 at 150 kW; not enough sites to change the row. Electroverse's public map, 23 Nov 2026: a 0.30 € connection fee per session at every charger seen, AC and DC: EDP (LOU-00008, PLM-00072), Powerdot (ODV-00028, BRG-00115), Prio (PSR-00017), MOBI.E (BRG-00006), Galp and EMEL. The blog's rows leave it out. The per-kWh prices there match the blog's notice row (0.42 at 22 kW, 0.72 at 60-120 kW, 0.79 at 180-200 kW)."
+      "why": "The blog's 18 Dec 2026 list leaves AC out of this row: the AC prices are its 22 Nov notice's. DC 50 kW stays at 0.60: the blog now has 0.61, but the map still shows 0.60 + a fee per session (AZB-00011, 19 Dec 2026), and the map's own reference price spreads that fee over the kWh (0.41 for 0.40 + 0.30 €), so 0.61 would count the fee twice. Open, not acted on: on 19 Dec three sites showed a fee of 0.37 € instead of 0.30 (Powerdot CTB-00027 and AZB-00011, Galp LRS-80033), about 0.30 plus VAT, while EMEL and the other Galp sites still showed 0.30; and Powerdot CTB-00027 showed 0.42 without a fee at DC 60 and 100 kW and 0.79 at 150 kW, against the 0.72 of this row. Re-check them in the app. Electroverse's public map, 23 Nov 2026: a 0.30 € connection fee per session at every charger seen, AC and DC: EDP (LOU-00008, PLM-00072), Powerdot (ODV-00028, BRG-00115), Prio (PSR-00017), MOBI.E (BRG-00006), Galp and EMEL. The blog's rows leave it out. The per-kWh prices there match the blog's notice row (0.42 at 22 kW, 0.72 at 60-120 kW, 0.79 at 180-200 kW)."
     },
     {
       "id": "electroverse-ionity",
@@ -292,9 +292,9 @@
       "subscription": false,
       "fee": null,
       "prices": { "dcMax": 0.62 },
-      "source": "https://custofinal.blogspot.com/2026/11/blog-post_588.html",
+      "source": "https://electroverse.com/pt-PT/map",
       "checkedAt": "2026-12-19",
-      "why": "The blog's 22 Nov 2026 notice; its 18 Dec list has no Ionity row for Electroverse, and the MOBI.E-wide 0.79 would be wrong there. On Electroverse's map, 19 Dec 2026, the price changes by site, without a fee: 0.59 at ALB-00019, 0.64 at BCL-00027."
+      "why": "On Electroverse's map, 19 Dec 2026, the price changes by site, without a fee: 0.59 at ALB-00019, 0.64 at BCL-00027. One price for the network: 0.62, between the two, from the blog's 22 Nov 2026 notice (https://custofinal.blogspot.com/2026/11/blog-post_588.html). The blog's 18 Dec list has no Ionity row for Electroverse, and the MOBI.E-wide 0.79 would be wrong there."
     },
     {
       "id": "electroverse-powerdot-2-mes-powerdot",
