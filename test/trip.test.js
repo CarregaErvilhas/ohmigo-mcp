@@ -114,14 +114,14 @@ test('trip: an old list stands in while a site is down', async (t) => {
 
 test('trip: a broken file never replaces a good list, nor stops a trip of photos', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  for (const rows of [null, {}, []]) {
+  for (const rows of [null, {}, [null], [{ oop: 'CNF-1', raw: 'x', lat: 41, lon: -8 }]]) {
     forget();
     replies[CONFIRM_URL] = { rows };
     const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
     assert.equal(d.stops.length, 2);
     assert.ok(d.notes.some(n => /only has photos/.test(n)));
   }
-  for (const sites of [null, {}, []]) {
+  for (const sites of [null, {}, [], [null], [{ id: 'EDP-PRT-00001', lat: 41, lon: -8 }]]) {
     forget();
     replies = { [SITES_URL]: SITES, [CONFIRM_URL]: CONFIRM };
     await trip({ km: 3 });
@@ -129,4 +129,28 @@ test('trip: a broken file never replaces a good list, nor stops a trip of photos
     replies[SITES_URL] = { sites };
     assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
   }
+});
+
+test('trip: while the questions are down, the last ones stand in', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await trip({ km: 3 });
+  t.mock.timers.tick(2 * 60 * 60_000);
+  replies[CONFIRM_URL] = null;
+  const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
+  assert.ok(d.stops.some(s => s.id === 'CNF-1'));
+  assert.ok(!d.notes.some(n => /only has photos/.test(n)));
+  t.mock.timers.tick(61_000);
+  await trip({ km: 3 });
+  assert.equal(asked.length, 6);
+});
+
+test('trip: no open questions is news, not a failure', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  replies[CONFIRM_URL] = { rows: [] };
+  const d = (await trip({ km: 3, lang: 'en', skip: ['NOT-THERE'] })).structuredContent;
+  assert.equal(d.stops.length, 2);
+  assert.ok(!d.notes.some(n => /only has photos/.test(n)));
+  t.mock.timers.tick(5 * 60_000);
+  await trip({ km: 3 });
+  assert.equal(asked.length, 2);
 });

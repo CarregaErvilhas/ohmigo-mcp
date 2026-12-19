@@ -1297,7 +1297,7 @@ export function createServer(getDataset, live, usage) {
       minutes: z.number().min(LIMITS.minutes[0]).max(LIMITS.minutes[1]).optional().describe('Whole trip, stops and way back included. Give minutes, km or both'),
       km: z.number().min(LIMITS.km[0]).max(LIMITS.km[1]).optional(),
       max_stops: z.number().int().min(1).max(LIMITS.stops).optional(),
-      skip: z.array(z.string().max(40)).max(100).optional(),
+      skip: z.array(z.string().max(64)).max(100).optional(),
       ...Lang,
     }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },

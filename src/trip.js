@@ -16,28 +16,40 @@ const RETRY_MS = 60_000;
 const TIMEOUT_MS = 10_000;
 
 let cached = null; // { until, places: null when there is no list, questions: whether they loaded }
+let asks = null; // the last good questions file
 let pending = null; // the download in flight, shared by concurrent calls
 
-// `list`: the array the file is about. A reply without it (or with none) is a
-// broken file, not news: it must not replace a good list for an hour.
-async function json(url, list) {
+async function json(url, usable) {
   const r = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const body = await r.json();
-  if (!Array.isArray(body?.[list]) || !body[list].length) throw new Error(`${url}: no ${list}`);
+  if (!usable(body)) throw new Error(`${url}: not the list expected`);
   return body;
 }
 
+// null when a row is not what missions() reads: a broken file, like one that
+// didn't load.
+function build(sites, confirm) {
+  try { return missions(sites, confirm); } catch (e) { console.error('trip:', e.message); return null; }
+}
+
+// A file that fails never replaces a good one: the last list stands in.
 async function refresh() {
-  const [sites, confirm] = await Promise.allSettled([json(SITES_URL, 'sites'), json(CONFIRM_URL, 'rows')]);
+  const [sites, confirm] = await Promise.allSettled([
+    json(SITES_URL, b => Array.isArray(b?.sites) && b.sites.length > 0), // every charger there is: none is an error
+    json(CONFIRM_URL, b => Array.isArray(b?.rows)), // none: every question has its answer
+  ]);
   for (const r of [sites, confirm]) if (r.status === 'rejected') console.error('trip:', r.reason?.message);
-  if (sites.status === 'rejected') {
-    cached = { places: null, questions: false, ...cached, until: Date.now() + RETRY_MS };
-    return cached;
+  let places = null, all = false;
+  if (sites.status === 'fulfilled') {
+    if (confirm.status === 'fulfilled') places = build(sites.value, confirm.value);
+    all = !!places;
+    if (all) asks = confirm.value;
+    // With the last good questions, or of photos only.
+    else places = build(sites.value, asks);
   }
-  // Without the questions there is still a trip, of photos only.
-  const questions = confirm.status === 'fulfilled';
-  cached = { until: Date.now() + (questions ? TTL_MS : RETRY_MS), places: missions(sites.value, questions ? confirm.value : null), questions };
+  const until = Date.now() + (all ? TTL_MS : RETRY_MS);
+  cached = places ? { until, places, questions: !!asks } : { places: null, questions: false, ...cached, until };
   return cached;
 }
 
@@ -48,7 +60,7 @@ function load() {
 }
 
 // For the tests: start again with nothing in memory.
-export const forget = () => { cached = null; };
+export const forget = () => { cached = asks = pending = null; };
 
 // null when there is no list at all. `questions` false: photos only. `full`: it
 // stopped at the most stops a trip can have, not at the time or distance.
