@@ -14,9 +14,9 @@
 //   - words: every word of the query has to appear in what we know about the
 //     site: operator, the brand names in offers/networks.json, the site's
 //     name on the NAP ("Auchan Cascais"), OpenStreetMap's
-//     name/brand/operator (the `osm` block nap-dashboard adds), the places it
+//     name/brand/operator (the `osm` block Postos PT adds), the places it
 //     is at (`places`: the shopping centre or hospital whose polygon holds it,
-//     which nap-dashboard works out because OSM doesn't say), town and
+//     which Postos PT works out because OSM doesn't say), town and
 //     address. "Continente Leiria" = a site whose words include "continente"
 //     AND "leiria". A word matches the start of a site word ("galp" finds
 //     "Galpgeste"), and words of 5+ letters forgive one typo.
@@ -74,7 +74,7 @@ function siteCodes(site) {
 }
 
 // The codes it had before (OpenStreetMap's old_ref): a charger that changed
-// operator may still carry the old sticker. nap-dashboard leaves out any old
+// operator may still carry the old sticker. Postos PT leaves out any old
 // code that is another site's code now.
 function oldCodes(site) {
   return new Set((site.osm?.oldRefs ?? []).flatMap(c => codesIn(c).map(x => x.key)));
@@ -112,7 +112,7 @@ const hits = (token, ws) => ws.some(w => w === token || (token.length >= 3 && w.
 export const operatorKey = s => s.operatorId || `name:${s.operator || '?'}`;
 
 // Some operators publish part of their sites with no operator at all (part of
-// Continente's network). nap-dashboard fills those in when it builds the
+// Continente's network). Postos PT fills those in when it builds the
 // dataset, from the operator code in the sockets' EVSE ids (PT*CNT*E...), and
 // marks them `operatorSrc: 'evse'`: one rule, the same on every site and
 // service that reads the dataset. Here that becomes `operatorInferred`, for the

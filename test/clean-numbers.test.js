@@ -1,4 +1,4 @@
-// clean.js: a socket's numbers come from nap-dashboard typed, but one that
+// clean.js: a socket's numbers come from Postos PT typed, but one that
 // is not a finite number never reaches quote.js or the answer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

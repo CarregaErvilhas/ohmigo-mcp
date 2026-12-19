@@ -1,4 +1,4 @@
-// How each site has been used: nap-dashboard's per-site history
+// How each site has been used: Postos PT's per-site history
 // (scripts/site_history.py there), rebuilt every hour from the AmpereArchive
 // and published next to the dataset as data/sites/<xx>.json.gz, 256 files.
 // A site's file is the FNV-1a hash of its NAP id, mod 256 (shardOf; the

@@ -104,7 +104,7 @@ test('view: best, out of options (slim.js), still heads the list, marked', () =>
   assert.match(r, /<dt>Energy<\/dt><dd>8\.00 € · Galp Y/, 'the headline, found by its tariff');
 });
 
-test('view: Portuguese UI uses post-AO90 spelling and keeps Directions outside <details>', () => {
+test('view: Portuguese UI spelling, and Directions stays outside <details>', () => {
   const direct = { kind: 'direct', label: 'App', total: 10, source: 'custofinal' };
   const [r] = renderView({ lang: 'pt', results: [row({ lat: 37.01, lon: -7.93, best: direct, options: [direct] })] });
   assert.match(r, /<dt>Direto<\/dt>/);

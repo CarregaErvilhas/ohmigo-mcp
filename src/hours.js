@@ -1,7 +1,7 @@
 // Opening hours: is this charger open at a given moment?
 //
 // Two sources say when a site is open, both in OpenStreetMap's opening_hours
-// syntax (nap-dashboard converts the NAP's DATEX II into it):
+// syntax (Postos PT converts the NAP's DATEX II into it):
 //   site.hours       what the operator declares on the NAP
 //   site.osm.openingHours  what the OpenStreetMap community mapped
 // Most NAP sites say "24/7", often as a default: a supermarket car park that

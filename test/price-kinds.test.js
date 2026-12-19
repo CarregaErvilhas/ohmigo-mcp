@@ -33,7 +33,7 @@ test('price kinds: the OPC fee goes on the CEME energy, labelled as a fee withou
   assert.equal(q.opc.source, 'mobie');
   assert.equal(q.opc.priceType, 'opc_fee');
   assert.equal(q.opc.includesEnergy, false);
-  assert.equal(q.opc.priceLabel, 'Taxa do operador (OPC), sem energia');
+  assert.equal(q.opc.priceLabel, 'Tarifa do operador (OPC), sem energia');
   assert.equal(q.total.complete, true);
   assert.equal(q.total.mayCountEnergyTwice, undefined);
   assert.equal(q.headline.total, r2(8 + q.opc.eurWithVat), 'the CEME total plus the fee with VAT');
@@ -69,7 +69,7 @@ test('price kinds: no tariff on MOBI.E, the live NAP price says it may count the
   assert.equal(q.opc.source, 'nap', 'the live feed wins over the dataset copy');
   assert.equal(q.opc.priceType, 'nap');
   assert.equal(q.opc.includesEnergy, null);
-  assert.equal(q.opc.priceLabel, 'Preço segundo o PAN, sem tarifa na MOBI.E (pode já incluir a energia)');
+  assert.equal(q.opc.priceLabel, 'Preço segundo o NAP, sem tarifa na MOBI.E (pode já incluir a energia)');
   assert.equal(q.opc.eurExVat, r2(0.3 * q.session.kwhBilled));
   assert.equal(q.total.mayCountEnergyTwice, true);
   assert.equal(q.total.complete, true, 'still ranked: it is the dearest reading');

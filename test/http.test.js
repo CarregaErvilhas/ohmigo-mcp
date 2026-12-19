@@ -456,7 +456,7 @@ test('http: /dados is public, cacheable, unindexed, and has nothing that depends
   assert.deepEqual(postos.map(s => s.id).sort(), ['CNT-0001PL0002', 'CNT-9648PL0001', 'CNT-9648PL0003', 'CNT-9648PR0002']);
 });
 
-test('http: a site whose operator nap-dashboard inferred is that operator everywhere, and says so', async () => {
+test('http: a site whose operator Postos PT inferred is that operator everywhere, and says so', async () => {
   const named = (await call('lookup_charger', { query: 'CNT-9648PL0001' })).structuredContent.sites[0];
   const lent = (await call('lookup_charger', { query: 'CNT-0001PL0002', lang: 'en' })).structuredContent;
   const [card] = lent.sites;
@@ -529,7 +529,7 @@ test('http: a site with nobody to lend it an operator stays nameless, and /dados
   assert.ok(row.name);
   const cont = operators.find(o => o.id === 'CONT');
   assert.equal(cont.inferred, 2);
-  assert.equal(cont.inferredNote, '2 locais sem operador no PAN, atribuídos pelo código nos ids EVSE');
+  assert.equal(cont.inferredNote, '2 locais sem operador no NAP, atribuídos pelo código nos ids EVSE');
   // The nameless first site of a group doesn't leave the row nameless.
   assert.equal(cont.name, 'Modelo Continente Hipermercados, S.A.');
   const postos = await (await fetch(`${base}/dados/postos.json?op=${encodeURIComponent(row.key)}`)).json();

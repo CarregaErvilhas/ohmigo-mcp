@@ -1,7 +1,7 @@
 // What a driver has to know about one socket before plugging in: which plug
 // it takes, and which grid it hangs from (BT or MT).
 //
-// The plug: the dataset says "CCS", "T2", "CHADEMO"... (nap-dashboard maps
+// The plug: the dataset says "CCS", "T2", "CHADEMO"... (Postos PT maps
 // the NAP's DATEX II names to these). A driver needs more than the code: a
 // Type 2 socket with no cable means bringing their own cable, and a CHAdeMO
 // plug only fits cars that have that port, and which port a car has depends
@@ -70,7 +70,7 @@ export function gridOf(point, t) {
 // -> { kw, limited, volts, boosted } or null.
 //
 // When the charger's model is known (`point.charger`, from the catalogue of
-// models nap-dashboard joins to the make the community maps on OSM: see
+// models Postos PT joins to the make the community maps on OSM: see
 // chargerSpec), the manufacturer's own figure for a car of that voltage
 // counts too: it already holds the cable's limit and the power modules'.
 // The lowest of nameplate, model and amps wins; `model` names the model when

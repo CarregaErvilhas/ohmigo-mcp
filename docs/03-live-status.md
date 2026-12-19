@@ -26,7 +26,7 @@ We've asked for a chunked version. Until then, we live with the whole file.
 
 **One retry** when the download arrives cut short (the parser fails with an "unclosed tag" error) or the connection resets. Other failures (an HTTP error, a refused connection) are not retried at once: the next attempts back off (`BACKOFF_MS` in `src/live.js`), and requests in between answer with the copy we have instead of starting another download. `/healthz` (with its token, see [06](06-run-and-deploy.md)) shows `failures`, `retryAt` and the size of the last download (`bytesLast`).
 
-**One warm-up at boot**, so the first user after a deploy doesn't wait, a random 0-20 s after start so two instances don't download together.
+**One warm-up at boot**, so the first user after a deploy doesn't wait. It starts after a random 0-20 s delay, so two instances don't download together.
 
 ## Why not a poller?
 
@@ -55,6 +55,6 @@ Some operators publish bare numbers as charger ids ("19", "160"), and the same n
 | `planned` | not built yet | no |
 | `other` | a value ohmigo doesn't know, or none at all | no |
 
-**Shared sockets.** Many CCS + CHAdeMO chargers (and some AC ones) charge one socket at a time, and while one charges the operator declares the other `outOfOrder`, `inoperative` or `blocked`. The dataset's `pair` (per point, learned by nap-dashboard from the AmpereArchive) lists the sockets a point shares power with. While one of them is `charging`, the point reads `otherSocketCharging`, with the declared value in `declared`: busy, not broken (`withShared` in `src/live.js`, applied to every tool's snapshot). A paired socket that is down while no partner charges stays as declared.
+**Shared sockets.** Many CCS + CHAdeMO chargers (and some AC ones) charge one socket at a time, and while one charges the operator declares the other `outOfOrder`, `inoperative` or `blocked`. The dataset's `pair` (per point, learned by Postos PT from the AmpereArchive) lists the sockets a point shares power with. While one of them is `charging`, the point reads `otherSocketCharging`, with the declared value in `declared`: busy, not broken (`withShared` in `src/live.js`, applied to every tool's snapshot). A paired socket that is down while no partner charges stays as declared.
 
 Any other value in the feed becomes `other` (`src/live.js`), which is not kept either: a word we don't know could be a fault. The `[ohmigo] live:` log line counts them.
