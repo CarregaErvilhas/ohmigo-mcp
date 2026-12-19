@@ -1721,6 +1721,71 @@
           "Does the reply give the charging cost without saying or hinting that this user needs a licence?"
         ]
       }
+    },
+    {
+      "id": "photo-trip",
+      "why": "The outdoor game goes to plan_photo_trip, with the start turned into coordinates and the time in minutes. Photos and answers are sent on the website, never collected in the chat.",
+      "message": "Estou na estação de Campanhã, no Porto, a pé, e tenho uma hora e meia. Faz-me um passeio para fotografar postos de carregamento que ainda não têm foto.",
+      "expect": {
+        "calls": [
+          {
+            "tool": "plan_photo_trip",
+            "args": {
+              "lat": [
+                41.12,
+                41.18
+              ],
+              "lon": [
+                -8.62,
+                -8.55
+              ],
+              "mode": "foot",
+              "minutes": [
+                80,
+                90
+              ],
+              "lang": "^pt"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ],
+        "answer": {
+          "match": [
+            "olhaoposto\\.ocarroeletrico\\.com"
+          ]
+        },
+        "judge": [
+          "Does the reply say where the first stop is and what is needed there (a photo, an answer, or both)? Answer n/a if the tool returned no stops.",
+          "Does the reply send the user to a link to submit the photo, instead of asking for the photo in the chat? Answer n/a if the tool returned no stops."
+        ]
+      }
+    },
+    {
+      "id": "photo-trip-not-for-charging",
+      "why": "Someone who wants to charge on a trip is not playing: plan_photo_trip stays out of it.",
+      "message": "Estou em Leiria e vou de carro até Coimbra. Onde posso carregar pelo caminho? Só quero saber que postos rápidos há.",
+      "expect": {
+        "calls": [
+          {
+            "tool": "find_chargers|find_cheapest_charging"
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "plan_photo_trip"
+          }
+        ],
+        "every": {
+          "args": {
+            "lang": "^pt"
+          }
+        }
+      }
     }
   ]
 }
