@@ -538,7 +538,7 @@ MCP server (Streamable HTTP): ${SITE_URL}/mcp
 - lookup_charger: turn an operator and town, a shop, an address or a sticker code into a charger
 - estimate_charging_cost: price one session at one charger, or at home (private)
 - list_ceme_tariffs, list_operators: the energy tariffs (CEME) and charging operators (OPC) that exist
-- plan_photo_trip: an outdoor game, a round trip past chargers that need a photo or an answer
+- plan_photo_trip: Caça aos Postos, a round trip past chargers that need a photo or an answer
 - ev_rules_portugal: EV rules and know-how for Portugal, from the Voltaria guides
 
 ## Pages

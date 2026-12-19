@@ -58,7 +58,7 @@ node scripts/call.mjs find_cheapest_charging '{"place":"Leiria","battery_kwh":58
 | `find_chargers` | chargers near a place, along a route, or in the whole country by filter (power, voltage, plug, operator, bank card, fixed cable, open now), with live status, no prices |
 | `list_operators` | the companies that operate chargers on the NAP, biggest first, with their sites, sockets, power, voltage and regions |
 | `list_ceme_tariffs` | turns "EDP" or "Via Verde" into tariff ids |
-| `plan_photo_trip` | an outdoor game: a round trip, on foot or by car, past chargers that need a photo or an answer to a question, with links to send both on olh'o'posto |
+| `plan_photo_trip` | Caça aos Postos: a round trip, on foot or by car, past chargers that need a photo or an answer to a question, with links to send both on olh'o'posto |
 | `ev_rules_portugal` | Portugal's EV rules and know-how (home/condo charging, electrical installation, grants, tax, DL 93/2025) from the Voltaria guides |
 
 ## Known limits
