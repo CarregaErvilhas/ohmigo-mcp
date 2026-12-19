@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { CONFIRM_URL, LEAD_CREDIT, SITES_URL } from '../brand/volta.js';
+import { CONFIRM_URL, LEAD_CREDIT, LIMITS, SITES_URL } from '../brand/volta.js';
 import { Dataset } from '../src/data.js';
 import { LiveStatus } from '../src/live.js';
 import { createServer } from '../src/mcp.js';
@@ -82,6 +82,25 @@ test('trip: says what is wrong: no limit, no list, nothing near', async () => {
   forget();
   replies[SITES_URL] = null;
   assert.equal((await trip({ km: 3 })).structuredContent.code, 'tripDown');
+});
+
+test('trip: with no list at all, it fails fast and asks again a minute later', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  replies[SITES_URL] = null;
+  for (let i = 0; i < 3; i++) assert.equal((await trip({ km: 3 })).structuredContent.code, 'tripDown');
+  assert.equal(asked.length, 2);
+  t.mock.timers.tick(61_000);
+  replies[SITES_URL] = SITES;
+  assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
+});
+
+test('trip: says so when it stopped at the most stops a trip can have', async () => {
+  replies[SITES_URL] = { sites: Array.from({ length: LIMITS.stops + 6 }, (_, i) => [`EDP-PRT-${10000 + i}`, ...at(1 + i / 10, 1), 1, 0, 'Rua A']) };
+  const full = (await trip({ mode: 'car', minutes: 480, lang: 'en' })).structuredContent;
+  assert.equal(full.stops.length, LIMITS.stops);
+  assert.ok(full.notes.some(n => n.startsWith(`A trip has ${LIMITS.stops} stops at most`)));
+  const asked3 = (await trip({ mode: 'car', minutes: 480, max_stops: 3, lang: 'en' })).structuredContent;
+  assert.ok(!asked3.notes.some(n => /at most/.test(n)));
 });
 
 test('trip: an old list stands in while a site is down', async (t) => {
