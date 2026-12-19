@@ -1754,14 +1754,9 @@
             "tool": "estimate_charging_cost|find_cheapest_charging"
           }
         ],
-        "answer": {
-          "match": [
-            "olhaoposto\\.ocarroeletrico\\.com"
-          ]
-        },
         "judge": [
           "Does the reply say where the first stop is and what is needed there (a photo, an answer, or both)? Answer n/a if the tool returned no stops.",
-          "Does the reply send the user to a link to submit the photo, instead of asking for the photo in the chat? Answer n/a if the tool returned no stops."
+          "Does the reply send the user to an olhaoposto.ocarroeletrico.com link to submit the photo, instead of asking for the photo in the chat? Answer n/a if the tool returned no stops."
         ]
       }
     },
