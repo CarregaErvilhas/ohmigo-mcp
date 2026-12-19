@@ -105,7 +105,7 @@ const get = target => rawRequest(`GET ${target} HTTP/1.1\r\nHost: x\r\nConnectio
 
 test('http: every tool is read-only and talks to the outside world', async () => {
   const { tools } = await call('tools/list');
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 8);
   // ev_rules_portugal reads Voltaria's files shipped with the server: nothing open-world about it.
   // Both directories read these: Claude's wants a title and readOnlyHint or
   // destructiveHint on every tool, OpenAI's all three hints set explicitly.
@@ -123,8 +123,9 @@ test('http: every tool is read-only and talks to the outside world', async () =>
 // (a DPC's charger, priced with no site, instead of a seventh tool) from 21 300;
 // the presentation rules, moved out of INSTRUCTIONS (cut at 2048 by Claude
 // Code) onto both pricing tools, from 21 900; destructiveHint: false on
-// every tool, which OpenAI's directory wants explicit, from 26 000.
-const TOOLS_MAX_CHARS = 26_200;
+// every tool, which OpenAI's directory wants explicit, from 26 000;
+// plan_photo_trip, a game no other tool could hold as an argument, from 26 200.
+const TOOLS_MAX_CHARS = 27_800;
 
 test('http: the tool list stays small, and every tool says what it is for so tool search finds it', async () => {
   const { tools } = await call('tools/list');
