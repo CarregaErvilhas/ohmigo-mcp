@@ -1761,6 +1761,40 @@
       }
     },
     {
+      "id": "photo-trip-micro",
+      "why": "A bike or a scooter is micro, the third way of going: the game has foot, micro and car.",
+      "message": "Estou no Cais do Sodré, em Lisboa, de trotinete, e tenho meia hora. Faz-me uma volta para fotografar postos de carregamento que ainda não têm foto.",
+      "expect": {
+        "calls": [
+          {
+            "tool": "plan_photo_trip",
+            "args": {
+              "lat": [
+                38.68,
+                38.73
+              ],
+              "lon": [
+                -9.17,
+                -9.12
+              ],
+              "mode": "micro",
+              "minutes": [
+                20,
+                30
+              ],
+              "lang": "^pt"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ]
+      }
+    },
+    {
       "id": "photo-trip-not-for-charging",
       "why": "Someone who wants to charge on a trip is not playing: plan_photo_trip stays out of it.",
       "message": "Estou em Leiria e vou de carro até Coimbra. Onde posso carregar pelo caminho? Só quero saber que postos rápidos há.",
