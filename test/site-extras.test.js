@@ -1,6 +1,6 @@
 // What a driver wants to know about a site beyond the price: whether it is
 // underground, what is near, how often it breaks and when it is busy, and which
-// socket to pick when one charger is shared (nap-dashboard writes these fields).
+// socket to pick when one charger is shared (Postos PT writes these fields).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Dataset } from '../src/data.js';

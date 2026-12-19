@@ -38,7 +38,7 @@ Between two lists the author sometimes posts a **notice** about one provider: on
 **The weekly job** (`.github/workflows/offers.yml`, Mondays, or by hand from the Actions tab):
 1. scrapes, then runs `npm test`, in a job with no secrets;
 2. if `offers/custofinal.json` changed, a second job on a fresh runner, which runs nothing from the repo, takes just that file and opens a **pull request** with the scrape log. Nothing reaches users until someone merges it. It opens even if the tests failed: the body says so, and the required `test` check fails on it, so it can't be merged until they're fixed. If an open PR already has the same content, it does nothing;
-3. if the scrape fails (blog moved, layout changed, feed down), the tests fail with no offer change to show them on, or the PR can't be opened, opens an **issue** saying which, and the old prices stay.
+3. if the scrape fails (blog moved, layout changed, feed down), the tests fail with no offer change to show them on, or the PR can't be opened, the job opens an **issue** saying which, and the old prices stay.
 
 The parser is strict on purpose. An unknown column header, a price list table without a caption, zero rows, a price cell that isn't a number (other than a notice's "⚡️+🕘"), a merged cell (other than the provider's name spanning its rows), or a row with more cells than bands make it fail, rather than quietly publish prices in the wrong columns (an empty cell or a short row is fine: not offered at that power).
 

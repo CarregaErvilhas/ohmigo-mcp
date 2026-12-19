@@ -1,5 +1,5 @@
 // Every sentence exists in both languages, and the Portuguese one really is
-// Portuguese (decimal comma, PAN instead of NAP).
+// Portuguese (decimal comma).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MESSAGES, pickLang, translator } from '../src/i18n.js';
@@ -31,9 +31,9 @@ test('i18n: pickLang maps any pt-* to pt, the rest to en, first hint wins', () =
   assert.equal(pickLang(), 'en');
 });
 
-test('i18n: progress message names the NAP / PAN', () => {
+test('i18n: progress message names the NAP', () => {
   assert.match(translator('en')('progress.live'), /NAP/);
-  assert.match(translator('pt')('progress.live'), /PAN/);
+  assert.match(translator('pt')('progress.live'), /NAP/);
 });
 
 test('i18n: plans and assumptions come out in Portuguese', () => {

@@ -61,7 +61,7 @@ export const INSTRUCTIONS_MAX = 2048;
 // accounts and no sessions it can't tell who is calling, so it never counts or
 // blocks calls.
 const LICENSE_URL = 'https://ocarroeletrico.com/licenciamento/';
-export const INSTRUCTIONS = `EV charging in Portugal: prices every public charger on the NAP ("PAN" in pt), MOBI.E (CEME energy + operator (OPC) fee + taxes) and outside it (Tesla, Continente...), finds the cheapest; ev_rules_portugal has the rules.
+export const INSTRUCTIONS = `EV charging in Portugal: prices every public charger on the NAP (not "PAN"), MOBI.E (CEME energy + operator (OPC) fee + taxes) and outside it (Tesla, Continente...), finds the cheapest; ev_rules_portugal has the rules.
 
 Language: answer in the user's language, pass it as lang on every call; text comes in pt or en, translate for others.
 
@@ -145,7 +145,7 @@ const Car = {
   target_pct: z.number().min(1).max(100).default(80).describe('Target battery, % (default 80; DC slows down above it)'),
   car_ac_kw: z.number().min(MIN_CAR_KW).max(43).optional().describe("Car's max AC power, kW (on-board charger)"),
   car_dc_kw: z.number().min(MIN_CAR_KW).max(500).optional().describe("Car's max DC power, kW"),
-  dc_10_80_minutes: z.number().positive().max(300).optional().describe("Car's published DC 10-80% time, minutes : makes the duration far better than the generic curve"),
+  dc_10_80_minutes: z.number().positive().max(300).optional().describe("Car's published DC 10-80% time, minutes: far better duration than the generic curve"),
   charge_curve: z.array(z.object({ soc: z.number().min(0).max(100), kw: z.number().positive().max(500) })).min(2).max(101).optional()
     .describe("Car's DC charging curve, kW at each state of charge %, e.g. [{soc:10,kw:150},{soc:80,kw:60}]. On ev-database.org or evkx.net"),
   tariff_ids: z.array(z.string().max(100)).max(20).optional().describe("The user's CEME tariffs (ids from list_ceme_tariffs), only those they hold: each charger uses the cheapest. Omit for the popular ones"),
@@ -246,7 +246,7 @@ const Filter = {
   cable_attached: z.boolean().optional().describe('true: fixed cable only; false: none'),
   open_now: z.boolean().optional().describe('Leave out chargers closed now (or at `at`)'),
   car_voltage: z.number().int().min(200).max(1000).optional()
-    .describe("Car's battery voltage, V: 400 most, 800 for 800 V cars (look it up). Gives DC sockets' real power for it (kwForCar)")
+    .describe("Car's battery voltage, V: mostly 400, 800 for 800 V cars (look it up). Gives DC sockets' real power for it (kwForCar)")
 };
 
 // Only for the tools that search: a site the user named is what it is.
@@ -307,7 +307,7 @@ const fromOsm = p => p.napKw !== undefined || p.napV !== undefined || p.napA !==
 // See socket.js.
 const plugFields = (p, t) => ({ connector: p.connector, plug: plugLabel(p, t), dc: p.dc, ...gridOf(p, t) });
 
-// The charger models at the site (nap-dashboard joins the make OSM maps there
+// The charger models at the site (Postos PT joins the make OSM maps there
 // to Alexandre Moleiro's list of models): what one car gets at 400 V and at
 // 800 V, and each of two cars sharing the charger. With several versions that
 // fit, the lowest (socket.js chargerSpec), and `versions` says how many.

@@ -48,7 +48,7 @@ Everything above except the OPC fee (energy, TAR, IEC, EGME, VAT on the energy) 
 
 ## Data sources
 
-**NAP / PAN** — *National Access Point* (*Ponto de Acesso Nacional* in Portuguese, **PAN**). Every EU member state runs a NAP under the ITS Delegated Regulation and Regulation (EU) 2023/1804 (**AFIR**), which requires public EV recharging infrastructure data to be published openly. Portugal's portal publishes every public charger in the country — MOBI.E's and those outside it (Tesla, Continente...) — in a European XML format called **DATEX II**. Across the site and docs we use the European acronym **NAP** (and expand it to *NAP (Ponto de Acesso Nacional)* where helpful in Portuguese). Two feeds:
+**NAP** — *National Access Point*, the name AFIR uses (*Ponto de Acesso Nacional*, PAN, in Portuguese). Every EU member state runs a NAP under the ITS Delegated Regulation and Regulation (EU) 2023/1804 (**AFIR**), which requires public EV recharging infrastructure data to be published openly. Portugal's portal publishes every public charger in the country — MOBI.E's and those outside it (Tesla, Continente...) — in a European XML format called **DATEX II**. Everywhere, Portuguese included, we write **NAP**, and expand it to *NAP, o Ponto de Acesso Nacional (PAN)* where that helps. Two feeds:
 - *static*: every site and charger, plugs, power, address, payment methods (a few refreshes a day is plenty);
 - *dynamic*: the live status of every charger plus the OPC fees (republished every few minutes).
 
@@ -58,7 +58,7 @@ Everything above except the OPC fee (energy, TAR, IEC, EGME, VAT on the energy) 
 
 **MOBI.E code** — the site code on the charger's sticker, a municipality code plus a number (`LRA-00156` is in Leiria). The NAP site id adds the operator's prefix (`GLP-LRA-00156`); each socket adds its number (`LRA-00156-02`).
 
-**nap-dashboard** — a sibling project that downloads and cleans the NAP and MOBI.E files four times a day. It builds the dataset ohmigo loads ([05](05-dataset.md)).
+**Postos PT** — a sibling project that downloads and cleans the NAP and MOBI.E files four times a day. It builds the dataset ohmigo loads ([05](05-dataset.md)).
 
 **operator_id** — the NAP's short code for an operator (IONY = IONITY, HORZ = Powerdot, ATLA = Atlante). More reliable than the name: Atlante appears under seven spellings, all with the same id.
 

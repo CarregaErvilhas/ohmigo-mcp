@@ -61,7 +61,7 @@ const STATUSES = new Set(['available', 'charging', 'unknown', 'outOfOrder', 'ino
 
 // Sockets that charge one at a time (CCS + CHAdeMO on one charger): while one
 // charges, the operator declares the other outOfOrder, inoperative or blocked.
-// The dataset's `pair` (learned by nap-dashboard from the AmpereArchive) lists
+// The dataset's `pair` (learned by Postos PT from the AmpereArchive) lists
 // a socket's partners; while one of them is charging, the declared fault is
 // that partner's session, so the socket reads `otherSocketCharging`: busy, not
 // broken. A paired socket that is down with no partner charging stays down.
@@ -220,7 +220,7 @@ export function napPlan(fees) {
 }
 
 // The dataset's copy of the NAP's fees for a socket ({ kwh, min, flat }, each
-// optional, without VAT: nap-dashboard writes it for mobie_sem_tarifa sockets
+// optional, without VAT: Postos PT writes it for mobie_sem_tarifa sockets
 // from the same feed) as a plan, like napPlan. It stands in when the live
 // feed has nothing for the socket. null when there's nothing in it.
 export function napFeesPlan(f) {

@@ -1,4 +1,4 @@
-// The per-site usage files nap-dashboard publishes (src/usage.js): the hash
+// The per-site usage files Postos PT publishes (src/usage.js): the hash
 // that names a site's file, the summary lookup_charger shows, and a file that
 // fails never failing the answer.
 import { test } from 'node:test';
@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { MAX_SHARD_LOADS, SiteUsage, shardOf, summarise } from '../src/usage.js';
 import { siteHistory } from '../src/mcp.js';
 
-test('usage: the shard hash matches nap-dashboard (site_history.shard_of, uso.js)', () => {
+test('usage: the shard hash matches Postos PT (site_history.shard_of, uso.js)', () => {
   assert.equal(shardOf('GLP-GDM-00060'), 'fa');
   assert.equal(shardOf('EZC-AMD-00051'), '07');
   assert.equal(shardOf('MOBI-AMD-00001'), '5d');

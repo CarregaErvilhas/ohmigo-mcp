@@ -118,7 +118,7 @@ test('third-party: real contacts pass, also two in one field as OSM lists them',
 });
 
 // Which OSM number beats the NAP's (and which is too wild to believe) is
-// decided in nap-dashboard (osm_tags.sane_osm there, with its own tests);
+// decided in Postos PT (osm_tags.sane_osm there, with its own tests);
 // ohmigo reads kw/v/a/cable as they come.
 test('third-party: a socket\'s raw OSM numbers never reach the tools, even wild ones', () => {
   const p = load({}, [{ id: '1', kw: 22, osm: { kw: 900, v: 90000, cable: true } }]).points[0];
@@ -266,7 +266,7 @@ test('third-party: the community\'s fixme notes stay, short and few', () => {
   assert.equal(load({ osm: { fixme: 'not a list' } }).osm, undefined);
 });
 
-// Charger models (nap-dashboard's charger_models.py) and photos (charger_photos.py).
+// Charger models (Postos PT's charger_models.py) and photos (charger_photos.py).
 const HYC300 = { name: 'Alpitronic HYC300', variants: [{ totalKw: 300, maxV: 1000, maxA: 500, cars: [[1, 200, 300], [2, 150, 150]] }] };
 
 test('third-party: charger models keep sane numbers, and a socket points at one that exists', () => {

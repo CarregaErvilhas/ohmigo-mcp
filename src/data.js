@@ -2,7 +2,7 @@
 //
 // "The dataset" is the part of the network that changes slowly: where each
 // charger is, its plugs and power, and the operator fees MOBI.E publishes.
-// nap-dashboard builds it four times a day (scripts/ohmigo_dataset.py there)
+// Postos PT builds it four times a day (scripts/ohmigo_dataset.py there)
 // and publishes it at DEFAULT_URL. Things that change by the minute (is the
 // charger free?) are NOT here: live.js reads them from the NAP when asked.
 //
@@ -19,11 +19,11 @@
 // hours...), when the community mapped it with the MOBI.E code. `places`:
 // the shopping centres, hospitals, car parks... whose outline holds the site or
 // lies a few metres from it ({ name, type, osm, m }: m = metres to its edge, 0
-// = inside), worked out by nap-dashboard; OSM doesn't say which a charger is at.
+// = inside), worked out by Postos PT; OSM doesn't say which a charger is at.
 // All of this is third-party text and numbers: see clean.js for what's kept.
 //
 // `stationAreas` (optional, Architecture Docs/hubs.md): the locations
-// nap-dashboard groups sites into. A station area (EST-w…) is the OSM area
+// Postos PT groups sites into. A station area (EST-w…) is the OSM area
 // around one group of chargers, named after the shopping centre or service
 // area it is in. Each site gets `location` (its station area): "Colombo" then
 // finds the Galp sites there, which only carry a code, and lookup_charger can
@@ -83,7 +83,7 @@ import { fold } from './text.js';
 const NO_OPC_TARIFF_MAX = 20;
 
 export const DEFAULT_URL = 'https://proximacentauri.ocarroeletrico.com/chargers.json';
-// The dataset formats this code understands. nap-dashboard bumps SCHEMA in
+// The dataset formats this code understands. Postos PT bumps SCHEMA in
 // ohmigo_dataset.py when the format changes incompatibly. 2 is 1 without hubs,
 // which this code no longer reads.
 const SCHEMAS = [1, 2];
@@ -119,7 +119,7 @@ export class Dataset {
         if (p.kw <= 0) p.kw = null;
         // kw/v/a/cable arrive decided: where OpenStreetMap (read off the
         // charger's plate by the community) corrects the NAP's declaration,
-        // nap-dashboard has already used OSM's value and kept the NAP's in
+        // Postos PT has already used OSM's value and kept the NAP's in
         // napKw/napV/napA/napCable for the answers to show. Its site shows the
         // same values, so ohmigo and postos.ocarroeletrico.com never disagree
         // about a socket (docs/05-dataset.md).
@@ -131,7 +131,7 @@ export class Dataset {
         // Same for the cable: seen on the charger (OpenStreetMap) or only the
         // operator's declaration (NAP).
         if (p.cable != null) p.cableSource = p.napCable !== undefined || p.osmSame?.includes('cable') ? 'osm' : 'nap';
-        // The charger model this socket is, when nap-dashboard could tell
+        // The charger model this socket is, when Postos PT could tell
         // (socket.js chargerSpec): what each car gets at 400 V and 800 V,
         // alone and sharing. Not enumerable: answers pick it explicitly.
         if (p.model != null && s.models?.[p.model]) {
@@ -150,7 +150,7 @@ export class Dataset {
     // ~150 ms, so it's built here (at boot and on each dataset swap), not on
     // somebody's first question.
     this.index = new Index(this.sites);
-    // Datasets built before nap-dashboard published v/a have no voltages:
+    // Datasets built before Postos PT published v/a have no voltages:
     // there, a voltage filter would drop every charger, so it's ignored (and
     // the tools say so).
     this.hasVoltage = this.sites.some(s => s.points.some(p => p.v != null));
@@ -384,7 +384,7 @@ export class Dataset {
   // is not a key (Atlante appears with 7 spellings), so each operator gets
   // its most common spelling and the others in `otherNames`. Sites without
   // an operatorId group by name. `inferredSites`: how many of its sites the
-  // NAP left nameless and nap-dashboard attributes to it (operatorSrc 'evse', lookup.js).
+  // NAP left nameless and Postos PT attributes to it (operatorSrc 'evse', lookup.js).
   // `noOpcTariffSites`: the sites with a socket on MOBI.E whose operator fee
   // is missing from MOBI.E's file (regime mobie_sem_tarifa, priced with the
   // NAP's fee), so a count in `regimes` leads somewhere: lookup_charger takes
@@ -475,7 +475,7 @@ export function cardPayment(site) {
 // id -> { id, level: 'stationArea', name, sites: [site], photos }, and each
 // site's `location` ({ id, level, name }). Names are OSM's: cleaned like the
 // other third-party text. `photos` are olh'o'posto's «Local» ones (the location
-// as a whole: the way in, the overview; nap-dashboard's ohmigo_dataset.py),
+// as a whole: the way in, the overview; Postos PT's ohmigo_dataset.py),
 // cleaned like a site's.
 const LOCATION_ID = /^EST-[wr]\d+$/;
 export function locationsOf(raw, siteById) {
