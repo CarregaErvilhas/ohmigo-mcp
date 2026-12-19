@@ -307,7 +307,7 @@ const fromOsm = p => p.napKw !== undefined || p.napV !== undefined || p.napA !==
 // See socket.js.
 const plugFields = (p, t) => ({ connector: p.connector, plug: plugLabel(p, t), dc: p.dc, ...gridOf(p, t) });
 
-// The charger models at the site (nap-dashboard joins the make OSM maps there
+// The charger models at the site (Postos PT joins the make OSM maps there
 // to Alexandre Moleiro's list of models): what one car gets at 400 V and at
 // 800 V, and each of two cars sharing the charger. With several versions that
 // fit, the lowest (socket.js chargerSpec), and `versions` says how many.

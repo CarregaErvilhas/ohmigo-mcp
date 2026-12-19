@@ -318,7 +318,7 @@ function resumo() {
   <table>
     <thead><tr><th scope="col">Dado</th><th scope="col">Fonte</th><th scope="col">Atualizado</th></tr></thead>
     <tbody>
-      <tr><td>Postos, tomadas, tarifas OPC, preço NAP</td><td>dataset do nap-dashboard (<code>chargers.json</code>)</td><td class="nw">${esc(D.dataAsOf)}</td></tr>
+      <tr><td>Postos, tomadas, tarifas OPC, preço NAP</td><td>dataset do Postos PT (<code>chargers.json</code>)</td><td class="nw">${esc(D.dataAsOf)}</td></tr>
       <tr><td>Tarifários e promoções CEME</td><td>API ceme-v2 (<code>/v1/simulate</code>, <code>/v1/promos</code>)</td><td class="nw">ao vivo, cache 5 min</td></tr>
       <tr><td>Ofertas diretas (app/subscrição/TPA)</td><td>${link(D.offers.source.post, 'custofinal.blogspot.com')} + <code>offers/manual.json</code></td><td class="nw">${esc(D.offers.source.published?.slice(0, 10))}</td></tr>
       <tr><td>Correções ao preço do NAP</td><td><code>offers/nap-notes.json</code></td><td class="nw">manual</td></tr>

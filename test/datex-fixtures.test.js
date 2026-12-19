@@ -1,5 +1,5 @@
 // Runs the status parser over the DATEX II fixtures shared with the
-// collector and nap-dashboard (test/fixtures/datex/README.md) and compares
+// collector and Postos PT (test/fixtures/datex/README.md) and compares
 // with the expected output there. ohmigo has no static parser, so only the
 // status half applies. The copies must stay byte-identical: SHA256SUMS
 // catches an edit made to one copy only.

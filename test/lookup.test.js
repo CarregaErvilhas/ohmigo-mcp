@@ -19,7 +19,7 @@ const ds = new Dataset({
     site('ATL-MLD-00011', 'MLD-00011', 'Mealhada', 'Avenida da Floresta', 'Atlante Infra Portugal, S.A', 'ATLA', 40.38, -8.45),
     site('CNT-9648PL0001', '9648PL0001', 'Leiria', 'R. Vale de Lobos 37', 'Modelo Continente Hipermercados, S.A.', 'CONT', 39.75, -8.80,
       { osm: { name: 'Continente Leiria', brand: 'Continente Plug&Charge', location: 'underground' } }),
-    // Continente publishes some sites with no operator at all: nap-dashboard
+    // Continente publishes some sites with no operator at all: Postos PT
     // fills it from the EVSE code and says so (operatorSrc).
     site('CNT-0001PL0002', '0001PL0002', 'Matosinhos', 'Rua João Mendonça 505', 'Modelo Continente Hipermercados, S.A.', 'CONT', 41.18, -8.66,
       { operatorSrc: 'evse' }),
@@ -34,7 +34,7 @@ const ds = new Dataset({
 });
 const ids = (q, opts) => ds.lookup(q, opts).results.map(h => h.site.id);
 
-test('a site whose operator nap-dashboard inferred is marked as inferred', () => {
+test('a site whose operator Postos PT inferred is marked as inferred', () => {
   const s = ds.siteById.get('CNT-0001PL0002');
   assert.equal(s.operator, 'Modelo Continente Hipermercados, S.A.');
   assert.equal(s.operatorId, 'CONT');
@@ -199,7 +199,7 @@ test('lookup: "centro comercial" is the kind of place, not part of its name', ()
   }
 });
 
-// OpenStreetMap doesn't say a charger is at a shopping centre; nap-dashboard
+// OpenStreetMap doesn't say a charger is at a shopping centre; Postos PT
 // works it out from the outlines and ships it as `places`.
 test('a site is found by the place it is at, though nothing there is named so', () => {
   const at = (id, code, city, places) => site(id, code, city, 'Av. Dr. Óscar Lopes', 'Tesla', 'TSLA', 41.2, -8.68, { places });

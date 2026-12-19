@@ -100,7 +100,7 @@ const NAP_FIELDS = {
 
 // What the code reads or a driver acts on. Anything else OSM has (a `note`, a
 // `description`, a key added next year) doesn't reach the answers until
-// someone adds it here. Left out, though nap-dashboard sends them: payment
+// someone adds it here. Left out, though Postos PT sends them: payment
 // (raw OSM tag names; `cards` and the NAP's `payment` already say how to pay),
 // and manufacturer and model, which reach the answers as `hardware` (below).
 const OSM_FIELDS = {
@@ -134,7 +134,7 @@ const OSM_FIELDS = {
 
 // Every charger at the site, as mapped on OSM ("Alpitronic HYC_150", "Efacec
 // QC45"), most common first: the driver asks for them ("is it an Alpitronic?")
-// and lookup_charger finds a site by them. nap-dashboard sends `hardware`; an
+// and lookup_charger finds a site by them. Postos PT sends `hardware`; an
 // older file only has the commonest manufacturer and model, so that's the one.
 const FIXME_MAX = 160; // the longest today has 120 characters
 const HARDWARE_MAX = 80; // the longest label today has 38 characters
@@ -226,7 +226,7 @@ function cleanOpc(v, report) {
   return Object.keys(out).length ? out : undefined;
 }
 
-// A socket's numbers, from nap-dashboard. The producer types them, but a
+// A socket's numbers, from Postos PT. The producer types them, but a
 // string or an object here would reach quote.js and the answer: a field that
 // is not a finite number goes.
 const POINT_NUMBERS = ['kw', 'v', 'a', 'napKw', 'napV', 'napA', 'napPrice', 'phases'];
@@ -269,7 +269,7 @@ function cleanPoint(p, report) {
   if (p.napFees != null) p.napFees = checked(v => napFees(v, report), p.napFees, 'point.napFees', report);
   if (p.napFees === undefined) delete p.napFees;
   // A socket's `osm` is what OpenStreetMap said about it where that differs
-  // from the NAP. nap-dashboard has already applied what was believable to
+  // from the NAP. Postos PT has already applied what was believable to
   // kw/v/a/cable (the NAP's value stays in napKw/napV/napA/napCable), so
   // nothing here reads it: third-party numbers nobody uses are not kept.
   delete p.osm;
@@ -322,7 +322,7 @@ export function cleanSite(s, report = {}) {
   }
 }
 
-// The charger models at the site: nap-dashboard joins the make and model the
+// The charger models at the site: Postos PT joins the make and model the
 // community maps on OpenStreetMap to Alexandre Moleiro's list of charger
 // models (its charger_models.py). Each version: total kW, max volts and amps,
 // and `cars`, [[cars plugged in, kW each at 400 V, kW each at 800 V], ...]:
@@ -368,7 +368,7 @@ function cleanModels(s, report) {
   else delete s.models;
 }
 
-// What is near the charger for the wait (nap-dashboard's osm_places.nearby_for):
+// What is near the charger for the wait (Postos PT's osm_places.nearby_for):
 // per type, how many within 150 m, the nearest's distance and name.
 const NEARBY_TYPES = new Set(['cafe', 'restaurant', 'fast_food', 'toilets', 'shop', 'fuel']);
 function cleanNearby(s, report) {
@@ -385,7 +385,7 @@ function cleanNearby(s, report) {
   else delete s.nearby;
 }
 
-// The site's history in the AmpereArchive (nap-dashboard's archive_stats.site_stats):
+// The site's history in the AmpereArchive (Postos PT's archive_stats.site_stats):
 // % of the time out of order and occupancy per local hour, weekdays (wd) and
 // weekends (we), over `days` days. Operator-declared status, not measured.
 function cleanHistory(s, report) {
@@ -399,7 +399,7 @@ function cleanHistory(s, report) {
   s.history = Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
 
-// Photos (nap-dashboard's charger_photos.py): a direct link to olh'o'posto's
+// Photos (Postos PT's charger_photos.py): a direct link to olh'o'posto's
 // thumbnail (its static link on pictures.*, or its Panoramax one), or only a
 // link (Mapillary), with the author, the licence and the original's page, which
 // the licence asks to credit. Any other src goes (a relative one too: nothing

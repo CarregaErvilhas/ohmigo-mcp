@@ -13,7 +13,7 @@ Words in **bold** are in the [glossary](00-glossary.md).
    │  calls find_cheapest_charging { place, battery_kwh, start_pct, lang, ... }
    ▼
  ohmigo (this repo)
-   ├── dataset: sites, plugs, power, OPC fees     ◄── nap-dashboard, 4× a day
+   ├── dataset: sites, plugs, power, OPC fees     ◄── Postos PT, 4× a day
    ├── live status (+ NAP fees as a fallback)     ◄── NAP dynamic feed, on demand
    ├── CEME energy prices                         ◄── ceme-v2 API
    └── direct offers (TPA, apps, subscriptions)   ◄── offers/, scraped weekly + manual
@@ -73,7 +73,7 @@ Whether a model actually follows all this is what `evals/` checks: a model plays
 | `src/lookup.js` | Finds a charger by what the user calls it: code, operator or brand, OSM name, town, address |
 | `src/direction.js` | Motorway service areas: which side the driver can reach, from where they're heading |
 | `src/live.js` | Live status from the NAP: on-demand download, cache, parser |
-| `src/usage.js` | Each site's usage history (nap-dashboard's hourly per-site files): fetched on demand for `lookup_charger`, summarised per site, cached an hour |
+| `src/usage.js` | Each site's usage history (Postos PT's hourly per-site files): fetched on demand for `lookup_charger`, summarised per site, cached an hour |
 | `src/quote.js` | Prices one plug for every way to pay; ranks plugs |
 | `src/slim.js` | Says once what every result of a pricing answer shares; moves the driver's notes to `_meta` for the page |
 | `src/socket.js` | What the driver must know about a socket: which plug to use (`plug`), on MOBI.E the grid it's on (`tar`: BT or MT), and on DC the power it gives a 400 V car or the user's at its battery voltage (`kwAt400V`, `kwForCar`) |
@@ -117,7 +117,7 @@ Nobody knows a charger's id. People say "the Continente in Leiria", "IONITY Meal
 
 - **A code** finds its site however it's written: with or without the operator prefix (`GLP-LRA-00156`), MOBI.E's (`MOBI-LRA-00156`), the leading zeros, or the socket number (`LRA-00156-02`). Ids that aren't MOBI.E codes (Tesla's UUIDs, Continente's `0001PL0002`) match whole.
 - An **old code** a site had before (OpenStreetMap's `old_ref`, the sticker of a charger that changed operator) finds the site it is now, with a note that the operator changed.
-- **Words** must all appear in what the site is known by: the NAP's operator, the network labels in `offers/networks.json` ("Powerdot" for `HORZ`), the `osm` block from nap-dashboard (OpenStreetMap's name, brand, operator: often the chargers' owner or the shop they're at, and the chargers' make and model, without their bare numbers), town and address. A word matches the start of a site word, and longer words forgive one typo. Words like "posto", "area de servico" or "near" are ignored.
+- **Words** must all appear in what the site is known by: the NAP's operator, the network labels in `offers/networks.json` ("Powerdot" for `HORZ`), the `osm` block from Postos PT (OpenStreetMap's name, brand, operator: often the chargers' owner or the shop they're at, and the chargers' make and model, without their bare numbers), town and address. A word matches the start of a site word, and longer words forgive one typo. Words like "posto", "area de servico" or "near" are ignored.
 - A **town** in the words orders the matches by distance to it, so "IONITY Mealhada" lists the IONITY sites nearest Mealhada when there's none in it. When no site has every word, each result says which words it lacks (`missing`), and the assistant is told not to pass it off as the one. When the sites that came back matched only the town or street, the missing words name a place the data doesn't know (a shopping centre, a car park), and the assistant is told so, and to search by lat/lon or ask for the address instead of saying the place has no charger. A place is findable by name only when OpenStreetMap carries its name on the charger.
 
 `find_chargers` lists many sites, so it groups a site's identical sockets (one entry with a `count` and a live `status` count) and shows at a glance, for each site, the sockets free now (`available`, `total`) and, for networks outside MOBI.E (Tesla...), the NAP price (`napPriceWithVat` / `napPriceExVat`). MOBI.E sites carry no price there: it depends on the driver's CEME.
@@ -126,7 +126,7 @@ Nobody knows a charger's id. People say "the Continente in Leiria", "IONITY Meal
 
 **Who operates vs who owns.** The NAP's operator is the OPC that runs the charger and bills its fee. The owner can be someone else: Lidl's chargers are owned by Lidl and operated by Galp, so the NAP says Galp and OSM's brand says Lidl. Both are right, and both are searchable.
 
-**Sites the NAP leaves nameless.** Some operators publish part of their sites with neither `operator` nor `operatorId` (part of Continente's network). nap-dashboard fills them in when it builds the dataset, from the operator code in the sockets' EVSE ids, only when that code belongs to one operator, and marks them `operatorSrc: 'evse'`, so the site, olh'o'posto and ohmigo all show the same operator. When you load a dataset, `markInferred` (`src/lookup.js`) turns that mark into `operatorInferred`. The site is that operator's for search, offers, promotions, labels, `list_operators` and `/dados`; the answers say the operator was inferred (`assume.operatorInferred`). A site nap-dashboard could not attribute stays nameless: on `/dados` those share one row.
+**Sites the NAP leaves nameless.** Some operators publish part of their sites with neither `operator` nor `operatorId` (part of Continente's network). Postos PT fills them in when it builds the dataset, from the operator code in the sockets' EVSE ids, only when that code belongs to one operator, and marks them `operatorSrc: 'evse'`, so the site, olh'o'posto and ohmigo all show the same operator. When you load a dataset, `markInferred` (`src/lookup.js`) turns that mark into `operatorInferred`. The site is that operator's for search, offers, promotions, labels, `list_operators` and `/dados`; the answers say the operator was inferred (`assume.operatorInferred`). A site Postos PT could not attribute stays nameless: on `/dados` those share one row.
 
 ## Motorways: which side of the road
 

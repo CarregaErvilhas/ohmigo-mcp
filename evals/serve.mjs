@@ -80,7 +80,7 @@ async function serve(o) {
   const dataset = JSON.parse(readFileSync(DATA, 'utf8'));
   const siteIds = new Set(dataset.sites.map(s => s.id));
   // Sites with charger models / photos in the frozen copy: a case about them
-  // is skipped on a dataset from before nap-dashboard published them.
+  // is skipped on a dataset from before Postos PT published them.
   siteIds.models = new Set(dataset.sites.filter(s => s.models?.length).map(s => s.id));
   siteIds.photos = new Set(dataset.sites.filter(s => s.photos?.some(p => p.src)).map(s => s.id));
   siteIds.byId = new Map(dataset.sites.map(s => [s.id, s]));
