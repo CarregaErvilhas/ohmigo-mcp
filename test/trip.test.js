@@ -108,8 +108,58 @@ test('trip: an old list stands in while a site is down', async (t) => {
   await trip({ km: 3 });
   t.mock.timers.tick(2 * 60 * 60_000);
   replies[SITES_URL] = null;
-  assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
+  const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
+  assert.equal(d.stops.length, 3);
+  assert.ok(d.stops.some(s => s.id === 'CNF-1'));
+  assert.ok(!d.notes.some(n => /only has photos/.test(n)));
   assert.equal(asked.length, 4);
+});
+
+test('trip: a broken confirm never wipes questions or sites from the last good list', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await trip({ km: 3 });
+  t.mock.timers.tick(2 * 60 * 60_000);
+  replies[CONFIRM_URL] = { rows: [null] };
+  const broken = (await trip({ km: 3, lang: 'en' })).structuredContent;
+  assert.equal(broken.stops.length, 3);
+  assert.ok(broken.stops.some(s => s.id === 'CNF-1'));
+  assert.ok(!broken.notes.some(n => /only has photos/.test(n)));
+  // A failed refresh retries after a minute, and still keeps the last good questions.
+  assert.equal(asked.length, 4);
+  t.mock.timers.tick(61_000);
+  const again = (await trip({ km: 3, lang: 'en' })).structuredContent;
+  assert.equal(again.stops.length, 3);
+  assert.ok(again.stops.some(s => s.id === 'CNF-1'));
+  assert.equal(asked.length, 6);
+});
+
+test('trip: with no cached list, a broken confirm is photos only and a site error is quick', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  replies[CONFIRM_URL] = { rows: [null] };
+  const photos = (await trip({ km: 3, lang: 'en' })).structuredContent;
+  assert.deepEqual(photos.stops.map(s => s.id).sort(), ['EDP-PRT-00001', 'OSM-n2']);
+  assert.ok(photos.notes.some(n => /only has photos/.test(n)));
+  forget();
+  replies[SITES_URL] = null;
+  const down = (await trip({ km: 3 })).structuredContent;
+  assert.equal(down.code, 'tripDown');
+  assert.equal(asked.length, 4);
+});
+
+test('trip: concurrent calls share one download', async (t) => {
+  const gate = Promise.withResolvers();
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    await gate.promise;
+    return Response.json(replies[url]);
+  };
+  const both = Promise.all([trip({ km: 3 }), trip({ km: 3 })]);
+  await new Promise(r => setTimeout(r, 20));
+  gate.resolve();
+  const [a, b] = await both;
+  assert.equal(a.structuredContent.stops.length, 3);
+  assert.equal(b.structuredContent.stops.length, 3);
+  assert.equal(asked.length, 2);
 });
 
 test('trip: a broken file never replaces a good list, nor stops a trip of photos', async (t) => {

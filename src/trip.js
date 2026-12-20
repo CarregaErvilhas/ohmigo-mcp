@@ -49,7 +49,17 @@ async function refresh() {
     else places = build(sites.value, asks);
   }
   const until = Date.now() + (all ? TTL_MS : RETRY_MS);
-  cached = places ? { until, places, questions: !!asks } : { places: null, questions: false, ...cached, until };
+  if (places) {
+    cached = { until, places, questions: !!asks };
+  } else {
+    // A failed refresh keeps last-good places/questions; with no earlier
+    // list it is a plain failure that may be retried after RETRY_MS.
+    cached = {
+      until,
+      places: cached?.places ?? null,
+      questions: cached?.questions ?? false,
+    };
+  }
   return cached;
 }
 
