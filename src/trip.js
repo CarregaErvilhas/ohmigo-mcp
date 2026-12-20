@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Fernando Miguel and contributors. Source: https://github.com/CarregaErvilhas/ohmigo-mcp
 // Caça aos Postos (plan_photo_trip): a round trip past chargers that need a
-// photo or an answer. The planning is brand/volta.js, the same file the pages
+// photo or an answer. The planning is cap/volta.js, the same file the pages
 // of Postos PT and olh'o'posto run; this one only fetches its two public files
 // and keeps them in memory. The start arrives in the call and is never sent on.
 
-import { CONFIRM_URL, LIMITS, missions, plan, SITES_URL, tripAnswer } from '../brand/volta.js';
+import { CONFIRM_URL, LIMITS, missions, plan, SITES_URL, tripAnswer } from '../cap/volta.js';
 
 const PAGE = 'https://postos.ocarroeletrico.com/volta.html';
 // Both files change a few times a day at most.

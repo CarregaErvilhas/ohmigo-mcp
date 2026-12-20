@@ -37,7 +37,7 @@ import { MAX_SESSION_HOURS } from './profile.js';
 import { logged } from './stats.js';
 import { SITE_URL } from './site.js';
 import { slim } from './slim.js';
-import { LIMITS } from '../brand/volta.js';
+import { LIMITS } from '../cap/volta.js';
 import { photoTrip } from './trip.js';
 import { REPO_URL, VERSION } from './version.js';
 import { viewHtml } from './view.js';

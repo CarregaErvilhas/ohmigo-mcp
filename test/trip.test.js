@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { CONFIRM_URL, LEAD_CREDIT, LIMITS, SITES_URL } from '../brand/volta.js';
+import { CONFIRM_URL, LEAD_CREDIT, LIMITS, SITES_URL } from '../cap/volta.js';
 import { Dataset } from '../src/data.js';
 import { LiveStatus } from '../src/live.js';
 import { createServer } from '../src/mcp.js';

@@ -21,6 +21,7 @@ zerops:
         - offers
         - voltaria
         - brand
+        - cap
         - node_modules
         - package.json
     deploy:

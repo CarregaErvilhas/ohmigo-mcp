@@ -5,7 +5,7 @@
 You need Node.js 24.
 
 ```bash
-git submodule update --init   # voltaria/ and brand/
+git submodule update --init   # voltaria/, brand/ and cap/
 npm ci
 npm test
 npm start                 # http://127.0.0.1:3002/mcp
@@ -90,7 +90,7 @@ assistant ──► Cloudflare (proxy, TLS) ──► Zerops L7 balancer ──�
 
 Production is `https://ohmigo.ocarroeletrico.com/mcp`, Zerops project `ohmigo-mcp`, one service called `mcp`.
 
-- **`zerops.yml`** is the build and runtime: `deployFiles` lists what ships (`src`, `ui`, `site`, `offers`, `voltaria`, `brand`, `node_modules`, `package.json`). Anything the code reads at runtime must be in that list, or the process dies on boot and the deploy fails with "connection refused" on `/healthz`.
+- **`zerops.yml`** is the build and runtime: `deployFiles` lists what ships (`src`, `ui`, `site`, `offers`, `voltaria`, `brand`, `cap`, `node_modules`, `package.json`). Anything the code reads at runtime must be in that list, or the process dies on boot and the deploy fails with "connection refused" on `/healthz`.
 - **`zerops-import.yaml`** creates the service (`zcli project service-import`). It sets `HOST=0.0.0.0` and `PORT=3002`.
 - `CEME_API_KEY`: the same value as ceme-v2's `CEME_API_KEY`. On ceme-v2, also set `CEME_API_KEY_RATE_LIMIT` (requests per minute for that key; see ceme-v2's `docs/04-api-auth.md`). A secret: set it on the service in the Zerops console.
 - `HEALTHZ_TOKEN`: a long random value (`openssl rand -hex 32`), also a secret. A monitor only needs it to read `live`, `ceme`, `tools` or `memoryMb`.
