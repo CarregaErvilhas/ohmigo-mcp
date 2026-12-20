@@ -41,7 +41,7 @@ Everything is an estimate, and every assumption comes back with the price so the
 Node.js 24:
 
 ```bash
-git submodule update --init   # voltaria/, brand/ and cap/
+git submodule update --init   # voltaria/, brand/ and cabosolto/
 npm ci
 npm test
 npm start                 # http://127.0.0.1:3002/mcp

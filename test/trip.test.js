@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { CONFIRM_URL, LEAD_CREDIT, LIMITS, SITES_URL } from '../cap/volta.js';
+import { CONFIRM_URL, LEAD_CREDIT, LIMITS, SITES_URL } from '../cabosolto/volta.js';
 import { Dataset } from '../src/data.js';
 import { LiveStatus } from '../src/live.js';
 import { createServer } from '../src/mcp.js';
@@ -54,7 +54,7 @@ test('trip: stops with what each one needs, the links and the credit', async () 
   assert.match(byId['EDP-PRT-00001'].send_photo, /^https:\/\/olhaoposto\.ocarroeletrico\.com\//);
   assert.equal(byId['OSM-n2'].may_have_no_charger, true);
   assert.equal(byId['CNF-1'].questions[0].credit.name, LEAD_CREDIT.name);
-  assert.match(d.trip_page, /^https:\/\/postos\.ocarroeletrico\.com\/volta\.html#v1=foot;/);
+  assert.match(d.trip_page, /^https:\/\/cabosolto\.ocarroeletrico\.com\/#v1=foot;/);
   assert.match(d.notes[0], /estimativas/);
   // Assistants that only read text get the same answer.
   assert.ok(r.content[0].text.includes(byId['CNF-1'].questions[0].answer_at));

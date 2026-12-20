@@ -4,6 +4,6 @@
 [submodule "brand"]
 	path = brand
 	url = https://github.com/CarregaErvilhas/Brand.git
-[submodule "cap"]
-	path = cap
-	url = https://github.com/CarregaErvilhas/CAP.git
+[submodule "cabosolto"]
+	path = cabosolto
+	url = https://github.com/CarregaErvilhas/CaboSolto.git
