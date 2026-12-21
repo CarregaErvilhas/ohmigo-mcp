@@ -6,7 +6,7 @@
     "blog": "https://custofinal.blogspot.com",
     "post": "https://custofinal.blogspot.com/2026/12/blog-post.html",
     "published": "2026-12-18T14:44:20.256-08:00",
-    "updated": "2026-12-19T03:55:38.633-08:00"
+    "updated": "2026-12-19T07:28:36.302-08:00"
   },
   "offers": [
     {
@@ -222,8 +222,8 @@
         "per": "month"
       },
       "prices": {
-        "ac7": null,
-        "ac22": null,
+        "ac7": 0.32,
+        "ac22": 0.32,
         "dc50": 0.46,
         "dc100": 0.54,
         "dc120": 0.54,
