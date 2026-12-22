@@ -12,7 +12,7 @@ const ds = new Dataset({
   schema: 1, generatedAt: '2026-10-28T00:00:00Z',
   sites: [
     site('GLP-LRA-00156', 'LRA-00156', 'Leiria', 'Avenida 25 de Abril', 'Galp Power OPC', 'GLPP', 39.7469, -8.8157),
-    site('GLP-MOBI-LSB-00085', 'LSB-00085', 'Lisboa', 'Rua Tomás da Fonseca', 'Galp Power OPC', 'GLPP', 38.75, -9.17),
+    site('GLP-MOBI-LSB-00085', 'MOBI-LSB-00085', 'Lisboa', 'Rua Tomás da Fonseca', 'Galp Power OPC', 'GLPP', 38.75, -9.17),
     site('HRZ-PBL-00016', 'PBL-00016', 'Pombal', 'N1 45', 'Powerdot, S.A', 'HORZ', 39.92, -8.63),
     site('HRZ-OER-90013', 'OER-90013', 'Oeiras', 'Largo Marquês Pombal', 'Powerdot, S.A', 'HORZ', 38.69, -9.31),
     site('IOY-ALB-00019', 'ALB-00019', 'Albergaria-a-Velha', 'N1-IC2 Km245,5', 'IONITY GmbH', 'IONY', 40.68, -8.47),
@@ -64,10 +64,29 @@ test('an inferred site counts for its operator and names it where it is alone', 
 });
 
 test('lookup: a MOBI.E code, however it is written', () => {
-  for (const q of ['LRA-00156', 'lra 156', 'LRA00156', 'GLP-LRA-00156', 'MOBI-LRA-00156', 'o posto LRA-00156 em Leiria']) {
+  for (const q of ['LRA-00156', 'lra 156', 'LRA00156', 'GLP-LRA-00156', 'o posto LRA-00156 em Leiria']) {
     assert.deepEqual(ids(q), ['GLP-LRA-00156'], q);
   }
-  assert.deepEqual(ids('LSB-00085'), ['GLP-MOBI-LSB-00085']);
+});
+
+test('lookup: MOBI- is part of the code, not a prefix to drop', () => {
+  // Peniche has both, from different operators.
+  const both = new Dataset({ sites: [
+    site('GLP-PNI-00003', 'PNI-00003', 'Peniche', 'Rua A', 'Galp Power OPC', 'GLPP', 39.36, -9.38),
+    site('HRZ-MOBI-PNI-00003', 'MOBI-PNI-00003', 'Peniche', 'Av. da Praia', 'Powerdot, S.A', 'HORZ', 39.357, -9.363),
+  ] });
+  const found = q => both.lookup(q).results.map(h => h.site.id);
+  for (const q of ['MOBI-PNI-00003', 'mobi pni 3', 'MOBIPNI00003', 'MOBI  PNI-00003', 'MOBI - PNI-00003', 'MOBI – PNI-00003', 'HRZ-MOBI-PNI-00003', 'o posto MOBI-PNI-00003 em Peniche', 'EMOBI-PNI-00003-2']) {
+    assert.deepEqual(found(q), ['HRZ-MOBI-PNI-00003'], q);
+  }
+  for (const q of ['PNI-00003', 'pni 3', 'o posto PNI-00003 em Peniche', 'posto MOBI.E PNI-00003']) {
+    assert.deepEqual(found(q), ['GLP-PNI-00003'], q);
+  }
+  assert.equal(both.lookup('o posto MOBI-PNI-00003-02').results[0].socket, 2);
+  // A code the NAP doesn't have never stands for the other one.
+  const byCode = q => ds.lookup(q).results.filter(h => h.matched.some(m => /code/i.test(m)));
+  assert.deepEqual(byCode('MOBI-LRA-00156'), []);
+  assert.deepEqual(byCode('LSB-00085'), []);
 });
 
 test('lookup: the socket number on the sticker is kept', () => {

@@ -6,9 +6,10 @@
 //
 // Two ways in:
 //   - a code: MOBI.E codes look like "LRA-00156" (municipality + number) and
-//     show up with or without the operator prefix ("GLP-LRA-00156"), with
-//     MOBI.E's own prefix ("MOBI-LRA-00156"), without the leading zeros, or
-//     with the socket number ("LRA-00156-02"). All of these find the site.
+//     show up with or without the operator prefix ("GLP-LRA-00156"), without
+//     the leading zeros, or with the socket number ("LRA-00156-02"). All of
+//     these find the site. A "MOBI-" in front is no such prefix: it is part of
+//     the code, and "MOBI-LRA-00156" would be another site.
 //     Networks outside MOBI.E use other ids (Tesla publishes UUIDs), which
 //     only match whole.
 //   - words: every word of the query has to appear in what we know about the
@@ -55,20 +56,25 @@ const FILLER = new Set(`
 
 // "LRA-00156", "lra 156", "GLP-LRA-00156-02" -> { key: "LRA-156", socket: 2 }.
 // Three letters and a number is MOBI.E's pattern (municipality + sequence).
-const CODE = /\b([a-z]{3})[- ]?0*(\d{1,5})(?:[-.]0*(\d{1,2}))?\b/g;
+// Some codes start with MOBI-, and it stays in the key: MOBI-PNI-00003 is
+// Powerdot's and PNI-00003 is Galp's. In an EVSE id it comes glued to an "E"
+// ("PT*VIA*EMOBI-CSC-00189-3"), and people type spaces or a long dash after it.
+const CODE = /\b(?:e?(mobi)[\s\p{Pd}]*)?([a-z]{3})[- ]?0*(\d{1,5})(?:[-.]0*(\d{1,2}))?\b/gu;
+const codeKey = (mobi, town, n) => `${mobi ? 'MOBI-' : ''}${town.toUpperCase()}-${Number(n)}`;
 export function codesIn(text) {
   const out = [];
-  for (const m of fold(text).matchAll(CODE)) out.push({ key: `${m[1].toUpperCase()}-${Number(m[2])}`, socket: m[3] != null ? Number(m[3]) : null });
+  for (const m of fold(text).matchAll(CODE)) out.push({ key: codeKey(m[1], m[2], m[3]), socket: m[4] != null ? Number(m[4]) : null });
   return out;
 }
 
-// The MOBI.E codes a site goes by: "GLP-MOBI-LSB-00085" -> "LSB-85". Read
-// from whole id segments, so a Tesla UUID ("…-fea7-…") never looks like one.
+// The MOBI.E codes a site goes by: "GLP-LRA-00156" -> "LRA-156",
+// "GLP-MOBI-LSB-00085" -> "MOBI-LSB-85". Read from whole id segments, so a
+// Tesla UUID ("…-fea7-…") never looks like one.
 function siteCodes(site) {
   const seg = site.id.split('-');
   const out = new Set();
   for (let i = 0; i < seg.length - 1; i++) {
-    if (/^[A-Z]{3}$/.test(seg[i]) && /^\d{3,5}$/.test(seg[i + 1])) out.add(`${seg[i]}-${Number(seg[i + 1])}`);
+    if (/^[A-Z]{3}$/.test(seg[i]) && /^\d{3,5}$/.test(seg[i + 1])) out.add(codeKey(seg[i - 1] === 'MOBI', seg[i], seg[i + 1]));
   }
   return out;
 }
