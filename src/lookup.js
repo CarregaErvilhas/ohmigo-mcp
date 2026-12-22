@@ -58,8 +58,8 @@ const FILLER = new Set(`
 // Three letters and a number is MOBI.E's pattern (municipality + sequence).
 // Some codes start with MOBI-, and it stays in the key: MOBI-PNI-00003 is
 // Powerdot's and PNI-00003 is Galp's. In an EVSE id it comes glued to an "E"
-// ("PT*VIA*EMOBI-CSC-00189-3").
-const CODE = /\b(?:e?(mobi)[- ]?)?([a-z]{3})[- ]?0*(\d{1,5})(?:[-.]0*(\d{1,2}))?\b/g;
+// ("PT*VIA*EMOBI-CSC-00189-3"), and people type spaces or a long dash after it.
+const CODE = /\b(?:e?(mobi)[\s\p{Pd}]*)?([a-z]{3})[- ]?0*(\d{1,5})(?:[-.]0*(\d{1,2}))?\b/gu;
 const codeKey = (mobi, town, n) => `${mobi ? 'MOBI-' : ''}${town.toUpperCase()}-${Number(n)}`;
 export function codesIn(text) {
   const out = [];

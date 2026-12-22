@@ -76,7 +76,7 @@ test('lookup: MOBI- is part of the code, not a prefix to drop', () => {
     site('HRZ-MOBI-PNI-00003', 'MOBI-PNI-00003', 'Peniche', 'Av. da Praia', 'Powerdot, S.A', 'HORZ', 39.357, -9.363),
   ] });
   const found = q => both.lookup(q).results.map(h => h.site.id);
-  for (const q of ['MOBI-PNI-00003', 'mobi pni 3', 'MOBIPNI00003', 'HRZ-MOBI-PNI-00003', 'o posto MOBI-PNI-00003 em Peniche', 'EMOBI-PNI-00003-2']) {
+  for (const q of ['MOBI-PNI-00003', 'mobi pni 3', 'MOBIPNI00003', 'MOBI  PNI-00003', 'MOBI - PNI-00003', 'MOBI – PNI-00003', 'HRZ-MOBI-PNI-00003', 'o posto MOBI-PNI-00003 em Peniche', 'EMOBI-PNI-00003-2']) {
     assert.deepEqual(found(q), ['HRZ-MOBI-PNI-00003'], q);
   }
   for (const q of ['PNI-00003', 'pni 3', 'o posto PNI-00003 em Peniche', 'posto MOBI.E PNI-00003']) {
