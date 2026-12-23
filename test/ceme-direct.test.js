@@ -95,10 +95,27 @@ test('AC: myAtlante prices through its CEME tariff and the app flat price is not
   assert.ok(!q.options.some(o => o.offerId === APP));
 });
 
+const GOLD = 'goldenergy-tudo-incluido-';
+
+test("Goldenergy's all-in plan: 0.75 for anyone, 0.55 only next to its customers' tariff", async () => {
+  for (const point of [ac, dc]) {
+    const anyone = await quotePoint({ site, point }, car, { at, lang: 'pt', tariffIds: ['edp-mt-cartoedp'] });
+    const all = anyone.options.find(o => o.offerId === `${GOLD}rede-mobi-e`);
+    assert.ok(Math.abs(all.total - (0.75 * anyone.session.kwhBilled + 0.06)) < 0.05, `${all.total}`); // plus the EGME; kwh is rounded
+    assert.equal(all.sessionEur, 0.06);
+    assert.ok(!anyone.options.some(o => o.offerId === `${GOLD}clientes-rede-mobi-e`));
+    const customer = await quotePoint({ site, point }, car, { at, lang: 'pt', tariffIds: ['goldenergy-bt-clientesgold'] });
+    const mine = customer.options.find(o => o.offerId === `${GOLD}clientes-rede-mobi-e`);
+    assert.equal(mine.eurPerKwh, 0.55);
+    // Another plan they could choose, not how their tariff is billed.
+    assert.ok(!mine.listed && !mine.viaTariff);
+  }
+});
+
 // cemeTariffs are matched by card key: the tariff id without its voltage
 // segment or cycle number, so one entry covers bt/mt and every cycle.
-test('offers: cemeTariffs are card keys', () => {
-  for (const o of OFFERS.filter(x => x.cemeTariffs)) {
-    for (const k of o.cemeTariffs) assert.doesNotMatch(k, /-(bt|mt)(-|$)|-\d+$/, `${o.id}: ${k}`);
+test('offers: cemeTariffs and customersOf are card keys', () => {
+  for (const o of OFFERS.filter(x => x.cemeTariffs || x.customersOf)) {
+    for (const k of [...(o.cemeTariffs ?? []), ...(o.customersOf ?? [])]) assert.doesNotMatch(k, /-(bt|mt)(-|$)|-\d+$/, `${o.id}: ${k}`);
   }
 });

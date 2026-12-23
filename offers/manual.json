@@ -1,6 +1,6 @@
 {
   "about": "Hand-maintained corrections and additions to offers/custofinal.json (the scraped blog). An entry whose id exists there overrides the fields it lists; {\"id\": ..., \"disable\": true} removes it; {\"add\": true} adds a new offer (all fields required); an override or disable whose id is not in the scrape fails the tests. Every entry needs source and checkedAt, and the source host must be in sourceHosts (also for offers/nap-notes.json). Guide: docs/04-operator-offers.md.",
-  "sourceHosts": ["custofinal.blogspot.com", "fleetmagazine.pt", "adhoc.pwrdt.com", "www.tesla.com", "atlante.energy", "www.telpark.com", "electroverse.com", "www.ionity.eu", "www.facebook.com", "www.enable-mobility.com", "www.zunder.com"],
+  "sourceHosts": ["custofinal.blogspot.com", "fleetmagazine.pt", "adhoc.pwrdt.com", "www.tesla.com", "atlante.energy", "www.telpark.com", "electroverse.com", "www.ionity.eu", "www.facebook.com", "www.enable-mobility.com", "www.zunder.com", "goldenergy.pt"],
   "offers": [
     {"id": "zunder-app-zunder-sem-plano-zunder", "add": true, "label": "Zunder - App Zunder (sem plano)", "provider": "Zunder", "plan": "App Zunder Sem plano", "network": "Zunder", "scope": {"operatorIds": ["ZUNP", "ZUND"]}, "walkUp": false, "subscription": false, "fee": null, "prices": {"ac7": null, "ac22": null, "dc50": 0.59, "dc100": 0.59, "dc120": 0.59, "dc150": 0.59, "dc180": 0.59, "dcMax": 0.59}, "cashback": [{"pct": 1, "spendAt": "Zunder"}], "source": "https://www.zunder.com/pt-pt/suscripciones/", "checkedAt": "2026-12-17", "why": "No subscription: the public price. Zunder's subscriptions in Portugal (https://www.zunder.com/pt-pt/suscripciones/, 17 Dec 2026): Sem plano free, Easy 1,99 €/month, Pro 11,99 €/month, no commitment, cancel any time, only in the Zunder app; prices with VAT, the reduced prices apply at every Zunder charger. The page gives no €/kWh for Portugal (another page says 'Consulta o preço de cada estação'); the prices are from Zunder's app table posted in the UVE community Facebook group on 17 Dec 2026 (0,59 / 0,51 / 0,42 €/kWh), one price for the whole network: re-check at a site in the app. Zunder's Portuguese sites are DC (Alpitronic HYC400, up to 400 kW); the one AC socket's price wasn't seen, so AC is left out. Saldo is credit in the Zunder app for later charges on Zunder's network."},
     {"id": "zunder-app-zunder-easy-zunder", "add": true, "label": "Zunder - App Zunder Easy", "provider": "Zunder", "plan": "App Zunder Easy", "network": "Zunder", "scope": {"operatorIds": ["ZUNP", "ZUND"]}, "walkUp": false, "subscription": true, "fee": {"eur": 1.99, "per": "month"}, "prices": {"ac7": null, "ac22": null, "dc50": 0.51, "dc100": 0.51, "dc120": 0.51, "dc150": 0.51, "dc180": 0.51, "dcMax": 0.51}, "cashback": [{"pct": 3, "spendAt": "Zunder"}], "source": "https://www.zunder.com/pt-pt/suscripciones/", "checkedAt": "2026-12-17", "why": "14 % off the public price; pays off from about 25 kWh a month (Zunder's FAQ). Zunder's subscriptions in Portugal (https://www.zunder.com/pt-pt/suscripciones/, 17 Dec 2026): Sem plano free, Easy 1,99 €/month, Pro 11,99 €/month, no commitment, cancel any time, only in the Zunder app; prices with VAT, the reduced prices apply at every Zunder charger. The page gives no €/kWh for Portugal (another page says 'Consulta o preço de cada estação'); the prices are from Zunder's app table posted in the UVE community Facebook group on 17 Dec 2026 (0,59 / 0,51 / 0,42 €/kWh), one price for the whole network: re-check at a site in the app. Zunder's Portuguese sites are DC (Alpitronic HYC400, up to 400 kW); the one AC socket's price wasn't seen, so AC is left out. Saldo is credit in the Zunder app for later charges on Zunder's network."},
@@ -252,6 +252,33 @@
       "source": "https://custofinal.blogspot.com/2026/10/blog-post_14.html",
       "checkedAt": "2026-10-30",
       "why": "Powerdot employees pay half of Electroverse's price at Powerdot chargers. Only the 150 kW band was seen (0.36 €/kWh + 0.30 € connection fee, exactly half of Electroverse's MOBI.E-wide 0.72, now electroverse-rede-mobi-e); the other bands are half of that row too, not seen. The employee discount itself has no public page: the 150 kW price is from a Powerdot employee's Electroverse app at HRZ-AMD-00054 (screenshot, 30 Oct 2026); the source is the blog row it halves."
+    },
+    {
+      "id": "goldenergy-tudo-incluido-clientes-rede-mobi-e",
+      "add": true,
+      "label": "Goldenergy - Tudo Incluído (clientes)",
+      "provider": "Goldenergy", "plan": "Tudo Incluído (clientes)", "network": "Rede Mobi.E",
+      "scope": { "mobie": true },
+      "walkUp": false, "subscription": false, "fee": null,
+      "prices": { "ac7": 0.55, "ac22": 0.55, "dc50": 0.55, "dc100": 0.55, "dc120": 0.55, "dc150": 0.55, "dc180": 0.55, "dcMax": 0.55 },
+      "sessionEur": 0.06,
+      "customersOf": ["goldenergy-clientesgold"],
+      "source": "https://goldenergy.pt/mobilidade-eletrica/adesao/",
+      "checkedAt": "2026-12-23",
+      "why": "Goldenergy's all-in plan, chosen instead of its CEME tariff (energy only, in ceme-v2). Only for Goldenergy's energy customers, known by their customer tariff (customersOf); everyone else pays goldenergy-tudo-incluido-rede-mobi-e. Its sign-up page, 23 Dec 2026: energy, TAR, the operator's fee, IEC and VAT included, the same at every charger and any hour. https://goldenergy.pt/mobilidade-eletrica/ says only the EGME fee is added: sessionEur is the 2027 one with VAT (0,0520 € + 23 %). Until 31 Dec 2026 it's 0,13 €, so a charge before then is 7 cents short. The EGME changes every January: update it."
+    },
+    {
+      "id": "goldenergy-tudo-incluido-rede-mobi-e",
+      "add": true,
+      "label": "Goldenergy - Tudo Incluído (não clientes)",
+      "provider": "Goldenergy", "plan": "Tudo Incluído (não clientes)", "network": "Rede Mobi.E",
+      "scope": { "mobie": true },
+      "walkUp": false, "subscription": false, "fee": null,
+      "prices": { "ac7": 0.75, "ac22": 0.75, "dc50": 0.75, "dc100": 0.75, "dc120": 0.75, "dc150": 0.75, "dc180": 0.75, "dcMax": 0.75 },
+      "sessionEur": 0.06,
+      "source": "https://goldenergy.pt/mobilidade-eletrica/adesao/",
+      "checkedAt": "2026-12-23",
+      "why": "Goldenergy's all-in plan, chosen instead of its CEME tariff (energy only, in ceme-v2). For anyone without a Goldenergy energy contract; its customers pay goldenergy-tudo-incluido-clientes-rede-mobi-e. Its sign-up page, 23 Dec 2026: energy, TAR, the operator's fee, IEC and VAT included, the same at every charger and any hour. https://goldenergy.pt/mobilidade-eletrica/ says only the EGME fee is added: sessionEur is the 2027 one with VAT (0,0520 € + 23 %). Until 31 Dec 2026 it's 0,13 €, so a charge before then is 7 cents short. The EGME changes every January: update it."
     },
     {
       "id": "electroverse-atlante",

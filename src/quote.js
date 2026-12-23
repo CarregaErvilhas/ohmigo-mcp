@@ -510,9 +510,13 @@ export async function quotePoint(hit, car, opts = {}) {
   if (plugged) base.assumptions.push(t('assume.unplug', { at: base.session.unplugLocal, minutes: Math.round(pluggedMinutes - session.minutes) }));
   else if (planned.early) base.assumptions.push(t('assume.unplugEarly', { end: base.session.endLocal }));
   // An offer only a CEME tariff's holders get (manual.json `holdersOnly`, e.g.
-  // myAtlante Business's DC price) is left out for everyone else.
+  // myAtlante Business's DC price) is left out for everyone else. So is one
+  // only a company's customers can choose, known by the customer tariff they
+  // hold (`customersOf`, Goldenergy's all-in plan): another plan of the same
+  // company, so not how that tariff is billed.
   const mine = new Set((tariffIds || []).map(cardKey));
-  const holds = x => !x.offer.holdersOnly || x.offer.cemeTariffs?.some(k => mine.has(k));
+  const holds = ({ offer }) => (!offer.holdersOnly || offer.cemeTariffs?.some(k => mine.has(k)))
+    && (!offer.customersOf || offer.customersOf.some(k => mine.has(k)));
   const direct = priv ? [] : offersAt(site, point, audiences, start).filter(holds);
   // An offer that bills per minute here too has no rate to price it with:
   // it's left out of the options, and the assumptions say so.

@@ -91,6 +91,8 @@ An offer can also carry `"audience"`: an id from `offers/audiences.json` (`uber-
 
 `"cemeTariffs"` (optional) ties an offer to CEME tariffs whose app bills it instead. myAtlante's CEME tariff only prices AC sockets (ceme-v2 marks it `AC_DC_FLAT`), and on DC the same app charges a flat price. When the driver's `tariff_ids` hold one of those tariffs, the offer is their own price: it's `listed` and `viaTariff`, and it becomes the total when none of their CEME tariffs applies at the socket. The entries are card keys, the tariff id without the voltage or cycle (`atlante-myatlanteac` for `atlante-mt-myatlanteac`); `npm test` checks that. Add `"holdersOnly": true` when only those tariffs' holders get the price (myAtlante Business on DC): the offer is then hidden from every other driver.
 
+`"customersOf"` (optional) is for a price only a company's customers can choose, when it isn't how their CEME tariff is billed: Goldenergy's customers pick between an energy-only tariff (in ceme-v2) and an all-in plan. It lists the card keys of the customer tariffs. A driver who holds one sees the offer next to their own tariff, as an alternative; everyone else doesn't. Put the condition in the `label` too, because `lookup_charger` doesn't know the driver's tariffs and lists it to all.
+
 An override or `disable` whose `id` isn't in the scrape (a typo, or the blog renamed the slug) is skipped with a warning at boot, and `npm test` fails naming it.
 
 Every entry needs a `source` (https) and the `checkedAt` date you read it. The source's host must be in `sourceHosts` at the top of `manual.json`, or `npm test` fails: a new source is a line there too. After 90 days, users are told the price may be out of date.

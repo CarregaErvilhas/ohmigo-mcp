@@ -420,6 +420,15 @@ test('nap-notes.json: every note is scoped and sourced', () => {
   }
 });
 
+test('offersAt: Goldenergy\'s all-in plan costs the same at every MOBI.E socket', () => {
+  const at = point => offersAt({ operatorId: 'XXXX', region: 'CONT' }, point)
+    .filter(x => x.offer.provider === 'Goldenergy').map(x => [x.eurPerKwh, x.offer.sessionEur]);
+  for (const point of [{ kw: 7.4, dc: false }, { kw: 11, dc: false }, { kw: 22, dc: false }, { kw: 50, dc: true }, { kw: 300, dc: true }]) {
+    assert.deepEqual(at({ regime: 'mobie', ...point }), [[0.55, 0.06], [0.75, 0.06]]);
+  }
+  assert.deepEqual(at({ kw: 50, dc: true, regime: 'sem_ceme' }), []);
+});
+
 test('audience offers: hidden unless the driver claims the group; ids exist', () => {
   for (const o of OFFERS) if (o.audience) assert.ok(AUDIENCES[o.audience], `${o.id}: unknown audience ${o.audience}`);
   for (const [id, a] of Object.entries(AUDIENCES)) assert.ok(a.en && a.pt, id);
