@@ -295,6 +295,12 @@ test('offersAt: operator offers + MOBI.E-wide ones, priced for the band', () => 
   assert.ok(!offersAt(ionity, { kw: 22, dc: false, regime: 'mobie' }).some(x => x.offer.id === 'ionity-tpa-ionity'));
 });
 
+test('offersAt: Atlante\'s terminal price is its own page\'s, not the blog\'s', () => {
+  const tpa = (kw, dc = true) => offersAt({ operatorId: 'ATLA', region: 'CONT' }, { kw, dc, regime: 'mobie' }).find(x => x.offer.id === 'atlante-tpa-atlante')?.eurPerKwh;
+  assert.deepEqual([50, 60, 99, 150, 180, 350].map(kw => tpa(kw)), [0.7, 0.7, 0.7, 0.7, 0.7, 0.75]);
+  assert.equal(tpa(22, false), undefined);
+});
+
 test('offersAt: Atlante\'s app prices switch to the 2027 single price on 1 Jan', () => {
   const dc = { kw: 150, dc: true, regime: 'mobie' };
   const priceOf = (site, id, at) => offersAt(site, dc, [], new Date(at)).find(x => x.offer.id === id)?.eurPerKwh;

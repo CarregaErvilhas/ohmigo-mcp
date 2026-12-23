@@ -89,6 +89,13 @@
       "why": "Until 31 Dec 2026: from 1 Jan it's atlante-atlante-go-2027 (0,54), so prices are pinned here in case the blog posts the 2027 price during December; if the blog then lists it under a new id ('GO 8€/mês' may change), disable that one. Atlante Go is 7,99 €/month, cancel any time, with 50 % ChargeBack on Atlante's network and 20 % outside it, 1 Oct to 31 Dec (https://atlante.energy/pt-pt/atlante-go/, 24 Nov 2026; the blog's label says 8 €). Atlante's 27-30 Nov 2026 campaign (the reel, and its poster: 'Atlante Go por 5,99€/mês válido apenas para novas adesões. Este valor é garantido enquanto a subscrição estiver ativa. Campanha válida de 27 a 30 de novembro 2026.') doubles the ChargeBack to 100 % + 40 % and lowers the fee for new sign-ups. atlante.energy didn't carry the campaign yet on 24 Nov: re-check it there. The 0,49 €/kWh is the blog's and Atlante's tariff page's."
     },
     {
+      "id": "atlante-tpa-atlante",
+      "prices": { "dc50": 0.7 },
+      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
+      "checkedAt": "2026-12-23",
+      "why": "Ad hoc price (card terminal or QR on the charger's screen) on Atlante's tariff page, 23 Dec 2026, all costs and VAT included: 0,70 up to 99 kW and from 100 to 180 kW, 0,75 above 300 kW. The blog has 0,60 up to 50 kW; its other bands match. Atlante gives nothing between 181 and 300 kW (the blog's 0,75 stays) and doesn't say whether AC has an ad hoc price, so AC stays without one."
+    },
+    {
       "id": "atlante-app-myatlante-2027",
       "add": true,
       "label": "Atlante - App MyAtlante",
