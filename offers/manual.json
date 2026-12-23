@@ -1,6 +1,6 @@
 {
   "about": "Hand-maintained corrections and additions to offers/custofinal.json (the scraped blog). An entry whose id exists there overrides the fields it lists; {\"id\": ..., \"disable\": true} removes it; {\"add\": true} adds a new offer (all fields required); an override or disable whose id is not in the scrape fails the tests. Every entry needs source and checkedAt, and the source host must be in sourceHosts (also for offers/nap-notes.json). Guide: docs/04-operator-offers.md.",
-  "sourceHosts": ["custofinal.blogspot.com", "fleetmagazine.pt", "adhoc.pwrdt.com", "www.tesla.com", "atlante.energy", "www.telpark.com", "electroverse.com", "www.ionity.eu", "www.facebook.com", "www.enable-mobility.com", "www.zunder.com"],
+  "sourceHosts": ["custofinal.blogspot.com", "fleetmagazine.pt", "adhoc.pwrdt.com", "www.tesla.com", "atlante.energy", "www.telpark.com", "electroverse.com", "www.ionity.eu", "www.facebook.com", "www.enable-mobility.com", "www.zunder.com", "goldenergy.pt"],
   "offers": [
     {"id": "zunder-app-zunder-sem-plano-zunder", "add": true, "label": "Zunder - App Zunder (sem plano)", "provider": "Zunder", "plan": "App Zunder Sem plano", "network": "Zunder", "scope": {"operatorIds": ["ZUNP", "ZUND"]}, "walkUp": false, "subscription": false, "fee": null, "prices": {"ac7": null, "ac22": null, "dc50": 0.59, "dc100": 0.59, "dc120": 0.59, "dc150": 0.59, "dc180": 0.59, "dcMax": 0.59}, "cashback": [{"pct": 1, "spendAt": "Zunder"}], "source": "https://www.zunder.com/pt-pt/suscripciones/", "checkedAt": "2026-12-17", "why": "No subscription: the public price. Zunder's subscriptions in Portugal (https://www.zunder.com/pt-pt/suscripciones/, 17 Dec 2026): Sem plano free, Easy 1,99 €/month, Pro 11,99 €/month, no commitment, cancel any time, only in the Zunder app; prices with VAT, the reduced prices apply at every Zunder charger. The page gives no €/kWh for Portugal (another page says 'Consulta o preço de cada estação'); the prices are from Zunder's app table posted in the UVE community Facebook group on 17 Dec 2026 (0,59 / 0,51 / 0,42 €/kWh), one price for the whole network: re-check at a site in the app. Zunder's Portuguese sites are DC (Alpitronic HYC400, up to 400 kW); the one AC socket's price wasn't seen, so AC is left out. Saldo is credit in the Zunder app for later charges on Zunder's network."},
     {"id": "zunder-app-zunder-easy-zunder", "add": true, "label": "Zunder - App Zunder Easy", "provider": "Zunder", "plan": "App Zunder Easy", "network": "Zunder", "scope": {"operatorIds": ["ZUNP", "ZUND"]}, "walkUp": false, "subscription": true, "fee": {"eur": 1.99, "per": "month"}, "prices": {"ac7": null, "ac22": null, "dc50": 0.51, "dc100": 0.51, "dc120": 0.51, "dc150": 0.51, "dc180": 0.51, "dcMax": 0.51}, "cashback": [{"pct": 3, "spendAt": "Zunder"}], "source": "https://www.zunder.com/pt-pt/suscripciones/", "checkedAt": "2026-12-17", "why": "14 % off the public price; pays off from about 25 kWh a month (Zunder's FAQ). Zunder's subscriptions in Portugal (https://www.zunder.com/pt-pt/suscripciones/, 17 Dec 2026): Sem plano free, Easy 1,99 €/month, Pro 11,99 €/month, no commitment, cancel any time, only in the Zunder app; prices with VAT, the reduced prices apply at every Zunder charger. The page gives no €/kWh for Portugal (another page says 'Consulta o preço de cada estação'); the prices are from Zunder's app table posted in the UVE community Facebook group on 17 Dec 2026 (0,59 / 0,51 / 0,42 €/kWh), one price for the whole network: re-check at a site in the app. Zunder's Portuguese sites are DC (Alpitronic HYC400, up to 400 kW); the one AC socket's price wasn't seen, so AC is left out. Saldo is credit in the Zunder app for later charges on Zunder's network."},
@@ -89,6 +89,13 @@
       "why": "Until 31 Dec 2026: from 1 Jan it's atlante-atlante-go-2027 (0,54), so prices are pinned here in case the blog posts the 2027 price during December; if the blog then lists it under a new id ('GO 8€/mês' may change), disable that one. Atlante Go is 7,99 €/month, cancel any time, with 50 % ChargeBack on Atlante's network and 20 % outside it, 1 Oct to 31 Dec (https://atlante.energy/pt-pt/atlante-go/, 24 Nov 2026; the blog's label says 8 €). Atlante's 27-30 Nov 2026 campaign (the reel, and its poster: 'Atlante Go por 5,99€/mês válido apenas para novas adesões. Este valor é garantido enquanto a subscrição estiver ativa. Campanha válida de 27 a 30 de novembro 2026.') doubles the ChargeBack to 100 % + 40 % and lowers the fee for new sign-ups. atlante.energy didn't carry the campaign yet on 24 Nov: re-check it there. The 0,49 €/kWh is the blog's and Atlante's tariff page's."
     },
     {
+      "id": "atlante-tpa-atlante",
+      "prices": { "dc50": 0.7 },
+      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
+      "checkedAt": "2026-12-23",
+      "why": "Ad hoc price (card terminal or QR on the charger's screen) on Atlante's tariff page, 23 Dec 2026, all costs and VAT included: 0,70 up to 99 kW and from 100 to 180 kW, 0,75 above 300 kW. The blog has 0,60 up to 50 kW; its other bands match. Atlante gives nothing between 181 and 300 kW (the blog's 0,75 stays) and doesn't say whether AC has an ad hoc price, so AC stays without one."
+    },
+    {
       "id": "atlante-app-myatlante-2027",
       "add": true,
       "label": "Atlante - App MyAtlante",
@@ -97,9 +104,13 @@
       "walkUp": false, "subscription": false, "fee": null,
       "prices": { "ac7": null, "ac22": null, "dc50": 0.6, "dc100": 0.6, "dc120": 0.6, "dc150": 0.6, "dc180": 0.6, "dcMax": 0.6 },
       "cemeTariffs": ["atlante-myatlanteac"], "from": "2027-01-01",
+      "cashback": [
+        { "network": "Atlante", "pct": 20, "until": "2027-03-18", "spendAt": "Atlante" },
+        { "pct": 5, "until": "2027-03-18", "spendAt": "Atlante" }
+      ],
       "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,60 €/kWh without a subscription. AC keeps the CEME tariff (energy 0,15 €/kWh from that day, in ceme-v2). No ChargeBack announced for 2027."
+      "checkedAt": "2026-12-23",
+      "why": "Atlante's tariff page, 23 Dec 2026 (and its email to myAtlante customers, 1 Dec): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,60 €/kWh without a subscription. AC keeps the CEME tariff (energy 0,15 €/kWh from that day, in ceme-v2). ChargeBack without Atlante Go, 1 Jan to 18 Mar 2027: 20 GreenGems per euro at Atlante chargers and 5 elsewhere (100 = 1 euro of credit, spent on later charges at Atlante stations; https://atlante.energy/pt-pt/atlante-go/, 23 Dec 2026). Nothing announced after 18 Mar: re-check then."
     },
     {
       "id": "atlante-atlante-go-2027",
@@ -110,9 +121,13 @@
       "walkUp": false, "subscription": true, "fee": { "eur": 7.99, "per": "month" },
       "prices": { "ac7": null, "ac22": null, "dc50": 0.54, "dc100": 0.54, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.54 },
       "from": "2027-01-01",
-      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,54 €/kWh with Atlante Go at 7,99 €/month (pays off above 134 kWh a month, Atlante's figure). AC energy 0,14 €/kWh with Go (no separate CEME tariff for it in ceme-v2). No ChargeBack announced for 2027."
+      "cashback": [
+        { "network": "Atlante", "pct": 25, "until": "2027-03-18", "spendAt": "Atlante" },
+        { "pct": 10, "until": "2027-03-18", "spendAt": "Atlante" }
+      ],
+      "source": "https://atlante.energy/pt-pt/atlante-go/",
+      "checkedAt": "2026-12-23",
+      "why": "Atlante Go's page and Atlante's tariff page, 23 Dec 2026 (and its email to myAtlante customers, 1 Dec): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,54 €/kWh with Atlante Go at 7,99 €/month (pays off above 134 kWh a month, Atlante's figure). AC energy 0,14 €/kWh with Go (no separate CEME tariff for it in ceme-v2). ChargeBack with Atlante Go, 1 Jan to 18 Mar 2027: 25 GreenGems per euro at Atlante chargers and 10 elsewhere (100 = 1 euro of credit, spent on later charges at Atlante stations). Nothing announced after 18 Mar: re-check then."
     },
     {
       "id": "atlante-app-myatlante-business-2027-atlante",
@@ -123,9 +138,9 @@
       "walkUp": false, "subscription": false, "fee": null,
       "prices": { "ac7": null, "ac22": null, "dc50": 0.54, "dc100": 0.54, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.54 },
       "cemeTariffs": ["atlante-myatlantebus"], "holdersOnly": true, "from": "2027-01-01",
-      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante Business customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is Atlante's own network; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
+      "source": "https://atlante.energy/pt-pt/myatlante-business/",
+      "checkedAt": "2026-12-23",
+      "why": "myAtlante Business's page, 23 Dec 2026 (0,54 on fast and ultra-fast, no start date there), and Atlante's email to its customers, 1 Dec: from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is Atlante's own network; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
     },
     {
       "id": "atlante-app-myatlante-business-2027-rede-mobi-e",
@@ -136,9 +151,9 @@
       "walkUp": false, "subscription": false, "fee": null,
       "prices": { "ac7": null, "ac22": null, "dc50": 0.54, "dc100": 0.54, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.54 },
       "cemeTariffs": ["atlante-myatlantebus"], "holdersOnly": true, "from": "2027-01-01",
-      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante Business customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is other operators' chargers; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
+      "source": "https://atlante.energy/pt-pt/myatlante-business/",
+      "checkedAt": "2026-12-23",
+      "why": "myAtlante Business's page, 23 Dec 2026 (0,54 on fast and ultra-fast, no start date there), and Atlante's email to its customers, 1 Dec: from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is other operators' chargers; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
     },
     {
       "id": "enable-mobility-tpa-enable",
@@ -237,6 +252,33 @@
       "source": "https://custofinal.blogspot.com/2026/10/blog-post_14.html",
       "checkedAt": "2026-10-30",
       "why": "Powerdot employees pay half of Electroverse's price at Powerdot chargers. Only the 150 kW band was seen (0.36 €/kWh + 0.30 € connection fee, exactly half of Electroverse's MOBI.E-wide 0.72, now electroverse-rede-mobi-e); the other bands are half of that row too, not seen. The employee discount itself has no public page: the 150 kW price is from a Powerdot employee's Electroverse app at HRZ-AMD-00054 (screenshot, 30 Oct 2026); the source is the blog row it halves."
+    },
+    {
+      "id": "goldenergy-tudo-incluido-clientes-rede-mobi-e",
+      "add": true,
+      "label": "Goldenergy - Tudo Incluído (clientes)",
+      "provider": "Goldenergy", "plan": "Tudo Incluído (clientes)", "network": "Rede Mobi.E",
+      "scope": { "mobie": true },
+      "walkUp": false, "subscription": false, "fee": null,
+      "prices": { "ac7": 0.55, "ac22": 0.55, "dc50": 0.55, "dc100": 0.55, "dc120": 0.55, "dc150": 0.55, "dc180": 0.55, "dcMax": 0.55 },
+      "sessionEur": 0.06,
+      "customersOf": ["goldenergy-clientesgold"],
+      "source": "https://goldenergy.pt/mobilidade-eletrica/adesao/",
+      "checkedAt": "2026-12-23",
+      "why": "Goldenergy's all-in plan, chosen instead of its CEME tariff (energy only, in ceme-v2). Only for Goldenergy's energy customers, known by their customer tariff (customersOf); everyone else pays goldenergy-tudo-incluido-rede-mobi-e. Its sign-up page, 23 Dec 2026: energy, TAR, the operator's fee, IEC and VAT included, the same at every charger and any hour. https://goldenergy.pt/mobilidade-eletrica/ says only the EGME fee is added: sessionEur is the 2027 one with VAT (0,0520 € + 23 %). Until 31 Dec 2026 it's 0,13 €, so a charge before then is 7 cents short. The EGME changes every January: update it."
+    },
+    {
+      "id": "goldenergy-tudo-incluido-rede-mobi-e",
+      "add": true,
+      "label": "Goldenergy - Tudo Incluído (não clientes)",
+      "provider": "Goldenergy", "plan": "Tudo Incluído (não clientes)", "network": "Rede Mobi.E",
+      "scope": { "mobie": true },
+      "walkUp": false, "subscription": false, "fee": null,
+      "prices": { "ac7": 0.75, "ac22": 0.75, "dc50": 0.75, "dc100": 0.75, "dc120": 0.75, "dc150": 0.75, "dc180": 0.75, "dcMax": 0.75 },
+      "sessionEur": 0.06,
+      "source": "https://goldenergy.pt/mobilidade-eletrica/adesao/",
+      "checkedAt": "2026-12-23",
+      "why": "Goldenergy's all-in plan, chosen instead of its CEME tariff (energy only, in ceme-v2). For anyone without a Goldenergy energy contract; its customers pay goldenergy-tudo-incluido-clientes-rede-mobi-e. Its sign-up page, 23 Dec 2026: energy, TAR, the operator's fee, IEC and VAT included, the same at every charger and any hour. https://goldenergy.pt/mobilidade-eletrica/ says only the EGME fee is added: sessionEur is the 2027 one with VAT (0,0520 € + 23 %). Until 31 Dec 2026 it's 0,13 €, so a charge before then is 7 cents short. The EGME changes every January: update it."
     },
     {
       "id": "electroverse-atlante",

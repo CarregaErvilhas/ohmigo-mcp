@@ -295,6 +295,12 @@ test('offersAt: operator offers + MOBI.E-wide ones, priced for the band', () => 
   assert.ok(!offersAt(ionity, { kw: 22, dc: false, regime: 'mobie' }).some(x => x.offer.id === 'ionity-tpa-ionity'));
 });
 
+test('offersAt: Atlante\'s terminal price is its own page\'s, not the blog\'s', () => {
+  const tpa = (kw, dc = true) => offersAt({ operatorId: 'ATLA', region: 'CONT' }, { kw, dc, regime: 'mobie' }).find(x => x.offer.id === 'atlante-tpa-atlante')?.eurPerKwh;
+  assert.deepEqual([50, 60, 99, 150, 180, 350].map(kw => tpa(kw)), [0.7, 0.7, 0.7, 0.7, 0.7, 0.75]);
+  assert.equal(tpa(22, false), undefined);
+});
+
 test('offersAt: Atlante\'s app prices switch to the 2027 single price on 1 Jan', () => {
   const dc = { kw: 150, dc: true, regime: 'mobie' };
   const priceOf = (site, id, at) => offersAt(site, dc, [], new Date(at)).find(x => x.offer.id === id)?.eurPerKwh;
@@ -414,6 +420,15 @@ test('nap-notes.json: every note is scoped and sourced', () => {
   }
 });
 
+test('offersAt: Goldenergy\'s all-in plan costs the same at every MOBI.E socket', () => {
+  const at = point => offersAt({ operatorId: 'XXXX', region: 'CONT' }, point)
+    .filter(x => x.offer.provider === 'Goldenergy').map(x => [x.eurPerKwh, x.offer.sessionEur]);
+  for (const point of [{ kw: 7.4, dc: false }, { kw: 11, dc: false }, { kw: 22, dc: false }, { kw: 50, dc: true }, { kw: 300, dc: true }]) {
+    assert.deepEqual(at({ regime: 'mobie', ...point }), [[0.55, 0.06], [0.75, 0.06]]);
+  }
+  assert.deepEqual(at({ kw: 50, dc: true, regime: 'sem_ceme' }), []);
+});
+
 test('audience offers: hidden unless the driver claims the group; ids exist', () => {
   for (const o of OFFERS) if (o.audience) assert.ok(AUDIENCES[o.audience], `${o.id}: unknown audience ${o.audience}`);
   for (const [id, a] of Object.entries(AUDIENCES)) assert.ok(a.en && a.pt, id);
@@ -479,7 +494,15 @@ test('cashback and signupFee: checked, picked by the day and the network, never 
   assert.equal(go(other, '2026-11-28').cashback.pct, 40);
   assert.equal(go(atlante, '2026-12-05').cashback.pct, 50);
   assert.equal(go(other, '2026-12-05').cashback.pct, 20);
-  assert.equal(go(atlante, '2027-01-02'), undefined, 'atlante-atlante-go-2027 takes over, with no ChargeBack');
+  assert.equal(go(atlante, '2027-01-02'), undefined, 'atlante-atlante-go-2027 takes over');
+  // The 2027 ChargeBack is lower and has its own last day; the price goes on without it.
+  const in2027 = (id, site, day) => offersAt(site, dc, [], new Date(`${day}T12:00:00Z`)).find(x => x.offer.id === id);
+  for (const [id, own, elsewhere] of [['atlante-app-myatlante-2027', 20, 5], ['atlante-atlante-go-2027', 25, 10]]) {
+    assert.equal(in2027(id, atlante, '2027-01-01').cashback.pct, own);
+    assert.equal(in2027(id, other, '2027-03-18').cashback.pct, elsewhere);
+    assert.ok(in2027(id, atlante, '2027-03-19'));
+    assert.equal(in2027(id, atlante, '2027-03-19').cashback, undefined);
+  }
   // The lower fee is for signing up by its last day.
   assert.equal(go(atlante, '2026-11-30').signupFee.eur, 5.99);
   assert.equal(go(atlante, '2026-12-01').signupFee, undefined);
