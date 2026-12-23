@@ -479,7 +479,15 @@ test('cashback and signupFee: checked, picked by the day and the network, never 
   assert.equal(go(other, '2026-11-28').cashback.pct, 40);
   assert.equal(go(atlante, '2026-12-05').cashback.pct, 50);
   assert.equal(go(other, '2026-12-05').cashback.pct, 20);
-  assert.equal(go(atlante, '2027-01-02'), undefined, 'atlante-atlante-go-2027 takes over, with no ChargeBack');
+  assert.equal(go(atlante, '2027-01-02'), undefined, 'atlante-atlante-go-2027 takes over');
+  // The 2027 ChargeBack is lower and has its own last day; the price goes on without it.
+  const in2027 = (id, site, day) => offersAt(site, dc, [], new Date(`${day}T12:00:00Z`)).find(x => x.offer.id === id);
+  for (const [id, own, elsewhere] of [['atlante-app-myatlante-2027', 20, 5], ['atlante-atlante-go-2027', 25, 10]]) {
+    assert.equal(in2027(id, atlante, '2027-01-01').cashback.pct, own);
+    assert.equal(in2027(id, other, '2027-03-18').cashback.pct, elsewhere);
+    assert.ok(in2027(id, atlante, '2027-03-19'));
+    assert.equal(in2027(id, atlante, '2027-03-19').cashback, undefined);
+  }
   // The lower fee is for signing up by its last day.
   assert.equal(go(atlante, '2026-11-30').signupFee.eur, 5.99);
   assert.equal(go(atlante, '2026-12-01').signupFee, undefined);

@@ -97,9 +97,13 @@
       "walkUp": false, "subscription": false, "fee": null,
       "prices": { "ac7": null, "ac22": null, "dc50": 0.6, "dc100": 0.6, "dc120": 0.6, "dc150": 0.6, "dc180": 0.6, "dcMax": 0.6 },
       "cemeTariffs": ["atlante-myatlanteac"], "from": "2027-01-01",
+      "cashback": [
+        { "network": "Atlante", "pct": 20, "until": "2027-03-18", "spendAt": "Atlante" },
+        { "pct": 5, "until": "2027-03-18", "spendAt": "Atlante" }
+      ],
       "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,60 €/kWh without a subscription. AC keeps the CEME tariff (energy 0,15 €/kWh from that day, in ceme-v2). No ChargeBack announced for 2027."
+      "checkedAt": "2026-12-23",
+      "why": "Atlante's tariff page, 23 Dec 2026 (and its email to myAtlante customers, 1 Dec): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,60 €/kWh without a subscription. AC keeps the CEME tariff (energy 0,15 €/kWh from that day, in ceme-v2). ChargeBack without Atlante Go, 1 Jan to 18 Mar 2027: 20 GreenGems per euro at Atlante chargers and 5 elsewhere (100 = 1 euro of credit, spent on later charges at Atlante stations; https://atlante.energy/pt-pt/atlante-go/, 23 Dec 2026). Nothing announced after 18 Mar: re-check then."
     },
     {
       "id": "atlante-atlante-go-2027",
@@ -110,9 +114,13 @@
       "walkUp": false, "subscription": true, "fee": { "eur": 7.99, "per": "month" },
       "prices": { "ac7": null, "ac22": null, "dc50": 0.54, "dc100": 0.54, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.54 },
       "from": "2027-01-01",
-      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,54 €/kWh with Atlante Go at 7,99 €/month (pays off above 134 kWh a month, Atlante's figure). AC energy 0,14 €/kWh with Go (no separate CEME tariff for it in ceme-v2). No ChargeBack announced for 2027."
+      "cashback": [
+        { "network": "Atlante", "pct": 25, "until": "2027-03-18", "spendAt": "Atlante" },
+        { "pct": 10, "until": "2027-03-18", "spendAt": "Atlante" }
+      ],
+      "source": "https://atlante.energy/pt-pt/atlante-go/",
+      "checkedAt": "2026-12-23",
+      "why": "Atlante Go's page and Atlante's tariff page, 23 Dec 2026 (and its email to myAtlante customers, 1 Dec): from 01/01/2027 a single fixed price on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included: 0,54 €/kWh with Atlante Go at 7,99 €/month (pays off above 134 kWh a month, Atlante's figure). AC energy 0,14 €/kWh with Go (no separate CEME tariff for it in ceme-v2). ChargeBack with Atlante Go, 1 Jan to 18 Mar 2027: 25 GreenGems per euro at Atlante chargers and 10 elsewhere (100 = 1 euro of credit, spent on later charges at Atlante stations). Nothing announced after 18 Mar: re-check then."
     },
     {
       "id": "atlante-app-myatlante-business-2027-atlante",
@@ -123,9 +131,9 @@
       "walkUp": false, "subscription": false, "fee": null,
       "prices": { "ac7": null, "ac22": null, "dc50": 0.54, "dc100": 0.54, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.54 },
       "cemeTariffs": ["atlante-myatlantebus"], "holdersOnly": true, "from": "2027-01-01",
-      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante Business customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is Atlante's own network; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
+      "source": "https://atlante.energy/pt-pt/myatlante-business/",
+      "checkedAt": "2026-12-23",
+      "why": "myAtlante Business's page, 23 Dec 2026 (0,54 on fast and ultra-fast, no start date there), and Atlante's email to its customers, 1 Dec: from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is Atlante's own network; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
     },
     {
       "id": "atlante-app-myatlante-business-2027-rede-mobi-e",
@@ -136,9 +144,9 @@
       "walkUp": false, "subscription": false, "fee": null,
       "prices": { "ac7": null, "ac22": null, "dc50": 0.54, "dc100": 0.54, "dc120": 0.54, "dc150": 0.54, "dc180": 0.54, "dcMax": 0.54 },
       "cemeTariffs": ["atlante-myatlantebus"], "holdersOnly": true, "from": "2027-01-01",
-      "source": "https://atlante.energy/pt-pt/tarifas-de-energia/",
-      "checkedAt": "2026-12-01",
-      "why": "Atlante's email to myAtlante Business customers (received 1 Dec 2026; not on atlante.energy yet, re-check there): from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is other operators' chargers; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
+      "source": "https://atlante.energy/pt-pt/myatlante-business/",
+      "checkedAt": "2026-12-23",
+      "why": "myAtlante Business's page, 23 Dec 2026 (0,54 on fast and ultra-fast, no start date there), and Atlante's email to its customers, 1 Dec: from 01/01/2027 a single fixed 0,54 €/kWh on fast and ultra-fast chargers (50 kW and up) everywhere in Portugal, on and off Atlante's network, all costs included. This row is other operators' chargers; the two rows keep the same scopes as the 2026 ones. AC keeps the CEME tariff (energy 0,13 €/kWh from that day, in ceme-v2). Only shown to drivers who hold it."
     },
     {
       "id": "enable-mobility-tpa-enable",
