@@ -70,8 +70,8 @@ test('budget: the presentation rules ride on the pricing tools, where every clie
 // ev_rules_portugal, not "voltaria". The instructions are always shown, so they also carry
 // the routing: a question that isn't a price goes to ev_rules_portugal, not to memory or a web search, which
 // still give the rules of the revoked DL 39/2010.
-test('budget: the instructions send non-price EV questions to ev_rules_portugal, even when tools are deferred', () => {
-  for (const must of [/Not a price\?/, /what a condo can refuse/, /newer than memory or the web/, /DL 93\/2025/, /by name only: load it/]) assert.match(INSTRUCTIONS, must);
+test('budget: the instructions send non-price EV and energy questions to ev_rules_portugal, even when tools are deferred', () => {
+  for (const must of [/Not a price\?/, /what a condo can refuse/, /solar/, /heating/, /newer than memory or the web/, /DL 93\/2025/, /by name only: load it/]) assert.match(INSTRUCTIONS, must);
 });
 
 // The server never counts or blocks calls, so this line is all a business user

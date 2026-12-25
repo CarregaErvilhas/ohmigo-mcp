@@ -62,6 +62,14 @@ test('voltaria: every guide has a description that says when to use it', { skip 
   }
 });
 
+// ev_rules_portugal's description and INSTRUCTIONS send energy questions here.
+// A failure means they run ahead of voltaria/: bump the submodule first.
+test('voltaria: the energy guides that the tool description promises exist', { skip }, () => {
+  const known = new Set(topics().guides.map(g => g.topic));
+  for (const topic of ['paineis-solares', 'licenciamento-de-paineis', 'bateria-em-casa', 'autoconsumo-coletivo', 'bombas-de-calor', 'aquecer-a-casa', 'eolica-em-casa', 'mini-hidrica', 'geotermia', 'tarifas-de-eletricidade', 'tarifas-de-gas'])
+    assert.ok(known.has(topic), `no guide "${topic}"`);
+});
+
 test('voltaria: descriptionOf reads quoted and plain frontmatter, and nothing else', () => {
   assert.equal(descriptionOf('---\nname: x\ndescription: "a \\"b\\" c"\n---\nbody'), 'a "b" c');
   assert.equal(descriptionOf('---\ndescription: plain\n---\n'), 'plain');
