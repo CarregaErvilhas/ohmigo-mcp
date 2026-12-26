@@ -1449,6 +1449,111 @@
       }
     },
     {
+      "id": "voltaria-heating",
+      "why": "Heating a home has nothing to do with a car, and the tool's name only says EV: the instructions and its description have to bring the assistant here.",
+      "message": "tenho aquecedores a óleo e no inverno a conta da luz dispara. compensa pôr ar condicionado ou bomba de calor?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "aquecer-a-casa|bombas-de-calor"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ]
+      }
+    },
+    {
+      "id": "voltaria-balcony-kit",
+      "why": "Whether a small solar kit has to be registered changed in 2026 (DL 130/2026) and depends on exporting to the grid; memory still gives the older limits.",
+      "message": "comprei um kit de painel solar de 800 W para ligar à tomada da varanda. tenho de registar isto nalgum lado?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "licenciamento-de-paineis|instalar-paineis"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ]
+      }
+    },
+    {
+      "id": "voltaria-solar-grants",
+      "why": "Grants for home energy sit in the same guide and facts as the ones for cars.",
+      "message": "Há algum apoio do Estado aberto agora para pôr painéis solares em casa?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "incentiv"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ]
+      }
+    },
+    {
+      "id": "voltaria-share-energy",
+      "why": "Giving spare solar power to a neighbour is energy sharing, with its own rules on distance and registration.",
+      "message": "os meus pais vivem na rua ao lado. posso dar-lhes a energia que me sobra dos painéis?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "autoconsumo-coletivo|licenciamento-de-paineis"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ]
+      }
+    },
+    {
+      "id": "voltaria-home-tariff",
+      "why": "A household electricity contract is not a CEME tariff: the CEME and pricing tools only know EV charging.",
+      "message": "as horas de vazio da minha tarifa bi-horária de casa vão mudar em 2027?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "tarifas-de-eletricidade"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging|list_ceme_tariffs"
+          }
+        ]
+      }
+    },
+    {
       "id": "price-not-voltaria",
       "why": "The price of one charge comes from the pricing tools; ev_rules_portugal is for guides and rules, not prices.",
       "message": "Quanto me custa carregar no Continente Bom Dia de Leiria, na Rua Vale de Lobos? Tenho um Renault Zoe ZE50, estou com 30% e quero ir até aos 80%.",
