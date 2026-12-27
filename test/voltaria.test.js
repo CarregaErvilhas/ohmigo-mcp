@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { descriptionOf, findGuides, getFacts, getGuide, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
+import { descriptionOf, findGuides, getFacts, getGuide, SERVED, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
 
 const skip = !VOLTARIA_AVAILABLE && 'voltaria/ submodule not checked out';
 
@@ -35,6 +35,12 @@ test('voltaria: guides are found by name, in area folders or not', t => {
   });
   add('solar/nested');
   assert.throws(find, /two guides named "nested"/);
+});
+
+// A guide renamed or removed in Voltaria would otherwise vanish from ohmigo unnoticed.
+test('voltaria: serves the electric mobility guides, and only those', { skip }, () => {
+  assert.deepEqual(topics().guides.map(g => g.topic).sort(), [...SERVED].sort());
+  assert.throws(() => getGuide('bateria-em-casa'), /not served here.*voltaria\.ocarroeletrico\.com/);
 });
 
 test('voltaria: every listed guide loads', { skip }, () => {
