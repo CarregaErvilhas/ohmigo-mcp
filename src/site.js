@@ -528,7 +528,7 @@ export const SITEMAP_URLS = SITEMAP_PATHS.flatMap(paths => Object.values(paths).
 // read by models, not by the people the two-language pages are for.
 export const LLMS_TXT = `# ohmigo
 
-> ohmigo is an MCP server (free for personal, non-commercial academic and non-profit use; commercial or heavy use requires a licence, see https://ocarroeletrico.com/en/licensing/) that gives AI assistants the prices at every public EV charger in Portugal published on the National Access Point (NAP), MOBI.E and the networks outside it. It estimates what a charging session costs for each way to pay and whether the charger is available now. It also answers EV rules and know-how for Portugal (charging at home and in a condominium, the electrical installation, grants and tax, company cars, batteries, public charging, AFIR and Decree-Law 93/2025) from the Voltaria guides (https://github.com/CarregaErvilhas/voltaria, CC BY 4.0), which cite their sources. No account, no sign-up, no authentication. All prices are estimates.
+> ohmigo is an MCP server (free for personal, non-commercial academic and non-profit use; commercial or heavy use requires a licence, see https://ocarroeletrico.com/en/licensing/) that gives AI assistants the prices at every public EV charger in Portugal published on the National Access Point (NAP), MOBI.E and the networks outside it. It estimates what a charging session costs for each way to pay and whether the charger is available now. It also answers EV and energy rules and know-how for Portugal (charging at home and in a condominium, the electrical installation, grants and tax, company cars, batteries, public charging, AFIR and Decree-Law 93/2025; solar panels, heating, renewables and home energy tariffs) from the Voltaria guides (https://github.com/CarregaErvilhas/voltaria, CC BY 4.0), which cite their sources. No account, no sign-up, no authentication. All prices are estimates.
 
 MCP server (Streamable HTTP): ${SITE_URL}/mcp
 
@@ -539,7 +539,7 @@ MCP server (Streamable HTTP): ${SITE_URL}/mcp
 - estimate_charging_cost: price one session at one charger, or at home (private)
 - list_ceme_tariffs, list_operators: the energy tariffs (CEME) and charging operators (OPC) that exist
 - plan_photo_trip: Caça aos Postos, a round trip past chargers that need a photo or an answer
-- ev_rules_portugal: EV rules and know-how for Portugal, from the Voltaria guides
+- ev_rules_portugal: EV and energy rules and know-how for Portugal, from the Voltaria guides
 
 ## Pages
 
