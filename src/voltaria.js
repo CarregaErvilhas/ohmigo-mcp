@@ -33,7 +33,20 @@ export function findGuides(root) {
   return found;
 }
 
-const GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
+// The guides ohmigo serves. Voltaria also covers solar, storage, heating and
+// other home energy; ohmigo keeps to electric mobility, like ocarroeletrico.com
+// (GROUPS in its scripts/oce.py), plus the revoked regime, which an assistant
+// needs to correct answers based on it. A new Voltaria guide stays out until it
+// is added here. The dated facts are not cut: they only come up when a query
+// matches, and an empty answer about a grant that exists would read as "none".
+export const SERVED = [
+  'carregar-em-casa', 'instalacao-eletrica', 'sub-cpe', 'carregamento-publico', 'autonomia',
+  'baterias', 'garantias-de-origem', 'incentivos', 'empresas-e-frotas', 'afir', 'afir-nap',
+  'tarifas-de-acesso', 'tecnologia-de-carregamento', 'regime-2010',
+];
+
+const ALL_GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
+const GUIDES = new Map([...ALL_GUIDES].filter(([topic]) => SERVED.includes(topic)));
 
 // The skills folder as the MCP extension sees it: one folder per topic, with no
 // areas. Its URIs are what clients keep, so they must not change when a guide
@@ -98,6 +111,8 @@ export const topics = () => {
 
 export const getGuide = topic => {
   const text = load().guides.get(topic);
+  // Some guides name others by topic, so an assistant may ask for one left out.
+  if (text === undefined && ALL_GUIDES.has(topic)) throw new Error(`Guide "${topic}" is not served here: ohmigo keeps to electric mobility. It is in Voltaria, https://voltaria.ocarroeletrico.com`);
   if (text === undefined) throw new Error(`Unknown guide "${topic}".`);
   return { topic, content: text };
 };
