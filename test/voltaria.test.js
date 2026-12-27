@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { descriptionOf, findGuides, getFacts, getGuide, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
+import { descriptionOf, findGuides, getFacts, getGuide, SERVED, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
 
 const skip = !VOLTARIA_AVAILABLE && 'voltaria/ submodule not checked out';
 
@@ -37,6 +37,12 @@ test('voltaria: guides are found by name, in area folders or not', t => {
   assert.throws(find, /two guides named "nested"/);
 });
 
+// A guide renamed or removed in Voltaria would otherwise vanish from ohmigo unnoticed.
+test('voltaria: serves the electric mobility guides, and only those', { skip }, () => {
+  assert.deepEqual(topics().guides.map(g => g.topic).sort(), [...SERVED].sort());
+  assert.throws(() => getGuide('bateria-em-casa'), /not served here.*voltaria\.ocarroeletrico\.com/);
+});
+
 test('voltaria: every listed guide loads', { skip }, () => {
   const { guides } = topics();
   assert.ok(guides.length > 0);
@@ -60,14 +66,6 @@ test('voltaria: every guide has a description that says when to use it', { skip 
     assert.ok(description.length >= 100, `${topic}: description too short or missing`);
     assert.match(description, /\bUsa\b/, `${topic}: says nothing about when to use it`);
   }
-});
-
-// ev_rules_portugal's description and INSTRUCTIONS send energy questions here.
-// A failure means they run ahead of voltaria/: bump the submodule first.
-test('voltaria: the energy guides that the tool description promises exist', { skip }, () => {
-  const known = new Set(topics().guides.map(g => g.topic));
-  for (const topic of ['paineis-solares', 'licenciamento-de-paineis', 'bateria-em-casa', 'autoconsumo-coletivo', 'bombas-de-calor', 'aquecer-a-casa', 'eolica-em-casa', 'mini-hidrica', 'geotermia', 'tarifas-de-eletricidade', 'tarifas-de-gas'])
-    assert.ok(known.has(topic), `no guide "${topic}"`);
 });
 
 test('voltaria: descriptionOf reads quoted and plain frontmatter, and nothing else', () => {
