@@ -267,11 +267,14 @@ async function serve() {
     proc.stdout.on('data', c => { out += c; const m = out.match(/http:\/\/(\S+?)\/mcp/); if (m) resolve(`http://${m[1]}`); });
     proc.on('exit', code => reject(new Error(`server exited ${code}`)));
   });
-  const call = async (args, id = 1, signal) => {
+  // Since 2026-07-28 a request carries its version and client (protocol.test.js).
+  const call = async (args, id = 1, signal, version = '2025-06-18') => {
+    const name = 'find_cheapest_charging', modern = version >= '2026';
+    const _meta = { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientInfo': { name: 'test', version: '0' }, 'io.modelcontextprotocol/clientCapabilities': {} };
     const r = await fetch(`${base}/mcp`, {
       method: 'POST', signal,
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' },
-      body: JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'find_cheapest_charging', arguments: args } }),
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': version, ...(modern && { 'mcp-method': 'tools/call', 'mcp-name': name }) },
+      body: JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args, ...(modern && { _meta }) } }),
     });
     const text = await r.text();
     const msgs = r.headers.get('content-type')?.includes('text/event-stream')
@@ -327,7 +330,7 @@ test('end to end: past the line of rankings the tool says to try again', async (
   } finally { s.state.release(); s.stop(); }
 });
 
-test('end to end: a client that hangs up costs no more ceme-v2 calls', async () => {
+for (const version of ['2025-06-18', '2026-07-28']) test(`end to end: a client that hangs up costs no more ceme-v2 calls (MCP ${version})`, async () => {
   globalThis.fetch = realFetch;
   const s = await serve();
   try {
@@ -335,7 +338,7 @@ test('end to end: a client that hangs up costs no more ceme-v2 calls', async () 
     s.state.hold = true;
     s.state.simulates = 0;
     const stop = new AbortController();
-    const gone = s.call({ ...ARGS, start_pct: 25 }, 7, stop.signal).catch(() => null);
+    const gone = s.call({ ...ARGS, start_pct: 25 }, 7, stop.signal, version).catch(() => null);
     await new Promise(r => setTimeout(r, 150));
     assert.ok(s.state.simulates > 0, 'it started');
     const before = s.state.simulates;

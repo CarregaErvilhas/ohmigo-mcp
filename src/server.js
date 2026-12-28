@@ -19,7 +19,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttp } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { cemeHealth } from './ceme.js';
 import { Dataset, DatasetRefused } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
@@ -163,7 +164,7 @@ const LICENSE_HEADERS = {
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-  'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id, authorization',
+  'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id, authorization',
   'access-control-expose-headers': 'mcp-session-id, mcp-protocol-version, link, x-license-notice',
 };
 const corsOpen = path => path === '/mcp' || path.startsWith('/mcp/') || path === '/og.png' || path === '/llms.txt' || path === '/dados.json' || path === '/dados/postos.json'
@@ -381,28 +382,22 @@ async function handle(req, res) {
   if (Array.isArray(body)) return send(res, 400, { jsonrpc: '2.0', error: { code: -32600, message: 'Invalid Request: JSON-RPC batches are not supported' }, id: null });
   // QA mode logs every call, so a tester can see what the client actually sent.
   if (QA) console.log('[ohmigo] qa:', body?.method, body?.params?.name ?? '', JSON.stringify(body?.params?.arguments ?? {}));
-  const server = createServer(() => ds, live, usage);
-  // Responses go out as a stream (SSE), not one JSON blob, so a progress
-  // message can reach the user while a tool waits for the live feed.
-  const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-  res.on('close', () => { closing(() => transport.close()); closing(() => server.close()); });
-  try {
-    await server.connect(transport);
-    await transport.handleRequest(req, res, body);
-  } catch (e) {
-    console.error('[ohmigo]', e);
-    // With the headers out, a status can't be sent any more: closing is how
-    // the client learns this response won't finish.
-    if (res.headersSent) res.destroy();
-    else send(res, 500, { jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null });
-  }
+  return mcp(req, res, body);
 }
 
-// Node ends the process on a promise rejection nobody handles, so the two
-// things that run outside handle()'s own promise chain catch their own: the
-// handler as a whole, and the cleanup after the response has closed.
-const closing = close => Promise.resolve().then(close).catch(e => console.error('[ohmigo] close:', e));
+// MCP has two ways of talking over HTTP. Up to 2025-11-25 a client opens with
+// `initialize`; since 2026-07-28 each request says who is calling and which
+// version it speaks, in its `_meta` and headers. The SDK tells them apart and
+// answers both with the same tools. Either way every request gets a server of
+// its own, and an answer can go out as a stream (SSE), so a progress message
+// reaches the user while a tool waits for the live feed.
+// It reports what it refuses here too (a version we don't speak, a malformed
+// request): one line each, since the text can come from the client.
+const mcpError = e => console.error('[ohmigo] mcp:', JSON.stringify(String(e?.message ?? e).slice(0, 300)));
+const mcp = toNodeHandler(createMcpHandler(() => createServer(() => ds, live, usage), { onerror: mcpError }), { onerror: mcpError });
 
+// Node ends the process on a promise rejection nobody handles, so the handler
+// catches its own.
 const httpServer = createHttp((req, res) => {
   handle(req, res).catch(e => {
     console.error('[ohmigo] request:', e);

@@ -28,7 +28,7 @@ ohmigo stores **nothing about the user**. No accounts, no logins, no database. T
 
 Follow one `find_cheapest_charging` call through the code:
 
-1. **`src/server.js`** receives `POST /mcp`, creates a fresh MCP server object for this request, and hands it the request.
+1. **`src/server.js`** receives `POST /mcp`, creates a fresh MCP server object for this request, and hands it the request. The SDK answers both ways of speaking MCP with the same tools: with an `initialize` first (up to 2025-11-25), or with the version and the client in every request (2026-07-28).
 2. **`src/mcp.js`** validates the arguments against the zod schema, picks the language (`lang`), and turns "Leiria" into coordinates (`Dataset.resolvePlace`).
 3. **`src/live.js`** makes sure the live status is recent. A copy past its TTL but still usable answers at once, flagged, while the NAP feed downloads behind it; with no usable copy the user waits and sees a progress message ([03](03-live-status.md)).
 4. **`src/data.js`** finds every site within the radius, or along the route, and keeps the plugs that pass the filters. `mcp.js` keeps one plug per kind per site (ten identical T2s price the same) and, on a wide search, only the nearest sites up to a cap; the result says `truncated` when that bit.

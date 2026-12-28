@@ -922,7 +922,11 @@ export function createServer(getDataset, live, usage) {
   const server = new McpServer({ name: 'ohmigo', title: 'Ohmigo: EV charging costs in Portugal', version: VERSION, websiteUrl: SITE_URL,
     // Served by this server (src/server.js ICONS), not from GitHub.
     icons: [{ src: `${SITE_URL}/icon-512.png`, mimeType: 'image/png', sizes: ['512x512'] }, { src: `${SITE_URL}/icon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] }] },
-  { instructions: INSTRUCTIONS + (QA ? QA_NOTE : '') });
+  { instructions: INSTRUCTIONS + (QA ? QA_NOTE : ''),
+    // The tools and guides only change with a deploy, and nothing here could
+    // tell a client so. Saying it spares a connection per client, held open to
+    // wait for a notice that never comes.
+    capabilities: { tools: { listChanged: false }, resources: { listChanged: false } } });
   // Every tool (registerAppTool goes through registerTool too) is timed and
   // counted, see stats.js.
   const register = server.registerTool.bind(server);
