@@ -103,6 +103,10 @@ test('vehicles: a version without an end year reaches today, not any year', () =
   const years = (q, now) => getVehicles(q, CARS, new Date(now)).vehicles.map(v => v.version);
   assert.deepEqual(years('leaf 2027', '2026-12-28'), []);
   assert.deepEqual(years('leaf 2027', '2027-03-01'), ['130 kW']);
+  const unknown = (q, now) => getVehicles(q, CARS, new Date(now)).yearUnknown;
+  assert.equal(unknown('leaf 2027', '2027-03-01'), '2027', 'read in 2026: nobody knows');
+  assert.equal(unknown('leaf 2026', '2027-03-01'), undefined);
+  assert.equal(unknown('e-2008', '2027-03-01'), undefined);
   assert.deepEqual(years('leaf 2025', '2027-03-01'), ['40 kWh'], 'an end year is an end');
   assert.deepEqual(years('e-2008', '2026-12-28'), ['Elétrico 156', '115 kW'], 'a model name is not a year');
 });

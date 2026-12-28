@@ -126,10 +126,17 @@ const carWords = query => fold(query).split(/\s+/).flatMap(w => {
 // matches the versions sold that year too ("leaf 2019"); "2008" is also a Peugeot.
 // No end year means it was still sold when the source was read, so it reaches today
 // and no further; the answer says so (note.vehiclesOpen).
+const YEAR = /^20\d\d$/;
+const nameOf = (car, v) => fold(`${car.brand} ${car.model} ${v.name}`);
 const carMatches = (words, car, v, thisYear) => {
-  const hay = fold(`${car.brand} ${car.model} ${v.name}`);
-  return words.every(({ w, re }) => re.test(hay) || (/^20\d\d$/.test(w) && v.years.from <= w && (v.years.to ?? thisYear) >= w));
+  const hay = nameOf(car, v);
+  return words.every(({ w, re }) => re.test(hay) || (YEAR.test(w) && v.years.from <= w && (v.years.to ?? thisYear) >= w));
 };
+
+// The year asked for, when it is after the year a version without an end year was
+// read: whether it was sold then is unknown, and the answer says it.
+const yearNotRead = (words, found) => words.find(({ w, re }) => YEAR.test(w) && found.some(({ car, v }) =>
+  v.years.to === null && !re.test(nameOf(car, v)) && Object.values(v.sources).every(s => s.checkedAt.slice(0, 4) < w)))?.w;
 
 // Versions with a Portuguese source first, then the newest. Values stay grouped
 // as in Voltaria, each group with the id of its source, because a version can
@@ -140,9 +147,11 @@ export function getVehicles(query, all = loadCars(), now = new Date()) {
   const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v, now.getUTCFullYear())).map(v => ({ car, v })));
   if (found.length > VEHICLES_MAX && new Set(found.map(f => f.car)).size > 1)
     return { tooMany: found.length, models: modelsByBrand([...new Set(found.map(f => f.car))]) };
+  const yearUnknown = yearNotRead(words, found);
   found.sort((a, b) => (b.v.market === 'PT') - (a.v.market === 'PT') || b.v.years.from - a.v.years.from);
   return {
     ...(found.length > VEHICLES_MAX ? { tooMany: found.length } : {}),
+    ...(yearUnknown ? { yearUnknown } : {}),
     vehicles: found.slice(0, VEHICLES_MAX).map(({ car, v: { id, name, sources, ...rest } }) => ({
       brand: car.brand, model: car.model, category: car.category, version: name, ...rest,
       sources: Object.fromEntries(Object.entries(sources).map(([k, x]) => [k, { name: x.name, url: x.url, market: x.market, checkedAt: x.checkedAt }])),
