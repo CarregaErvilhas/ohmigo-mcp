@@ -345,7 +345,10 @@ async function handle(req, res) {
       return send(res, 500, { error: 'dados unavailable' });
     }
   }
-  if (url.pathname === '/robots.txt' && get) return sendPublic(res, `User-agent: *\nAllow: /\nDisallow: /mcp\n\nSitemap: ${SITE_URL}/sitemap.xml\n`, 'text/plain; charset=utf-8');
+  // No Disallow for /mcp: assistants call it as Claude-User or ChatGPT-User, and
+  // one that obeyed the rule couldn't use ohmigo. There is no page there for a
+  // search engine to keep anyway: a GET gets a redirect or a 405.
+  if (url.pathname === '/robots.txt' && get) return sendPublic(res, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`, 'text/plain; charset=utf-8');
   if (url.pathname === '/llms.txt' && get) return sendPublic(res, LLMS_TXT, 'text/plain; charset=utf-8');
   if (url.pathname === `/${INDEXNOW_KEY}.txt` && get) return sendPublic(res, INDEXNOW_KEY, 'text/plain; charset=utf-8');
   if (url.pathname === '/.well-known/security.txt' && get) return send(res, 200, securityTxt(), 'text/plain; charset=utf-8');

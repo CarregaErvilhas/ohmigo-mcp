@@ -740,6 +740,7 @@ test('http: /healthz, robots.txt, favicon and 404', async () => {
   const robots = await fetch(`${base}/robots.txt`);
   assert.equal(robots.status, 200);
   assert.match(robots.headers.get('content-type'), /text\/plain/);
+  assert.doesNotMatch(await robots.text(), /disallow/i, 'assistants are the ones who call /mcp');
   for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/icon.svg', 'image/svg+xml'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/fonts/nunito-latin.woff2', 'font/woff2'], ['/fonts/OFL-Nunito.txt', 'text/plain; charset=utf-8']]) {
     const r = await fetch(`${base}${path}`);
     assert.equal(r.status, 200, path);
