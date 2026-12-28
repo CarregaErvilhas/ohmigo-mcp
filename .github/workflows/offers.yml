@@ -6,17 +6,22 @@ name: Offers (weekly scrape)
 # A person merges it: every price change gets a look before it reaches users.
 # (The blog changes every few weeks; most Mondays this does nothing.)
 #
-# Three jobs, so the App key and third-party code never share a runner:
+# Separate jobs, so the App token and third-party code never share a runner:
 #   scrape   runs the scraper, the tests and our dependencies, with no secrets
 #            and a read-only token. Hands over its results as an artifact.
 #   publish  on a fresh runner: no npm, nothing from the repo is run. Takes
 #            only offers/custofinal.json from the artifact and opens the PR.
-#   notify   opens an issue if either failed, saying which.
+#   app      signs in as the GitHub App on every run, so a broken setup shows
+#            even on a Monday with no price changes.
+#   notify   opens an issue if any of them failed, saying which.
 #
 # The branch is pushed and the PR opened with a short-lived GitHub App token,
 # not GITHUB_TOKEN: a PR opened by GITHUB_TOKEN never triggers workflows, so
 # the required `test` check would never run and the PR could not be merged.
-# Needs repo variable OFFERS_APP_CLIENT_ID and secret OFFERS_APP_PRIVATE_KEY.
+# There is no private key: the App (private, owned by this organisation) has a
+# workload federation policy that trusts this file, on main, for schedule and
+# workflow_dispatch. Renaming the file or adding a trigger means changing the
+# policy too. Needs the repo variable OFFERS_APP_CLIENT_ID.
 
 on:
   schedule:
@@ -77,6 +82,19 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write # to sign in as the App
+    steps:
+      # The same permissions publish asks for. The token is revoked when the job ends.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.OFFERS_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+
   publish:
     needs: scrape
     runs-on: ubuntu-latest
@@ -84,6 +102,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      id-token: write # to sign in as the App
     outputs:
       tests-no-change: ${{ steps.compare.outputs.tests-no-change }}
     steps:
@@ -141,12 +160,11 @@ jobs:
             echo "scrape-code=$code"
             echo "tests=$tests"
           } >> "$GITHUB_OUTPUT"
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         if: steps.compare.outputs.branch != ''
         with:
           client-id: ${{ vars.OFFERS_APP_CLIENT_ID }}
-          private-key: ${{ secrets.OFFERS_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
       - name: Push and open the pull request
@@ -187,7 +205,7 @@ jobs:
   # Stale prices shouldn't go unnoticed for weeks. GH_REPO because this job has
   # no checkout for gh to read the repo from.
   notify:
-    needs: [scrape, publish]
+    needs: [scrape, app, publish]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -199,6 +217,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SCRAPE_RESULT: ${{ needs.scrape.result }}
+          APP_RESULT: ${{ needs.app.result }}
           TESTS_NO_CHANGE: ${{ needs.publish.outputs.tests-no-change }}
         run: |
           if [ "$SCRAPE_RESULT" != success ]; then
@@ -207,9 +226,12 @@ jobs:
           elif [ "$TESTS_NO_CHANGE" = true ]; then
             step="tests"
             what="The tests failed, and the offers didn't change, so there's no pull request to show it on."
+          elif [ "$APP_RESULT" != success ]; then
+            step="app"
+            what="The scrape worked, but the GitHub App sign-in check failed (look at its workload federation policy and OFFERS_APP_CLIENT_ID). If a price changed, see in the run whether its pull request was opened. The scraped file is in the run's artifact."
           else
             step="publish"
-            what="The scrape worked, but its pull request couldn't be opened (the App key may have expired). The scraped file is in the run's artifact."
+            what="The scrape worked, but its pull request couldn't be opened. The scraped file is in the run's artifact."
           fi
           gh issue create --title "Offers job failed at: $step (run $GITHUB_RUN_ID)" \
             --body "$what offers/custofinal.json stays as it was. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
