@@ -143,7 +143,17 @@ test('http: car specifications come with their market, and the notes in the lang
   assert.match(one.notes.join(' '), /não se sabe/);
   const all = await ask({ lang: 'en' });
   assert.ok(all.models.Renault.length > 0);
-  assert.deepEqual((await ask({ query: 'zzzz', lang: 'en' })).vehicles, []);
+  const none = await ask({ query: 'zzzz', lang: 'en' });
+  assert.deepEqual(none.vehicles, []);
+  assert.match(none.notes.join(' '), /list of models/);
+});
+
+test('http: the catalogue guide says where its tables are here, and the other guides say nothing', async () => {
+  const guide = async topic => (await call('ev_rules_portugal', { topic, lang: 'pt' })).structuredContent;
+  const { content, notes } = await guide('catalogo-ev');
+  assert.match(content, /index\.md/);
+  assert.match(notes.join(' '), /"vehicles"/);
+  assert.equal((await guide('autonomia')).notes, undefined);
 });
 
 test('http: the plug filter offers the plugs the dataset has, not an unknown one', async () => {

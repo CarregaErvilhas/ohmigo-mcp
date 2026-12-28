@@ -41,7 +41,7 @@ import { LIMITS } from '../cabosolto/volta.js';
 import { photoTrip } from './trip.js';
 import { REPO_URL, VERSION } from './version.js';
 import { viewHtml } from './view.js';
-import { getFacts, getGuide, getVehicles, SKILLS, topics, VEHICLES, VOLTARIA_AVAILABLE } from './voltaria.js';
+import { getFacts, getGuide, getVehicles, SKILLS, topics, VEHICLES, VEHICLES_GUIDE, VOLTARIA_AVAILABLE } from './voltaria.js';
 
 const VIEW_URI = 'ui://ohmigo/results.html';
 
@@ -1337,12 +1337,14 @@ export function createServer(getDataset, live, usage) {
         const notes = [
           ...(found.tooMany ? [t('note.vehiclesMany', { n: found.tooMany })] : []),
           ...(found.vehicles?.length ? [t('note.vehiclesMissing')] : []),
+          ...(found.vehicles?.length === 0 ? [t('note.vehiclesNone')] : []),
           ...(found.vehicles?.some(v => v.market !== 'PT') ? [t('note.vehiclesMarket')] : []),
         ];
         return ok({ ...found, notes }, [`${found.vehicles?.length ?? 0} versions.`, ...notes].join('\n'));
       }
       if (a.query) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
-      return ok(getGuide(a.topic), `Guide ${a.topic}.`);
+      const notes = a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : [];
+      return ok({ ...getGuide(a.topic), ...(notes.length ? { notes } : {}) }, [`Guide ${a.topic}.`, ...notes].join('\n'));
     } catch (e) {
       return err(e.message, 'ev_rules_portugal', topics());
     }

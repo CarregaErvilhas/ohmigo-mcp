@@ -42,7 +42,7 @@ export function findGuides(root) {
 export const SERVED = [
   'carregar-em-casa', 'instalacao-eletrica', 'sub-cpe', 'carregamento-publico', 'autonomia',
   'baterias', 'garantias-de-origem', 'incentivos', 'empresas-e-frotas', 'afir', 'afir-nap',
-  'tarifas-de-acesso', 'tecnologia-de-carregamento', 'regime-2010',
+  'tarifas-de-acesso', 'tecnologia-de-carregamento', 'regime-2010', 'catalogo-ev',
 ];
 
 const ALL_GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
@@ -102,20 +102,29 @@ export function readCars(root) {
 }
 
 export const VEHICLES = 'vehicles';
+// Its guide sends the assistant to tables in files next to it, which this tool doesn't return.
+export const VEHICLES_GUIDE = 'catalogo-ev';
 const VEHICLES_MAX = 12; // versions in one answer; a long list helps nobody pick
+
+// "id3", "ID.3" and "id 3" are the same search: letters and numbers apart. A number
+// is a whole number (the 3 of a Model 3 isn't in "350 km"), and one or two letters
+// are a whole word (the Y of a Model Y isn't in "Hyundai").
+const carWords = query => (fold(query).match(/\p{L}+|\d+/gu) ?? []).map(w => ({
+  w, re: /^\d/.test(w) ? new RegExp(`(?<!\\d)${w}(?!\\d)`) : w.length < 3 ? new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, 'u') : new RegExp(w),
+}));
 
 // Every word must match the brand, model or version ("kia ev6 traseira"). A year
 // matches the versions sold that year too ("leaf 2019"); "2008" is also a Peugeot.
 const carMatches = (words, car, v) => {
   const hay = fold(`${car.brand} ${car.model} ${v.name}`);
-  return words.every(w => hay.includes(w) || (/^20\d\d$/.test(w) && v.years.from <= w && (v.years.to ?? 9999) >= w));
+  return words.every(({ w, re }) => re.test(hay) || (/^20\d\d$/.test(w) && v.years.from <= w && (v.years.to ?? 9999) >= w));
 };
 
 // Versions with a Portuguese source first, then the newest. Values stay grouped
 // as in Voltaria, each group with the id of its source, because a version can
 // mix the type approval with an open database.
 export function getVehicles(query, all = loadCars()) {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = carWords(query);
   if (!words.length) return { models: modelsByBrand(all) };
   const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v)).map(v => ({ car, v })));
   if (found.length > VEHICLES_MAX && new Set(found.map(f => f.car)).size > 1)

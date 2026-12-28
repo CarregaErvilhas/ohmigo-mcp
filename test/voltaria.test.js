@@ -80,6 +80,16 @@ test('vehicles: found by brand, model, version and the year it was sold', () => 
   assert.deepEqual(names('leaf diesel'), []);
 });
 
+test('vehicles: numbers and short words match whole, however they are written', () => {
+  const cars = [car('Tesla', 'Model 3', version('208 kW, 448 km', 'NL', 2019)), car('Tesla', 'Model Y', version('220 kW, 435 km', 'NL', 2022)),
+    car('Volkswagen', 'ID.3', version('150 kW, 426 km', 'NL', 2020)), car('Hyundai', 'Ioniq 5', version('125 kW, 384 km', 'NL', 2021))];
+  const models = q => getVehicles(q, cars).vehicles.map(v => v.model);
+  assert.deepEqual(models('model 3'), ['Model 3']);
+  assert.deepEqual(models('model y'), ['Model Y']);
+  for (const q of ['id3', 'ID.3', 'id 3', 'id3 150kw']) assert.deepEqual(models(q), ['ID.3'], q);
+  assert.deepEqual(models('tesla 38'), [], '38 is not in "384 km" nor in "208"');
+});
+
 test('vehicles: a Portuguese version comes first, and 2008 is a Peugeot before it is a year', () => {
   assert.deepEqual(getVehicles('peugeot 2008', CARS).vehicles.map(v => v.market), ['PT', 'NL']);
 });
