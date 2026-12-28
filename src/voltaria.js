@@ -85,6 +85,57 @@ export function descriptionOf(md) {
   try { return v.startsWith('"') ? JSON.parse(v) : v; } catch { return v; }
 }
 
+// Vehicle specifications, one file per model in knowledge/vehicles/<brand>/.
+// Read on first use: most conversations never ask for them.
+let cars = null;
+const loadCars = () => cars ??= readCars(ROOT);
+export function readCars(root) {
+  const dir = new URL('knowledge/vehicles/', root);
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const brand of readdirSync(dir, { withFileTypes: true })) {
+    if (!brand.isDirectory() || !SAFE.test(brand.name)) continue;
+    for (const f of readdirSync(new URL(`${brand.name}/`, dir)).sort())
+      if (f.endsWith('.json')) out.push(JSON.parse(readFileSync(new URL(`${brand.name}/${f}`, dir), 'utf8')));
+  }
+  return out;
+}
+
+export const VEHICLES = 'vehicles';
+const VEHICLES_MAX = 12; // versions in one answer; a long list helps nobody pick
+
+// Every word must match the brand, model or version ("kia ev6 traseira"). A year
+// matches the versions sold that year too ("leaf 2019"); "2008" is also a Peugeot.
+const carMatches = (words, car, v) => {
+  const hay = fold(`${car.brand} ${car.model} ${v.name}`);
+  return words.every(w => hay.includes(w) || (/^20\d\d$/.test(w) && v.years.from <= w && (v.years.to ?? 9999) >= w));
+};
+
+// Versions with a Portuguese source first, then the newest. Values stay grouped
+// as in Voltaria, each group with the id of its source, because a version can
+// mix the type approval with an open database.
+export function getVehicles(query, all = loadCars()) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return { models: modelsByBrand(all) };
+  const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v)).map(v => ({ car, v })));
+  if (found.length > VEHICLES_MAX && new Set(found.map(f => f.car)).size > 1)
+    return { tooMany: found.length, models: modelsByBrand([...new Set(found.map(f => f.car))]) };
+  found.sort((a, b) => (b.v.market === 'PT') - (a.v.market === 'PT') || b.v.years.from - a.v.years.from);
+  return {
+    ...(found.length > VEHICLES_MAX ? { tooMany: found.length } : {}),
+    vehicles: found.slice(0, VEHICLES_MAX).map(({ car, v: { id, name, sources, ...rest } }) => ({
+      brand: car.brand, model: car.model, category: car.category, version: name, ...rest,
+      sources: Object.fromEntries(Object.entries(sources).map(([k, x]) => [k, { name: x.name, url: x.url, market: x.market, checkedAt: x.checkedAt }])),
+    })),
+  };
+}
+
+const modelsByBrand = all => {
+  const out = {};
+  for (const car of all) (out[car.brand] ??= []).push(car.model);
+  return out;
+};
+
 let cache = null;
 function load() {
   if (cache) return cache;
@@ -105,7 +156,7 @@ export const topics = () => {
   const { guides, facts } = load();
   return {
     guides: [...guides].sort(([a], [b]) => a.localeCompare(b)).map(([topic, md]) => ({ topic, area: GUIDES.get(topic).area, description: descriptionOf(md) })),
-    facts: [...facts.keys()].sort(),
+    facts: [...facts.keys(), ...(loadCars().length ? [VEHICLES] : [])].sort(),
   };
 };
 

@@ -136,6 +136,16 @@ test('http: the tool list stays small, and every tool says what it is for so too
   for (const t of tools) assert.match(t.description, /\bEV\b.*\bPortugal\b|\bPortugal\b.*\bEV\b/s, t.name);
 });
 
+test('http: car specifications come with their market, and the notes in the language asked for', async () => {
+  const ask = async args => (await call('ev_rules_portugal', { topic: 'vehicles', ...args })).structuredContent;
+  const one = await ask({ query: 'renault 5', lang: 'pt' });
+  assert.ok(one.vehicles.length > 0 && one.vehicles.every(v => v.market && v.years.from && Object.values(v.sources).every(x => x.checkedAt)));
+  assert.match(one.notes.join(' '), /não se sabe/);
+  const all = await ask({ lang: 'en' });
+  assert.ok(all.models.Renault.length > 0);
+  assert.deepEqual((await ask({ query: 'zzzz', lang: 'en' })).vehicles, []);
+});
+
 test('http: the plug filter offers the plugs the dataset has, not an unknown one', async () => {
   const { tools } = await call('tools/list');
   const { enum: plugs } = tools.find(t => t.name === 'find_chargers').inputSchema.properties.connectors.items;

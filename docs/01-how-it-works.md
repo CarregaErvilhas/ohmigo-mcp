@@ -89,7 +89,7 @@ Whether a model actually follows all this is what `evals/` checks: a model plays
 | `src/text.js` | `fold`: text matching without accents or case |
 | `src/view.js` | Builds the inline results page with the MCP Apps bridge |
 | `src/trip.js` | Cabo Solto — Caça aos Postos (`plan_photo_trip`): downloads the list of places without a photo (olh'o'posto) and the open questions (Postos PT), keeps them in memory, and plans with `cabosolto/volta.js`, the engine the Cabo Solto site runs |
-| `src/voltaria.js` | Finds the Voltaria guides by name in the `voltaria/` submodule, whatever area folder they are in, keeps the electric mobility ones (`SERVED`: a new guide stays out until you add it there), reads them and the dated facts, and serves them through `ev_rules_portugal` and as MCP skills |
+| `src/voltaria.js` | Finds the Voltaria guides by name in the `voltaria/` submodule, whatever area folder they are in, keeps the electric mobility ones (`SERVED`: a new guide stays out until you add it there), reads them, the dated facts and the vehicle specifications (`knowledge/vehicles/`, topic `vehicles`), and serves them through `ev_rules_portugal` and as MCP skills |
 | `src/dump.js` | The data behind the tools for people (`/dados`): CEME tariffs and promotions, direct offers, operators and their fees, per charger on demand |
 | `src/stats.js` | One log line per tool call, counters for `/healthz` |
 | `src/version.js` | The version, read from `package.json` |

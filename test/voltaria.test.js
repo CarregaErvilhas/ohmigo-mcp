@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { descriptionOf, findGuides, getFacts, getGuide, SERVED, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
+import { descriptionOf, findGuides, getFacts, getGuide, getVehicles, readCars, SERVED, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
 
 const skip = !VOLTARIA_AVAILABLE && 'voltaria/ submodule not checked out';
 
@@ -58,6 +58,53 @@ test('voltaria: facts match on every word, flag ended ones, hide future ones', {
   const long = new Date('2100-01-01');
   assert.ok(getFacts(t, '', 'pt', long).every(f => f.ended === !!f.validTo));
   assert.ok(getFacts(t, '', 'pt', new Date('1990-01-01')).length < all.length || all.every(f => !f.validFrom));
+});
+
+const car = (brand, model, ...versions) => ({ brand, model, category: 'M1', versions });
+const version = (name, market, from, to = null) => ({
+  id: name, name, market, years: { from, to },
+  sources: { s: { kind: 'fabricante', name: 'Ficha', url: 'https://example.org/', market, checkedAt: '2026-12-28' } },
+  range: { source: 's', wltpKm: 400 },
+});
+const CARS = [
+  car('Nissan', 'Leaf', version('40 kWh', 'NL', 2018, 2025), version('130 kW', 'NL', 2026)),
+  car('Peugeot', 'e-2008', version('115 kW', 'NL', 2024), version('Elétrico 156', 'PT', 2026)),
+  car('Citroën', 'ë-C3', version('83 kW', 'NL', 2024)),
+];
+
+test('vehicles: found by brand, model, version and the year it was sold', () => {
+  const names = q => getVehicles(q, CARS).vehicles.map(v => v.version);
+  assert.deepEqual(names('leaf 2019'), ['40 kWh']);
+  assert.deepEqual(names('Nissan 130'), ['130 kW']);
+  assert.deepEqual(names('citroen e-c3'), ['83 kW'], 'accents and case do not matter');
+  assert.deepEqual(names('leaf diesel'), []);
+});
+
+test('vehicles: a Portuguese version comes first, and 2008 is a Peugeot before it is a year', () => {
+  assert.deepEqual(getVehicles('peugeot 2008', CARS).vehicles.map(v => v.market), ['PT', 'NL']);
+});
+
+test('vehicles: every version says where its values come from and when they were read', () => {
+  const [v] = getVehicles('leaf 2019', CARS).vehicles;
+  assert.deepEqual(v.sources, { s: { name: 'Ficha', url: 'https://example.org/', market: 'NL', checkedAt: '2026-12-28' } });
+  assert.equal(v.range.source, 's');
+});
+
+test('vehicles: a wide search answers with the models, not with a hundred versions', () => {
+  const many = [...CARS, car('Kia', 'EV6', ...Array.from({ length: 20 }, (_, i) => version(`v${i}`, 'NL', 2022)))];
+  assert.deepEqual(getVehicles('', CARS).models, { Nissan: ['Leaf'], Peugeot: ['e-2008'], 'Citroën': ['ë-C3'] });
+  const wide = getVehicles('2024', many);
+  assert.equal(wide.vehicles, undefined);
+  assert.deepEqual(wide.models.Kia, ['EV6']);
+  const one = getVehicles('ev6', many);
+  assert.deepEqual([one.vehicles.length, one.tooMany], [12, 20]);
+});
+
+test('vehicles: the files in Voltaria load, and are a topic', { skip }, () => {
+  assert.ok(topics().facts.includes('vehicles'));
+  const cars = readCars(new URL('../voltaria/', import.meta.url));
+  assert.ok(cars.length > 0 && cars.every(c => c.brand && c.model && c.versions.length));
+  assert.ok(getVehicles('renault 5').vehicles.length > 0);
 });
 
 // The topic list is all the assistant sees before choosing a guide.
