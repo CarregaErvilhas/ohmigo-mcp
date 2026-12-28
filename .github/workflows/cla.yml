@@ -4,8 +4,8 @@ name: CLA
 # Lite. Signing is a comment on the pull request with the exact sentence in
 # CLA.md ("How to sign"); the action stores it in signatures/v1/cla.json on
 # the cla-signatures branch, which the main ruleset doesn't cover. The steps
-# live in OCarroEletrico so the group shares one copy (see docs/shared-ci.md
-# there); the triggers, permissions and texts stay here.
+# live in CarregaErvilhas/.github so the group shares one copy (see its
+# README.md); the triggers, permissions and texts stay here.
 #
 # pull_request_target runs with write permissions even for pull requests from
 # forks, so neither this workflow nor the shared one may check out or run the
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   cla:
-    uses: CarregaErvilhas/OCarroEletrico/.github/workflows/cla.yml@8f4bca190091b5d62ce78cfacddc5231cccb39bc # main
+    uses: CarregaErvilhas/.github/.github/workflows/cla.yml@2f52f91a4be8f2e2abff27d71ab683c03ec5fef4 # v1.0.0
     with:
       document-url: https://github.com/CarregaErvilhas/ohmigo-mcp/blob/main/CLA.md
       sign-comment: I have read CLA.md and I agree to it, for my past and future contributions to ohmigo.
