@@ -90,6 +90,23 @@ test('vehicles: numbers and short words match whole, however they are written', 
   assert.deepEqual(models('tesla 38'), [], '38 is not in "384 km" nor in "208"');
 });
 
+test('vehicles: a name of letters and numbers is one name, not two words', () => {
+  const cars = [car('Kia', 'EV6', version('168 kW', 'NL', 2021)), car('MG', 'S6 EV', version('180 kW', 'NL', 2026)),
+    car('Peugeot', 'e-208', version('100 kW', 'NL', 2019))];
+  const models = q => getVehicles(q, cars).vehicles.map(v => v.model);
+  assert.deepEqual(models('ev6'), ['EV6']);
+  assert.deepEqual(models('s6'), ['S6 EV']);
+  for (const q of ['e208', 'e-208', '208', '100kw']) assert.deepEqual(models(q), ['e-208'], q);
+});
+
+test('vehicles: a version without an end year reaches today, not any year', () => {
+  const years = (q, now) => getVehicles(q, CARS, new Date(now)).vehicles.map(v => v.version);
+  assert.deepEqual(years('leaf 2027', '2026-12-28'), []);
+  assert.deepEqual(years('leaf 2027', '2027-03-01'), ['130 kW']);
+  assert.deepEqual(years('leaf 2025', '2027-03-01'), ['40 kWh'], 'an end year is an end');
+  assert.deepEqual(years('e-2008', '2026-12-28'), ['Elétrico 156', '115 kW'], 'a model name is not a year');
+});
+
 test('vehicles: a Portuguese version comes first, and 2008 is a Peugeot before it is a year', () => {
   assert.deepEqual(getVehicles('peugeot 2008', CARS).vehicles.map(v => v.market), ['PT', 'NL']);
 });

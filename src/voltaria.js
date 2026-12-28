@@ -89,6 +89,10 @@ export function descriptionOf(md) {
 // Read on first use: most conversations never ask for them.
 let cars = null;
 const loadCars = () => cars ??= readCars(ROOT);
+// Without reading them: the topic list, which is also what an error answers with, must
+// not fail because one of these files is broken.
+const CARS_DIR = new URL('knowledge/vehicles/', ROOT);
+const HAS_CARS = existsSync(CARS_DIR) && readdirSync(CARS_DIR, { withFileTypes: true }).some(d => d.isDirectory());
 export function readCars(root) {
   const dir = new URL('knowledge/vehicles/', root);
   if (!existsSync(dir)) return [];
@@ -106,27 +110,34 @@ export const VEHICLES = 'vehicles';
 export const VEHICLES_GUIDE = 'catalogo-ev';
 const VEHICLES_MAX = 12; // versions in one answer; a long list helps nobody pick
 
-// "id3", "ID.3" and "id 3" are the same search: letters and numbers apart. A number
-// is a whole number (the 3 of a Model 3 isn't in "350 km"), and one or two letters
-// are a whole word (the Y of a Model Y isn't in "Hyundai").
-const carWords = query => (fold(query).match(/\p{L}+|\d+/gu) ?? []).map(w => ({
-  w, re: /^\d/.test(w) ? new RegExp(`(?<!\\d)${w}(?!\\d)`) : w.length < 3 ? new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, 'u') : new RegExp(w),
-}));
+// Letters and numbers written together are one name, whatever separates them there:
+// "id3" and "id.3" find the ID.3, and "ev6" doesn't find an S6 EV. A number is a whole
+// number (the 3 of a Model 3 isn't in "350 km"), and one or two letters are a whole
+// word (the Y of a Model Y isn't in "Hyundai").
+const carWords = query => fold(query).split(/\s+/).flatMap(w => {
+  const parts = w.match(/\p{L}+|\d+/gu);
+  if (!parts) return [];
+  const edge = part => /^\d/.test(part) ? '\\d' : parts.length > 1 || part.length < 3 ? '\\p{L}' : null;
+  const [before, after] = [edge(parts[0]), edge(parts.at(-1))];
+  return [{ w, re: new RegExp(`${before ? `(?<!${before})` : ''}${parts.join('[^\\p{L}\\d]*')}${after ? `(?!${after})` : ''}`, 'u') }];
+});
 
 // Every word must match the brand, model or version ("kia ev6 traseira"). A year
 // matches the versions sold that year too ("leaf 2019"); "2008" is also a Peugeot.
-const carMatches = (words, car, v) => {
+// No end year means it was still sold when the source was read, so it reaches today
+// and no further; the answer says so (note.vehiclesOpen).
+const carMatches = (words, car, v, thisYear) => {
   const hay = fold(`${car.brand} ${car.model} ${v.name}`);
-  return words.every(({ w, re }) => re.test(hay) || (/^20\d\d$/.test(w) && v.years.from <= w && (v.years.to ?? 9999) >= w));
+  return words.every(({ w, re }) => re.test(hay) || (/^20\d\d$/.test(w) && v.years.from <= w && (v.years.to ?? thisYear) >= w));
 };
 
 // Versions with a Portuguese source first, then the newest. Values stay grouped
 // as in Voltaria, each group with the id of its source, because a version can
 // mix the type approval with an open database.
-export function getVehicles(query, all = loadCars()) {
+export function getVehicles(query, all = loadCars(), now = new Date()) {
   const words = carWords(query);
   if (!words.length) return { models: modelsByBrand(all) };
-  const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v)).map(v => ({ car, v })));
+  const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v, now.getUTCFullYear())).map(v => ({ car, v })));
   if (found.length > VEHICLES_MAX && new Set(found.map(f => f.car)).size > 1)
     return { tooMany: found.length, models: modelsByBrand([...new Set(found.map(f => f.car))]) };
   found.sort((a, b) => (b.v.market === 'PT') - (a.v.market === 'PT') || b.v.years.from - a.v.years.from);
@@ -165,7 +176,7 @@ export const topics = () => {
   const { guides, facts } = load();
   return {
     guides: [...guides].sort(([a], [b]) => a.localeCompare(b)).map(([topic, md]) => ({ topic, area: GUIDES.get(topic).area, description: descriptionOf(md) })),
-    facts: [...facts.keys(), ...(loadCars().length ? [VEHICLES] : [])].sort(),
+    facts: [...facts.keys(), ...(HAS_CARS ? [VEHICLES] : [])].sort(),
   };
 };
 
