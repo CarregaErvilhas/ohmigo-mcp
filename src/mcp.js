@@ -41,7 +41,7 @@ import { LIMITS } from '../cabosolto/volta.js';
 import { photoTrip } from './trip.js';
 import { REPO_URL, VERSION } from './version.js';
 import { viewHtml } from './view.js';
-import { getFacts, getGuide, getVehicles, SKILLS, topics, VEHICLES, VEHICLES_GUIDE, VOLTARIA_AVAILABLE } from './voltaria.js';
+import { getFacts, getGuide, getVehicles, hasFacts, SKILLS, topics, VEHICLES, VEHICLES_GUIDE, VOLTARIA_AVAILABLE } from './voltaria.js';
 
 const VIEW_URI = 'ui://ohmigo/results.html';
 
@@ -1346,8 +1346,12 @@ export function createServer(getDataset, live, usage) {
           : t('note.vehiclesModels', { n: Object.values(found.models).flat().length });
         return ok({ ...found, notes }, [summary, ...notes].join('\n'));
       }
-      if (a.query) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
-      const notes = a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : [];
+      if (a.query && hasFacts(a.topic)) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
+      // A query with a guide is an assistant that wants that subject: it gets the guide, not an error.
+      const notes = [
+        ...(a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : []),
+        ...(a.query ? [t('note.guideWhole', { facts: topics().facts.join(', ') })] : []),
+      ];
       return ok({ ...getGuide(a.topic), ...(notes.length ? { notes } : {}) }, [`Guide ${a.topic}.`, ...notes].join('\n'));
     } catch (e) {
       return err(e.message, 'ev_rules_portugal', topics());

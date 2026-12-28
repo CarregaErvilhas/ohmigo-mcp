@@ -198,6 +198,8 @@ export const getGuide = topic => {
   return { topic, content: text };
 };
 
+export const hasFacts = topic => load().facts.has(topic);
+
 // Every word of the query must appear (any order). Entries not started yet are
 // left out; ended ones stay, flagged, because the history is the point of some
 // topics (past incentive editions).

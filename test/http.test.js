@@ -148,6 +148,16 @@ test('http: car specifications come with their market, and the notes in the lang
   assert.match(none.notes.join(' '), /list of models/);
 });
 
+test('http: a guide asked for with a query comes whole, and says where the query works', async () => {
+  const ask = async args => (await call('ev_rules_portugal', { lang: 'pt', ...args }));
+  const [plain, withQuery] = [await ask({ topic: 'incentivos' }), await ask({ topic: 'incentivos', query: 'carro' })];
+  assert.ok(!withQuery.isError);
+  assert.equal(withQuery.structuredContent.content, plain.structuredContent.content);
+  assert.match(withQuery.structuredContent.notes.join(' '), /incentives, vehicles/);
+  assert.equal(plain.structuredContent.notes, undefined);
+  assert.ok((await ask({ topic: 'nada', query: 'carro' })).isError);
+});
+
 test('http: the vehicle summary counts what the answer has, in the language asked for', async () => {
   for (const [args, words] of [
     [{ query: 'zoe', lang: 'pt' }, ['versões.', 'modelos, por marca.']],
