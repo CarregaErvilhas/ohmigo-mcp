@@ -145,13 +145,14 @@ export function getVehicles(query, all = loadCars(), now = new Date()) {
   const words = carWords(query);
   if (!words.length) return { models: modelsByBrand(all) };
   const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v, now.getUTCFullYear())).map(v => ({ car, v })));
+  const year = yearNotRead(words, found);
+  const yearUnknown = year ? { yearUnknown: year } : {};
   if (found.length > VEHICLES_MAX && new Set(found.map(f => f.car)).size > 1)
-    return { tooMany: found.length, models: modelsByBrand([...new Set(found.map(f => f.car))]) };
-  const yearUnknown = yearNotRead(words, found);
+    return { tooMany: found.length, ...yearUnknown, models: modelsByBrand([...new Set(found.map(f => f.car))]) };
   found.sort((a, b) => (b.v.market === 'PT') - (a.v.market === 'PT') || b.v.years.from - a.v.years.from);
   return {
     ...(found.length > VEHICLES_MAX ? { tooMany: found.length } : {}),
-    ...(yearUnknown ? { yearUnknown } : {}),
+    ...yearUnknown,
     vehicles: found.slice(0, VEHICLES_MAX).map(({ car, v: { id, name, sources, ...rest } }) => ({
       brand: car.brand, model: car.model, category: car.category, version: name, ...rest,
       sources: Object.fromEntries(Object.entries(sources).map(([k, x]) => [k, { name: x.name, url: x.url, market: x.market, checkedAt: x.checkedAt }])),

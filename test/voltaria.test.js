@@ -127,6 +127,9 @@ test('vehicles: a wide search answers with the models, not with a hundred versio
   const wide = getVehicles('2024', many);
   assert.equal(wide.vehicles, undefined);
   assert.deepEqual(wide.models.Kia, ['EV6']);
+  assert.equal(wide.yearUnknown, undefined);
+  const later = getVehicles('2027', many, new Date('2027-03-01'));
+  assert.deepEqual([later.vehicles, later.yearUnknown], [undefined, '2027'], 'a list of models says it too');
   const one = getVehicles('ev6', many);
   assert.deepEqual([one.vehicles.length, one.tooMany], [12, 20]);
 });
