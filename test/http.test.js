@@ -148,6 +148,14 @@ test('http: car specifications come with their market, and the notes in the lang
   assert.match(none.notes.join(' '), /list of models/);
 });
 
+test('http: the vehicle summary counts what the answer has, in the language asked for', async () => {
+  const first = async args => (await call('ev_rules_portugal', { topic: 'vehicles', ...args })).content[0].text.split('\n')[0];
+  assert.match(await first({ query: 'zoe', lang: 'pt' }), /^\d+ versões\.$/);
+  assert.match(await first({ query: 'zoe', lang: 'en' }), /^\d+ versions\.$/);
+  assert.match(await first({ lang: 'pt' }), /^[1-9]\d* modelos, por marca\.$/);
+  assert.match(await first({ query: 'volkswagen', lang: 'en' }), /^[1-9]\d* models, by brand\.$/);
+});
+
 test('http: the catalogue guide says where its tables are here, and the other guides say nothing', async () => {
   const guide = async topic => (await call('ev_rules_portugal', { topic, lang: 'pt' })).structuredContent;
   const { content, notes } = await guide('catalogo-ev');

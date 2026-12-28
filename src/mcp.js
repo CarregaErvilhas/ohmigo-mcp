@@ -1340,7 +1340,9 @@ export function createServer(getDataset, live, usage) {
           ...(found.vehicles?.length === 0 ? [t('note.vehiclesNone')] : []),
           ...(found.vehicles?.some(v => v.market !== 'PT') ? [t('note.vehiclesMarket')] : []),
         ];
-        return ok({ ...found, notes }, [`${found.vehicles?.length ?? 0} versions.`, ...notes].join('\n'));
+        const summary = found.vehicles ? t('note.vehiclesFound', { n: found.vehicles.length })
+          : t('note.vehiclesModels', { n: Object.values(found.models).flat().length });
+        return ok({ ...found, notes }, [summary, ...notes].join('\n'));
       }
       if (a.query) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
       const notes = a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : [];
