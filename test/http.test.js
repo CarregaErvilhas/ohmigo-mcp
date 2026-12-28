@@ -149,11 +149,18 @@ test('http: car specifications come with their market, and the notes in the lang
 });
 
 test('http: the vehicle summary counts what the answer has, in the language asked for', async () => {
-  const first = async args => (await call('ev_rules_portugal', { topic: 'vehicles', ...args })).content[0].text.split('\n')[0];
-  assert.match(await first({ query: 'zoe', lang: 'pt' }), /^\d+ versões\.$/);
-  assert.match(await first({ query: 'zoe', lang: 'en' }), /^\d+ versions\.$/);
-  assert.match(await first({ lang: 'pt' }), /^[1-9]\d* modelos, por marca\.$/);
-  assert.match(await first({ query: 'volkswagen', lang: 'en' }), /^[1-9]\d* models, by brand\.$/);
+  for (const [args, words] of [
+    [{ query: 'zoe', lang: 'pt' }, ['versões.', 'modelos, por marca.']],
+    [{ query: 'zoe', lang: 'en' }, ['versions.', 'models, by brand.']],
+    [{ lang: 'pt' }, ['versões.', 'modelos, por marca.']],
+    [{ query: 'volkswagen', lang: 'en' }, ['versions.', 'models, by brand.']],
+  ]) {
+    const { content, structuredContent: { vehicles, models } } = await call('ev_rules_portugal', { topic: 'vehicles', ...args });
+    assert.equal(!!vehicles, args.query === 'zoe');
+    const n = vehicles ? vehicles.length : Object.values(models).flat().length;
+    assert.ok(n > 1);
+    assert.equal(content[0].text.split('\n')[0], `${n} ${words[vehicles ? 0 : 1]}`);
+  }
 });
 
 test('http: the catalogue guide says where its tables are here, and the other guides say nothing', async () => {
