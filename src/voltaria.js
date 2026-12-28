@@ -42,7 +42,7 @@ export function findGuides(root) {
 export const SERVED = [
   'carregar-em-casa', 'instalacao-eletrica', 'sub-cpe', 'carregamento-publico', 'autonomia',
   'baterias', 'garantias-de-origem', 'incentivos', 'empresas-e-frotas', 'afir', 'afir-nap',
-  'tarifas-de-acesso', 'tecnologia-de-carregamento', 'regime-2010',
+  'tarifas-de-acesso', 'tecnologia-de-carregamento', 'regime-2010', 'catalogo-ev',
 ];
 
 const ALL_GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
@@ -85,6 +85,87 @@ export function descriptionOf(md) {
   try { return v.startsWith('"') ? JSON.parse(v) : v; } catch { return v; }
 }
 
+// Vehicle specifications, one file per model in knowledge/vehicles/<brand>/.
+// Read on first use: most conversations never ask for them.
+let cars = null;
+const loadCars = () => cars ??= readCars(ROOT);
+// Without reading them: the topic list, which is also what an error answers with, must
+// not fail because one of these files is broken.
+const CARS_DIR = new URL('knowledge/vehicles/', ROOT);
+const HAS_CARS = existsSync(CARS_DIR) && readdirSync(CARS_DIR, { withFileTypes: true }).some(d => d.isDirectory());
+export function readCars(root) {
+  const dir = new URL('knowledge/vehicles/', root);
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const brand of readdirSync(dir, { withFileTypes: true })) {
+    if (!brand.isDirectory() || !SAFE.test(brand.name)) continue;
+    for (const f of readdirSync(new URL(`${brand.name}/`, dir)).sort())
+      if (f.endsWith('.json')) out.push(JSON.parse(readFileSync(new URL(`${brand.name}/${f}`, dir), 'utf8')));
+  }
+  return out;
+}
+
+export const VEHICLES = 'vehicles';
+// Its guide sends the assistant to tables in files next to it, which this tool doesn't return.
+export const VEHICLES_GUIDE = 'catalogo-ev';
+const VEHICLES_MAX = 12; // versions in one answer; a long list helps nobody pick
+
+// Letters and numbers written together are one name, whatever separates them there:
+// "id3" and "id.3" find the ID.3, and "ev6" doesn't find an S6 EV. A number is a whole
+// number (the 3 of a Model 3 isn't in "350 km"), and one or two letters are a whole
+// word (the Y of a Model Y isn't in "Hyundai").
+const carWords = query => fold(query).split(/\s+/).flatMap(w => {
+  const parts = w.match(/\p{L}+|\d+/gu);
+  if (!parts) return [];
+  const edge = part => /^\d/.test(part) ? '\\d' : parts.length > 1 || part.length < 3 ? '\\p{L}' : null;
+  const [before, after] = [edge(parts[0]), edge(parts.at(-1))];
+  return [{ w, re: new RegExp(`${before ? `(?<!${before})` : ''}${parts.join('[^\\p{L}\\d]*')}${after ? `(?!${after})` : ''}`, 'u') }];
+});
+
+// Every word must match the brand, model or version ("kia ev6 traseira"). A year
+// matches the versions sold that year too ("leaf 2019"); "2008" is also a Peugeot.
+// No end year means it was still sold when the source was read, so it reaches today
+// and no further; the answer says so (note.vehiclesOpen).
+const YEAR = /^20\d\d$/;
+const nameOf = (car, v) => fold(`${car.brand} ${car.model} ${v.name}`);
+const carMatches = (words, car, v, thisYear) => {
+  const hay = nameOf(car, v);
+  return words.every(({ w, re }) => re.test(hay) || (YEAR.test(w) && v.years.from <= w && (v.years.to ?? thisYear) >= w));
+};
+
+// The year asked for, when it is after the year a version without an end year was
+// read: whether it was sold then is unknown, and the answer says it.
+const yearNotRead = (words, found) => words.find(({ w, re }) => YEAR.test(w) && found.some(({ car, v }) =>
+  v.years.to === null && !re.test(nameOf(car, v)) && Object.values(v.sources).every(s => s.checkedAt.slice(0, 4) < w)))?.w;
+
+// Versions with a Portuguese source first, then the newest. Values stay grouped
+// as in Voltaria, each group with the id of its source, because a version can
+// mix the type approval with an open database.
+export function getVehicles(query, all = loadCars(), now = new Date()) {
+  const words = carWords(query);
+  if (!words.length) return { models: modelsByBrand(all) };
+  const found = all.flatMap(car => car.versions.filter(v => carMatches(words, car, v, now.getUTCFullYear())).map(v => ({ car, v })));
+  const year = yearNotRead(words, found);
+  const yearUnknown = year ? { yearUnknown: year } : {};
+  if (found.length > VEHICLES_MAX && new Set(found.map(f => f.car)).size > 1)
+    return { tooMany: found.length, ...yearUnknown, models: modelsByBrand([...new Set(found.map(f => f.car))]) };
+  found.sort((a, b) => (b.v.market === 'PT') - (a.v.market === 'PT') || b.v.years.from - a.v.years.from);
+  return {
+    ...(found.length > VEHICLES_MAX ? { tooMany: found.length } : {}),
+    ...yearUnknown,
+    vehicles: found.slice(0, VEHICLES_MAX).map(({ car, v: { id, name, sources, ...rest } }) => ({
+      brand: car.brand, model: car.model, category: car.category, version: name, ...rest,
+      sources: Object.fromEntries(Object.entries(sources).map(([k, x]) => [k, { name: x.name, url: x.url, market: x.market, checkedAt: x.checkedAt }])),
+    })),
+  };
+}
+
+const modelsByBrand = all => {
+  const out = {};
+  for (const car of all) (out[car.brand] ??= []).push(car.model);
+  return out;
+};
+
 let cache = null;
 function load() {
   if (cache) return cache;
@@ -105,7 +186,7 @@ export const topics = () => {
   const { guides, facts } = load();
   return {
     guides: [...guides].sort(([a], [b]) => a.localeCompare(b)).map(([topic, md]) => ({ topic, area: GUIDES.get(topic).area, description: descriptionOf(md) })),
-    facts: [...facts.keys()].sort(),
+    facts: [...facts.keys(), ...(HAS_CARS ? [VEHICLES] : [])].sort(),
   };
 };
 
@@ -116,6 +197,8 @@ export const getGuide = topic => {
   if (text === undefined) throw new Error(`Unknown guide "${topic}".`);
   return { topic, content: text };
 };
+
+export const hasFacts = topic => load().facts.has(topic);
 
 // Every word of the query must appear (any order). Entries not started yet are
 // left out; ended ones stay, flagged, because the history is the point of some

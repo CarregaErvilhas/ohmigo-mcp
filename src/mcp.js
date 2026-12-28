@@ -41,7 +41,7 @@ import { LIMITS } from '../cabosolto/volta.js';
 import { photoTrip } from './trip.js';
 import { REPO_URL, VERSION } from './version.js';
 import { viewHtml } from './view.js';
-import { getFacts, getGuide, SKILLS, topics, VOLTARIA_AVAILABLE } from './voltaria.js';
+import { getFacts, getGuide, getVehicles, hasFacts, SKILLS, topics, VEHICLES, VEHICLES_GUIDE, VOLTARIA_AVAILABLE } from './voltaria.js';
 
 const VIEW_URI = 'ui://ohmigo/results.html';
 
@@ -1321,7 +1321,7 @@ export function createServer(getDataset, live, usage) {
   // Code's tool search) show only the name until the tool is loaded.
   if (VOLTARIA_AVAILABLE) server.registerTool('ev_rules_portugal', {
     title: 'EV knowledge base (Portugal)',
-    description: 'Portugal EV rules and know-how (pt-PT), not prices, more current than memory, on: plugs and sockets (CEE, Schuko, Type 2), wallbox vs socket, charging at home, condo or office, electrical installation (breaker, RCD, cable), what a condo can refuse, grants and tax, company cars, battery care, range, public charging and payment, MOBI.E, DL 93/2025, sub-CPE, AFIR/NAP. In pt: condomínio, garagem, tomada, carregador, instalação, apoios, IVA. No topic: list topics. Topic: its guide. Topic + query: dated facts. For the cost of a charge use estimate_charging_cost.',
+    description: 'Portugal EV rules and know-how, not prices, more current than memory, on: plugs (CEE, Schuko, Type 2), wallbox, charging at home, condo or office, installation (breaker, RCD, cable), what a condo can refuse, grants and tax, company cars, battery care, public charging, MOBI.E, DL 93/2025, sub-CPE, AFIR/NAP. In pt: condomínio, garagem, tomada, carregador, apoios, IVA. No topic: list topics. Topic: its guide. Topic + query: dated facts. Car specs, new/used (range, battery, size, towing): topic "vehicles" + query brand model year. Cost of a charge: estimate_charging_cost.',
     inputSchema: z.object({
       topic: z.string().max(60).optional(),
       query: z.string().max(100).optional().describe('Words all present in a fact'),
@@ -1329,11 +1329,30 @@ export function createServer(getDataset, live, usage) {
     }),
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }, async (a, ctx) => {
-    const lang = langOf(a, ctx);
+    const lang = langOf(a, ctx), t = translator(lang);
     try {
       if (!a.topic) return ok(topics(), 'Voltaria topics.');
-      if (a.query) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
-      return ok(getGuide(a.topic), `Guide ${a.topic}.`);
+      if (a.topic === VEHICLES) {
+        const found = getVehicles(a.query);
+        const notes = [
+          ...(found.tooMany ? [t('note.vehiclesMany', { n: found.tooMany })] : []),
+          ...(found.vehicles?.length ? [t('note.vehiclesMissing')] : []),
+          ...(found.vehicles?.length === 0 ? [t('note.vehiclesNone')] : []),
+          ...(found.vehicles?.some(v => v.market !== 'PT') ? [t('note.vehiclesMarket')] : []),
+          ...(found.vehicles?.some(v => v.years.to === null) ? [t('note.vehiclesOpen')] : []),
+          ...(found.yearUnknown ? [t('note.vehiclesYearUnknown', { year: found.yearUnknown })] : []),
+        ];
+        const summary = found.vehicles ? t('note.vehiclesFound', { n: found.vehicles.length })
+          : t('note.vehiclesModels', { n: Object.values(found.models).flat().length });
+        return ok({ ...found, notes }, [summary, ...notes].join('\n'));
+      }
+      if (a.query && hasFacts(a.topic)) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
+      // A query with a guide is an assistant that wants that subject: it gets the guide, not an error.
+      const notes = [
+        ...(a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : []),
+        ...(a.query ? [t('note.guideWhole', { facts: topics().facts.join(', ') })] : []),
+      ];
+      return ok({ ...getGuide(a.topic), ...(notes.length ? { notes } : {}) }, [`Guide ${a.topic}.`, ...notes].join('\n'));
     } catch (e) {
       return err(e.message, 'ev_rules_portugal', topics());
     }

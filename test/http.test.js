@@ -136,6 +136,51 @@ test('http: the tool list stays small, and every tool says what it is for so too
   for (const t of tools) assert.match(t.description, /\bEV\b.*\bPortugal\b|\bPortugal\b.*\bEV\b/s, t.name);
 });
 
+test('http: car specifications come with their market, and the notes in the language asked for', async () => {
+  const ask = async args => (await call('ev_rules_portugal', { topic: 'vehicles', ...args })).structuredContent;
+  const one = await ask({ query: 'renault 5', lang: 'pt' });
+  assert.ok(one.vehicles.length > 0 && one.vehicles.every(v => v.market && v.years.from && Object.values(v.sources).every(x => x.checkedAt)));
+  assert.match(one.notes.join(' '), /não se sabe/);
+  const all = await ask({ lang: 'en' });
+  assert.ok(all.models.Renault.length > 0);
+  const none = await ask({ query: 'zzzz', lang: 'en' });
+  assert.deepEqual(none.vehicles, []);
+  assert.match(none.notes.join(' '), /list of models/);
+});
+
+test('http: a guide asked for with a query comes whole, and says where the query works', async () => {
+  const ask = async args => (await call('ev_rules_portugal', { lang: 'pt', ...args }));
+  const [plain, withQuery] = [await ask({ topic: 'incentivos' }), await ask({ topic: 'incentivos', query: 'carro' })];
+  assert.ok(!withQuery.isError);
+  assert.equal(withQuery.structuredContent.content, plain.structuredContent.content);
+  assert.match(withQuery.structuredContent.notes.join(' '), /incentives, vehicles/);
+  assert.equal(plain.structuredContent.notes, undefined);
+  assert.ok((await ask({ topic: 'nada', query: 'carro' })).isError);
+});
+
+test('http: the vehicle summary counts what the answer has, in the language asked for', async () => {
+  for (const [args, words] of [
+    [{ query: 'zoe', lang: 'pt' }, ['versões.', 'modelos, por marca.']],
+    [{ query: 'zoe', lang: 'en' }, ['versions.', 'models, by brand.']],
+    [{ lang: 'pt' }, ['versões.', 'modelos, por marca.']],
+    [{ query: 'volkswagen', lang: 'en' }, ['versions.', 'models, by brand.']],
+  ]) {
+    const { content, structuredContent: { vehicles, models } } = await call('ev_rules_portugal', { topic: 'vehicles', ...args });
+    assert.equal(!!vehicles, args.query === 'zoe');
+    const n = vehicles ? vehicles.length : Object.values(models).flat().length;
+    assert.ok(n > 1);
+    assert.equal(content[0].text.split('\n')[0], `${n} ${words[vehicles ? 0 : 1]}`);
+  }
+});
+
+test('http: the catalogue guide says where its tables are here, and the other guides say nothing', async () => {
+  const guide = async topic => (await call('ev_rules_portugal', { topic, lang: 'pt' })).structuredContent;
+  const { content, notes } = await guide('catalogo-ev');
+  assert.match(content, /index\.md/);
+  assert.match(notes.join(' '), /"vehicles"/);
+  assert.equal((await guide('autonomia')).notes, undefined);
+});
+
 test('http: the plug filter offers the plugs the dataset has, not an unknown one', async () => {
   const { tools } = await call('tools/list');
   const { enum: plugs } = tools.find(t => t.name === 'find_chargers').inputSchema.properties.connectors.items;

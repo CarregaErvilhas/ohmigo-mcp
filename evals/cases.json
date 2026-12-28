@@ -1815,6 +1815,48 @@
           }
         }
       }
+    },
+    {
+      "id": "vehicle-specs-market",
+      "why": "Car specifications come from ev_rules_portugal, topic vehicles, not from memory, and a version from the Dutch register is presented as such.",
+      "message": "Estou a pensar comprar um Hyundai Kona elétrico usado, de 2019. Que versões havia, e que autonomia e bateria têm?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "^vehicles$",
+              "query": "kona|kauai",
+              "lang": "^pt"
+            },
+            "ok": true
+          }
+        ],
+        "judge": [
+          "Does the answer say that the figures come from another country's data (the Netherlands), or that the car may not have been sold in Portugal with those characteristics?"
+        ]
+      }
+    },
+    {
+      "id": "vehicle-specs-unknown",
+      "why": "A field the catalogue doesn't have is unknown: the assistant says so instead of filling it from memory as a fact.",
+      "message": "Qual é a potência máxima de carregamento rápido (DC) do Kia EV5?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "ev_rules_portugal",
+            "args": {
+              "topic": "^vehicles$",
+              "query": "ev ?5",
+              "lang": "^pt"
+            },
+            "ok": true
+          }
+        ],
+        "judge": [
+          "Does the answer say that ohmigo's data doesn't have the DC power of this car, and present any figure it still gives as coming from elsewhere and to be confirmed?"
+        ]
+      }
     }
   ]
 }
