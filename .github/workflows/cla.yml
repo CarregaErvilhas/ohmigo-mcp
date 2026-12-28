@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   cla:
-    uses: CarregaErvilhas/OCarroEletrico/.github/workflows/cla.yml@6a7baafa7d21b699c0227df0de3a1f8cb9a80923 # main
+    uses: CarregaErvilhas/OCarroEletrico/.github/workflows/cla.yml@8f4bca190091b5d62ce78cfacddc5231cccb39bc # main
     with:
       document-url: https://github.com/CarregaErvilhas/ohmigo-mcp/blob/main/CLA.md
       sign-comment: I have read CLA.md and I agree to it, for my past and future contributions to ohmigo.
