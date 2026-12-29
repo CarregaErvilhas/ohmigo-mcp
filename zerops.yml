@@ -8,9 +8,9 @@
 zerops:
   - setup: mcp
     build:
-      base: nodejs@24
+      base: alpine/nodejs@24
       buildCommands:
-        - npm ci --omit=dev
+        - npm ci --omit=dev --ignore-scripts
         # Zerops has no variable for the commit, so keep it in a file for
         # /healthz (src/version.js). No .git in the build: no file, commit null.
         - git rev-parse HEAD > src/commit.txt 2>/dev/null || rm -f src/commit.txt
@@ -19,8 +19,13 @@ zerops:
         - ui
         - site
         - offers
-        - voltaria
-        - brand
+        - voltaria/skills
+        - voltaria/knowledge
+        - brand/fonts
+        - brand/grupo
+        - brand/group.json
+        - brand/vizinho.js
+        - brand/vizinho.css
         - cabosolto
         - node_modules
         - package.json

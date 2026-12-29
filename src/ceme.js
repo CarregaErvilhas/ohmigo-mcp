@@ -18,6 +18,9 @@ import { QUARTER_MS } from './profile.js';
 
 const BASE = (process.env.CEME_API_URL || 'https://ceme.ocarroeletrico.com').replace(/\/$/, '');
 const KEY = process.env.CEME_API_KEY || null;
+if (!KEY && process.env.NODE_ENV === 'production') {
+  console.warn('[ohmigo] CEME_API_KEY is not set in production; falling back to anonymous rate-limited ceme-v2 sessions');
+}
 export const TTL_MS = 5 * 60_000;
 
 let session = null; // { token, until }
@@ -88,6 +91,7 @@ const breaker = { failures: 0, until: 0 };
 const inFuture = t => (t > Date.now() ? new Date(t).toISOString() : null);
 export const cemeHealth = () => ({
   failures: breaker.failures, openUntil: inFuture(breaker.until), rateLimitedUntil: inFuture(quotaUntil),
+  cemeApiKeyConfigured: Boolean(process.env.CEME_API_KEY),
   cache: { entries: cache.size, bytes: cacheBytes },
 });
 
@@ -136,7 +140,13 @@ function authHeaders() {
         await r.body?.cancel?.().catch(() => {});
         throw new Error(`ceme-v2 session: HTTP ${r.status}`);
       }
-      const { token, expires_in } = await r.json();
+      const text = await readCapped(r, 4096);
+      let body;
+      try { body = JSON.parse(text); } catch { throw new Error('ceme-v2 session: invalid JSON'); }
+      const { token, expires_in } = body ?? {};
+      if (typeof token !== 'string' || token.length === 0 || !Number.isFinite(expires_in) || expires_in <= 60) {
+        throw new Error('ceme-v2 session: invalid response');
+      }
       session = { token, until: Date.now() + (expires_in - 60) * 1000 };
       return { authorization: `Bearer ${token}` };
     })

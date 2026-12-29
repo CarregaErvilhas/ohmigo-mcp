@@ -952,7 +952,8 @@ export function createServer(getDataset, live, usage) {
       if (q && !fold(name).includes(q)) continue;
       if (!forAudiences(t, audiences)) continue;
       // ceme-v2's valid_to is exclusive (the day the campaign is gone).
-      const until = t.version?.valid_to ? new Date(Date.parse(t.version.valid_to) - 864e5).toISOString().slice(0, 10) : null;
+      const validToMs = t.version?.valid_to ? Date.parse(t.version.valid_to) : NaN;
+      const until = Number.isFinite(validToMs) ? new Date(validToMs - 864e5).toISOString().slice(0, 10) : null;
       if (!seen.has(key)) seen.set(key, { tariff_id: t.id, ceme: t.ceme_name ?? t.ceme, name: t.name, kind: t.kind, schedule: t.schedule, cycle: t.cycle, requiresOtherContract: !!t.bundle && !t.audience,
         ...(t.audience && { audience: t.audience }), ...(t.new_customers && { newCustomersOnly: true }), ...(until && { until }) });
     }

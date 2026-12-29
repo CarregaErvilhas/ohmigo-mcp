@@ -39,7 +39,7 @@ jobs:
           HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
         run: |
           [ "$HAS_KEY" = true ] || { echo "::error::No ANTHROPIC_API_KEY secret, so the evals didn't run (evals/README.md, In CI)."; exit 1; }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Pinned by hand: Dependabot doesn't see a global install.
       - run: npm install -g @anthropic-ai/claude-code@2.1.331
       # Only the cases that read Voltaria: a bump changes nothing else, and the
