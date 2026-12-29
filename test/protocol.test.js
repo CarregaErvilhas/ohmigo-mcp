@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL } from '../src/mcp.js';
 
 const VERSION = '2026-07-28';
 const META = {
@@ -78,7 +79,7 @@ test('protocol: server/discover says what the server is, with no initialize', as
   const { status, reply } = await post('server/discover');
   assert.equal(status, 200);
   assert.ok(reply.result.supportedVersions.includes(VERSION));
-  assert.match(reply.result.instructions, /EV charging in Portugal/);
+  assert.match(reply.result.instructions, /EVs and energy in Portugal/);
   assert.ok(reply.result.capabilities.tools);
 });
 
@@ -90,6 +91,27 @@ test('protocol: both versions get the same tools and the same prices', async () 
   const [c, d] = await Promise.all([post('tools/call', call), post('tools/call', call, old)]);
   assert.ok(c.reply.result.structuredContent.results[0].best.total > 0);
   assert.deepEqual(c.reply.result.structuredContent.results, d.reply.result.structuredContent.results);
+});
+
+// Plugins already installed, and Claude's directory, call the knowledge tool by its old name.
+test('protocol: the old name of the knowledge tool works in both versions, unlisted', async () => {
+  const { reply: { result: { tools } } } = await post('tools/list');
+  assert.ok(tools.some(t => t.name === KNOWLEDGE_TOOL));
+  assert.ok(!tools.some(t => t.name === OLD_KNOWLEDGE_TOOL));
+  const args = { topic: 'autonomia', lang: 'pt' };
+  const answers = [];
+  for (const name of [KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL])
+    for (const how of [undefined, old]) answers.push((await post('tools/call', { name, arguments: args }, how)).reply.result?.structuredContent);
+  assert.ok(answers[0].content.length > 0);
+  for (const a of answers) assert.deepEqual(a, answers[0]);
+});
+
+test('protocol: a header that names another tool is still refused, whichever name is old', async () => {
+  for (const [name, header] of [[OLD_KNOWLEDGE_TOOL, 'find_chargers'], ['find_chargers', OLD_KNOWLEDGE_TOOL]]) {
+    const { status, reply } = await post('tools/call', { name, arguments: {} }, { headers: { 'mcp-name': header } });
+    assert.equal(status, 400);
+    assert.ok(reply.error);
+  }
 });
 
 test('protocol: a version we do not speak is refused with the ones we do', async () => {

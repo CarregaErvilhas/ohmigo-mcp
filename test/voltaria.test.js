@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { descriptionOf, findGuides, getFacts, getGuide, getVehicles, readCars, SERVED, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
+import { AS_SKILLS, descriptionOf, findGuides, findTopics, getFacts, getGuide, getVehicles, readCars, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
 
 const skip = !VOLTARIA_AVAILABLE && 'voltaria/ submodule not checked out';
 
@@ -37,10 +37,26 @@ test('voltaria: guides are found by name, in area folders or not', t => {
   assert.throws(find, /two guides named "nested"/);
 });
 
-// A guide renamed or removed in Voltaria would otherwise vanish from ohmigo unnoticed.
-test('voltaria: serves the electric mobility guides, and only those', { skip }, () => {
-  assert.deepEqual(topics().guides.map(g => g.topic).sort(), [...SERVED].sort());
-  assert.throws(() => getGuide('bateria-em-casa'), /not served here.*voltaria\.ocarroeletrico\.com/);
+test('voltaria: serves every guide', { skip }, () => {
+  const all = [...findGuides(new URL('../voltaria/', import.meta.url)).keys()].sort();
+  assert.deepEqual(topics().guides.map(g => g.topic).sort(), all);
+  assert.ok(getGuide('bateria-em-casa').content.length > 0);
+});
+
+// Voltaria's own eval questions say which guide answers each. The floors are a little
+// under what the search gets today: a guide that nobody finds is as good as missing.
+test('voltaria: the search finds the guide for a question', { skip }, () => {
+  const { questions } = JSON.parse(readFileSync(new URL('../voltaria/evals/questions.json', import.meta.url), 'utf8'));
+  const share = n => questions.filter(q => findTopics(q.question).slice(0, n).some(m => q.skills.includes(m.topic))).length / questions.length;
+  assert.ok(share(1) >= 0.75, `first: ${share(1)}`);
+  assert.ok(share(3) >= 0.92, `first three: ${share(3)}`);
+});
+
+test('voltaria: a search answers with few topics, each with its area and one sentence', { skip }, () => {
+  const found = findTopics('BATERIA para guardar a energia dos paineis');
+  assert.ok(found.length > 0 && found.length <= 4);
+  for (const m of found) assert.ok(m.area && m.about.length > 20 && m.about.length <= 160, m.topic);
+  for (const nothing of ['', 'a', 'de', '???', 'zzzz']) assert.deepEqual(findTopics(nothing), []);
 });
 
 test('voltaria: every listed guide loads', { skip }, () => {
@@ -160,9 +176,12 @@ test('voltaria: descriptionOf reads quoted and plain frontmatter, and nothing el
 // A rename here doesn't reach them: they once named get_facts, which never
 // existed, with a facts topic that didn't either. Tool names come from the
 // registrations in src/mcp.js; topics from what is on disk.
-test('voltaria: the tools and topics the guides name in "no ohmigo" asides exist', { skip }, () => {
+test('voltaria: the tools and topics the guides name in "no ohmigo" asides exist', { skip }, async () => {
+  // Here, not at the top: mcp.js needs the other submodules, and this file must load without them.
+  const { KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL } = await import('../src/mcp.js');
   const src = readFileSync(new URL('../src/mcp.js', import.meta.url), 'utf8');
-  const tools = new Set([...src.matchAll(/(?:registerTool\(|registerAppTool\(server, )'([a-z_]+)'/g)].map(m => m[1]));
+  // The old name too, while the guides move to the new one: server.js still takes it.
+  const tools = new Set([KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL, ...[...src.matchAll(/(?:registerTool\(|registerAppTool\(server, )'([a-z_]+)'/g)].map(m => m[1])]);
   const { guides, facts } = topics();
   const known = new Set([...facts, ...guides.map(g => g.topic)]);
   for (const { topic } of guides) {
@@ -175,7 +194,8 @@ test('voltaria: the tools and topics the guides name in "no ohmigo" asides exist
 
 // The guides as MCP skills (SEP-2640): what a client that supports the
 // extension sees, over an in-memory pair, no HTTP.
-test('voltaria: every guide is served as a skill whose SKILL.md matches its digest', { skip }, async () => {
+// A guide renamed or removed in Voltaria would otherwise vanish from the skills unnoticed.
+test('voltaria: the electric mobility guides are served as skills, and each SKILL.md matches its digest', { skip }, async () => {
   const { createHash } = await import('node:crypto');
   const { InMemoryTransport } = await import('@modelcontextprotocol/server');
   const { Dataset } = await import('../src/data.js');
@@ -195,7 +215,7 @@ test('voltaria: every guide is served as a skill whose SKILL.md matches its dige
   assert.ok(init.result.capabilities.extensions?.['io.modelcontextprotocol/skills'], 'skills extension not declared');
 
   const { result } = await rpc('skills/list');
-  const names = topics().guides.map(g => g.topic);
+  const names = [...AS_SKILLS].sort();
   assert.deepEqual(result.skills.map(s => s.frontmatter.name).sort(), names);
   for (const s of result.skills) {
     assert.equal(s.uri, `skill://voltaria/${s.frontmatter.name}/SKILL.md`);
