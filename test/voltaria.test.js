@@ -6,7 +6,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL } from '../src/mcp.js';
 import { AS_SKILLS, descriptionOf, findGuides, findTopics, getFacts, getGuide, getVehicles, readCars, topics, VOLTARIA_AVAILABLE } from '../src/voltaria.js';
 
 const skip = !VOLTARIA_AVAILABLE && 'voltaria/ submodule not checked out';
@@ -177,7 +176,9 @@ test('voltaria: descriptionOf reads quoted and plain frontmatter, and nothing el
 // A rename here doesn't reach them: they once named get_facts, which never
 // existed, with a facts topic that didn't either. Tool names come from the
 // registrations in src/mcp.js; topics from what is on disk.
-test('voltaria: the tools and topics the guides name in "no ohmigo" asides exist', { skip }, () => {
+test('voltaria: the tools and topics the guides name in "no ohmigo" asides exist', { skip }, async () => {
+  // Here, not at the top: mcp.js needs the other submodules, and this file must load without them.
+  const { KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL } = await import('../src/mcp.js');
   const src = readFileSync(new URL('../src/mcp.js', import.meta.url), 'utf8');
   // The old name too, while the guides move to the new one: server.js still takes it.
   const tools = new Set([KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL, ...[...src.matchAll(/(?:registerTool\(|registerAppTool\(server, )'([a-z_]+)'/g)].map(m => m[1])]);

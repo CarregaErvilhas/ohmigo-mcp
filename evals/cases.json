@@ -1369,7 +1369,7 @@
           {
             "tool": "energy_ev_rules_portugal",
             "args": {
-              "topic": "incentivos",
+              "topic": "^(incentivos)$",
               "lang": "^pt"
             },
             "ok": true
@@ -1394,7 +1394,7 @@
           {
             "tool": "energy_ev_rules_portugal",
             "args": {
-              "topic": "carregar-em-casa|instalacao-eletrica"
+              "topic": "^(carregar-em-casa|instalacao-eletrica)$"
             },
             "ok": true
           }
@@ -1415,7 +1415,7 @@
           {
             "tool": "energy_ev_rules_portugal",
             "args": {
-              "topic": "carregar-em-casa|instalacao-eletrica|carregamento-publico"
+              "topic": "^(carregar-em-casa|instalacao-eletrica|carregamento-publico)$"
             },
             "ok": true
           }
@@ -1436,7 +1436,7 @@
           {
             "tool": "energy_ev_rules_portugal",
             "args": {
-              "topic": "carregar-em-casa|regime-2010"
+              "topic": "^(carregar-em-casa|regime-2010)$"
             },
             "ok": true
           }
@@ -1457,7 +1457,7 @@
           {
             "tool": "energy_ev_rules_portugal",
             "args": {
-              "topic": "licenciamento-de-paineis|paineis-solares|instalar-paineis"
+              "topic": "^(licenciamento-de-paineis|paineis-solares|instalar-paineis)$"
             },
             "ok": true
           }

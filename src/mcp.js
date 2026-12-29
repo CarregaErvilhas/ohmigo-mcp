@@ -1340,9 +1340,10 @@ export function createServer(getDataset, live, usage) {
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }, async (a, ctx) => {
     const lang = langOf(a, ctx), t = translator(lang);
+    const topic = a.topic?.trim().toLowerCase(); // topic names are lower case
     try {
-      if (!a.topic && !a.query?.trim()) return ok(topicNames(), 'Voltaria topics.');
-      if (a.topic === VEHICLES) {
+      if (!topic && !a.query?.trim()) return ok(topicNames(), 'Voltaria topics.');
+      if (topic === VEHICLES) {
         const found = getVehicles(a.query);
         const notes = [
           ...(found.tooMany ? [t('note.vehiclesMany', { n: found.tooMany })] : []),
@@ -1356,20 +1357,20 @@ export function createServer(getDataset, live, usage) {
           : t('note.vehiclesModels', { n: Object.values(found.models).flat().length });
         return ok({ ...found, notes }, [summary, ...notes].join('\n'));
       }
-      if (a.query && hasFacts(a.topic)) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
+      if (a.query && hasFacts(topic)) { const facts = getFacts(topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${topic}.`); }
       // No topic, or one that doesn't exist: the assistant is looking for one. A facts topic
       // with no query lands here too, and is told what was missing.
-      if (!hasGuide(a.topic)) {
-        const matches = findTopics([a.topic, a.query].filter(Boolean).join(' '));
-        const notes = [...(hasFacts(a.topic) ? [t('note.factsQuery', { topic: a.topic })] : []), t('note.topicsFound')];
+      if (!hasGuide(topic)) {
+        const matches = findTopics([topic, a.query].filter(Boolean).join(' '));
+        const notes = [...(hasFacts(topic) ? [t('note.factsQuery', { topic })] : []), t('note.topicsFound')];
         return ok({ matches, notes }, notes.join('\n'));
       }
       // A query with a guide is an assistant that wants that subject: it gets the guide, not an error.
       const notes = [
-        ...(a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : []),
+        ...(topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : []),
         ...(a.query ? [t('note.guideWhole', { facts: topicNames().facts.join(', ') })] : []),
       ];
-      return ok({ ...getGuide(a.topic), ...(notes.length ? { notes } : {}) }, [`Guide ${a.topic}.`, ...notes].join('\n'));
+      return ok({ ...getGuide(topic), ...(notes.length ? { notes } : {}) }, [`Guide ${topic}.`, ...notes].join('\n'));
     } catch (e) {
       return err(e.message, KNOWLEDGE_TOOL, topicNames());
     }

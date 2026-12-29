@@ -165,6 +165,8 @@ test('http: the knowledge tool finds topics by subject, and gives the names when
   // An invented topic is a search, with the query's words too.
   const invented = (await ask({ topic: 'heat-pump', query: 'bomba de calor' })).structuredContent.matches;
   assert.ok(invented.some(m => m.topic === 'bombas-de-calor'));
+  // A topic's name opens it however it is written.
+  assert.ok((await ask({ topic: ' Paineis-Solares ' })).structuredContent.content.length > 0);
   const none = await ask({ query: 'zzzz' });
   assert.ok(!none.isError);
   assert.deepEqual(none.structuredContent.matches, []);
