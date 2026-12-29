@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "ohmigo",
         "shortDescription": "EV charging costs in Portugal",
-        "longDescription": "ohmigo prices every public EV charger in Portugal published on the National Access Point (NAP): the MOBI.E network and the ones outside it (Tesla, Continente and others).\n\nAsk where to charge and ohmigo gives the total cost and duration of the session for your car, at each charger, for every way you could pay there: your CEME card or app, a bank card at the charger, or the operator's own app or subscription. It accounts for the energy price (network access tariff, taxes and VAT), the operator's fee, the time of day, and whether the charger is free right now. Results show as an inline view.\n\nIt also answers questions about charging in Portugal: at home and in condominiums, electrical installation, plugs, grants and tax, fleets and batteries, current with Portuguese law (DL 93/2025).\n\nohmigo is read-only and keeps nothing linked to you: no accounts, no cookies, no user database. Prices are estimates; the charger's price on the day prevails. Answers in Portuguese or English.",
+        "longDescription": "ohmigo prices every public EV charger in Portugal published on the National Access Point (NAP): the MOBI.E network and the ones outside it (Tesla, Continente and others).\n\nAsk where to charge and ohmigo gives the total cost and duration of the session for your car, at each charger, for every way you could pay there: your CEME card or app, a bank card at the charger, or the operator's own app or subscription. It accounts for the energy price (network access tariff, taxes and VAT), the operator's fee, the time of day, and whether the charger is free right now. Results show as an inline view.\n\nIt also answers questions about electric cars and energy in Portugal: charging at home and in condominiums, electrical installation, solar panels, batteries, heating, electricity and gas tariffs, grants and tax, current with Portuguese law.\n\nohmigo is read-only and keeps nothing linked to you: no accounts, no cookies, no user database. Prices are estimates; the charger's price on the day prevails. Answers in Portuguese or English.",
         "developerName": "O Carro Elétrico",
         "category": "Travel",
         "websiteURL": "https://ohmigo.ocarroeletrico.com/en",
@@ -58,7 +58,7 @@
             {
               "description": "A rule question, not a price",
               "prompt": "Can my condominium refuse to let me install a wallbox in my garage space in Portugal?",
-              "tools_triggered": ["ev_rules_portugal"],
+              "tools_triggered": ["energy_ev_rules_portugal"],
               "expected_behavior": "Answers from the condominium/home charging guide, citing current Portuguese law (DL 93/2025), and when a condominium can or cannot refuse."
             }
           ],

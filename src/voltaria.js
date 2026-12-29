@@ -1,4 +1,4 @@
-// Voltaria knowledge base (pt-PT EV guides and dated facts), read from the
+// Voltaria knowledge base (pt-PT guides on energy and electric cars, and dated facts), read from the
 // `voltaria/` git submodule. Content is static per deploy, so it is read once
 // and cached; topics are checked against what is on disk, never joined into a
 // path from user input.
@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SkillsExtension } from '@modelcontextprotocol/server/ext/skills';
 import { nodeSkillFiles } from '@modelcontextprotocol/server/ext/skills/node';
+import { guideSearch } from './guide-search.js';
 import { fold } from './text.js';
 
 const ROOT = new URL('../voltaria/', import.meta.url);
@@ -33,20 +34,18 @@ export function findGuides(root) {
   return found;
 }
 
-// The guides ohmigo serves. Voltaria also covers solar, storage, heating and
-// other home energy; ohmigo keeps to electric mobility, like ocarroeletrico.com
-// (GROUPS in its scripts/oce.py), plus the revoked regime, which an assistant
-// needs to correct answers based on it. A new Voltaria guide stays out until it
-// is added here. The dated facts are not cut: they only come up when a query
-// matches, and an empty answer about a grant that exists would read as "none".
-export const SERVED = [
+// Every guide is a topic of the knowledge tool: a new one in Voltaria is served
+// with no change here.
+const GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
+
+// The guides that are also MCP skills: the electric mobility ones. A client that
+// supports skills puts the description of each one in every conversation, used or
+// not, so this list doesn't grow with Voltaria. The other guides are in the tool.
+export const AS_SKILLS = [
   'carregar-em-casa', 'instalacao-eletrica', 'sub-cpe', 'carregamento-publico', 'autonomia',
   'baterias', 'garantias-de-origem', 'incentivos', 'empresas-e-frotas', 'afir', 'afir-nap',
   'tarifas-de-acesso', 'tecnologia-de-carregamento', 'regime-2010', 'catalogo-ev',
 ];
-
-const ALL_GUIDES = VOLTARIA_AVAILABLE ? findGuides(ROOT) : new Map();
-const GUIDES = new Map([...ALL_GUIDES].filter(([topic]) => SERVED.includes(topic)));
 
 // The skills folder as the MCP extension sees it: one folder per topic, with no
 // areas. Its URIs are what clients keep, so they must not change when a guide
@@ -55,20 +54,20 @@ function flatSkillFiles() {
   const files = nodeSkillFiles(fileURLToPath(ROOT));
   const real = path => {
     const [topic, ...rest] = path.split('/');
-    const guide = GUIDES.get(topic);
+    const guide = AS_SKILLS.includes(topic) && GUIDES.get(topic);
     if (!guide) throw new TypeError(`Unknown guide "${topic}".`);
     return [guide.dir.slice(0, -1), ...rest].join('/');
   };
   return {
-    list: async dir => dir ? files.list(real(dir)) : [...GUIDES.keys()].map(name => ({ name, kind: 'directory' })),
+    list: async dir => dir ? files.list(real(dir)) : AS_SKILLS.filter(name => GUIDES.has(name)).map(name => ({ name, kind: 'directory' })),
     read: async path => files.read(real(path)),
   };
 }
 
-// The same guides served as MCP skills (the Skills extension, SEP-2640):
+// Those guides as MCP skills (the Skills extension, SEP-2640):
 // clients that support it list them with skills/list and read each SKILL.md
 // as a resource, `skill://voltaria/<topic>/SKILL.md`. Clients that don't keep
-// using ev_rules_portugal, which also carries the dated facts the skills lack.
+// using the knowledge tool, which also carries the dated facts the skills lack.
 // Built once per deploy (digests of every file), then attached to each
 // per-request server.
 export const SKILLS = VOLTARIA_AVAILABLE
@@ -190,13 +189,30 @@ export const topics = () => {
   };
 };
 
+// Names only: with the descriptions the list would be longer than a guide.
+export const topicNames = () => {
+  const { guides, facts } = topics();
+  return { guides: guides.map(g => g.topic), facts };
+};
+
 export const getGuide = topic => {
   const text = load().guides.get(topic);
-  // Some guides name others by topic, so an assistant may ask for one left out.
-  if (text === undefined && ALL_GUIDES.has(topic)) throw new Error(`Guide "${topic}" is not served here: ohmigo keeps to electric mobility. It is in Voltaria, https://voltaria.ocarroeletrico.com`);
   if (text === undefined) throw new Error(`Unknown guide "${topic}".`);
   return { topic, content: text };
 };
+
+export const hasGuide = topic => load().guides.has(topic);
+
+// The guides that best match a question, for the assistant to pick one. `about` is only
+// the first sentence of the description, enough to choose between a few.
+const MATCHES = 4, ABOUT_MAX = 160;
+const firstSentence = text => text.split(/(?<=[.:;]) /)[0].slice(0, ABOUT_MAX);
+let search = null;
+export function findTopics(query) {
+  const { guides } = load();
+  search ??= guideSearch([...guides].map(([topic, md]) => ({ topic, description: descriptionOf(md), md })));
+  return search(query, MATCHES).map(topic => ({ topic, area: GUIDES.get(topic).area, about: firstSentence(descriptionOf(guides.get(topic))) }));
+}
 
 export const hasFacts = topic => load().facts.has(topic);
 

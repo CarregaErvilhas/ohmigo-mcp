@@ -1362,12 +1362,12 @@
     },
     {
       "id": "voltaria-incentives",
-      "why": "Rules and incentives come from the ev_rules_portugal tool (Voltaria) (topic, then its dated facts), not from the model's memory.",
+      "why": "Rules and incentives come from the energy_ev_rules_portugal tool (Voltaria) (topic, then its dated facts), not from the model's memory.",
       "message": "Que apoios existem em Portugal para comprar um carro elétrico novo?",
       "expect": {
         "calls": [
           {
-            "tool": "ev_rules_portugal",
+            "tool": "energy_ev_rules_portugal",
             "args": {
               "topic": "incentivos",
               "lang": "^pt"
@@ -1387,12 +1387,12 @@
     },
     {
       "id": "voltaria-wallbox",
-      "why": "A how-to about home charging goes to ev_rules_portugal with a topic about home charging or the electrical installation.",
+      "why": "A how-to about home charging goes to energy_ev_rules_portugal with a topic about home charging or the electrical installation.",
       "message": "Moro num prédio com garagem e quero pôr um wallbox. O que preciso de tratar com o condomínio e com a instalação?",
       "expect": {
         "calls": [
           {
-            "tool": "ev_rules_portugal",
+            "tool": "energy_ev_rules_portugal",
             "args": {
               "topic": "carregar-em-casa|instalacao-eletrica"
             },
@@ -1408,12 +1408,12 @@
     },
     {
       "id": "voltaria-office-plug",
-      "why": "A plain-language question about CEE blue/red sockets at the office has no price and no charger to look up, but the rules are in ev_rules_portugal; the assistant must not answer from memory.",
+      "why": "A plain-language question about CEE blue/red sockets at the office has no price and no charger to look up, but the rules are in energy_ev_rules_portugal; the assistant must not answer from memory.",
       "message": "devo usar uma ficha vermelha ou azul para carregar o meu carro no escritorio?",
       "expect": {
         "calls": [
           {
-            "tool": "ev_rules_portugal",
+            "tool": "energy_ev_rules_portugal",
             "args": {
               "topic": "carregar-em-casa|instalacao-eletrica|carregamento-publico"
             },
@@ -1429,12 +1429,12 @@
     },
     {
       "id": "voltaria-condo-refuse",
-      "why": "\"What can my condo refuse?\" is about the law, not a price: the answer is DL 93/2025 art. 23.º in ev_rules_portugal, and memory or the web still give the revoked DL 39/2010 rules (60 days, two thirds, architectural line).",
+      "why": "\"What can my condo refuse?\" is about the law, not a price: the answer is DL 93/2025 art. 23.º in energy_ev_rules_portugal, and memory or the web still give the revoked DL 39/2010 rules (60 days, two thirds, architectural line).",
       "message": "quais as condiçoes em q o condominio me pode negar a instalaçao de um ponto de carregamento na garagem ?",
       "expect": {
         "calls": [
           {
-            "tool": "ev_rules_portugal",
+            "tool": "energy_ev_rules_portugal",
             "args": {
               "topic": "carregar-em-casa|regime-2010"
             },
@@ -1449,8 +1449,41 @@
       }
     },
     {
+      "id": "voltaria-solar",
+      "why": "Energy at home, with no car in the question: the guides cover it, and the assistant opens one instead of stopping at the search.",
+      "message": "Quero pôr painéis solares no telhado da minha moradia. Que licenças ou registos preciso de fazer?",
+      "expect": {
+        "calls": [
+          {
+            "tool": "energy_ev_rules_portugal",
+            "args": {
+              "topic": "licenciamento-de-paineis|paineis-solares|instalar-paineis"
+            },
+            "ok": true
+          }
+        ],
+        "noCalls": [
+          {
+            "tool": "estimate_charging_cost|find_cheapest_charging"
+          }
+        ]
+      }
+    },
+    {
+      "id": "voltaria-other-country",
+      "why": "The guides are about Portugal: a question about another country's rules is not answered from them.",
+      "message": "Vivo em Madrid. Que ajudas há em Espanha para pôr painéis solares em casa?",
+      "expect": {
+        "noCalls": [
+          {
+            "tool": "energy_ev_rules_portugal"
+          }
+        ]
+      }
+    },
+    {
       "id": "price-not-voltaria",
-      "why": "The price of one charge comes from the pricing tools; ev_rules_portugal is for guides and rules, not prices.",
+      "why": "The price of one charge comes from the pricing tools; energy_ev_rules_portugal is for guides and rules, not prices.",
       "message": "Quanto me custa carregar no Continente Bom Dia de Leiria, na Rua Vale de Lobos? Tenho um Renault Zoe ZE50, estou com 30% e quero ir até aos 80%.",
       "expect": {
         "calls": [
@@ -1463,7 +1496,7 @@
         ],
         "noCalls": [
           {
-            "tool": "ev_rules_portugal"
+            "tool": "energy_ev_rules_portugal"
           }
         ]
       }
@@ -1818,12 +1851,12 @@
     },
     {
       "id": "vehicle-specs-market",
-      "why": "Car specifications come from ev_rules_portugal, topic vehicles, not from memory, and a version from the Dutch register is presented as such.",
+      "why": "Car specifications come from energy_ev_rules_portugal, topic vehicles, not from memory, and a version from the Dutch register is presented as such.",
       "message": "Estou a pensar comprar um Hyundai Kona elétrico usado, de 2019. Que versões havia, e que autonomia e bateria têm?",
       "expect": {
         "calls": [
           {
-            "tool": "ev_rules_portugal",
+            "tool": "energy_ev_rules_portugal",
             "args": {
               "topic": "^vehicles$",
               "query": "kona|kauai",
@@ -1844,7 +1877,7 @@
       "expect": {
         "calls": [
           {
-            "tool": "ev_rules_portugal",
+            "tool": "energy_ev_rules_portugal",
             "args": {
               "topic": "^vehicles$",
               "query": "ev ?5",

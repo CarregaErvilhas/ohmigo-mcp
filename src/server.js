@@ -26,7 +26,7 @@ import { Dataset, DatasetRefused } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
 import { LiveStatus } from './live.js';
 import { chargers, dump, forgetDump } from './dump.js';
-import { createServer, QA } from './mcp.js';
+import { createServer, KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL, QA } from './mcp.js';
 import { unknownNetworks } from './promos.js';
 import { SiteUsage } from './usage.js';
 import { DADOS_HTML, FONT_FILES, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL, VIZINHO_FILES } from './site.js';
@@ -385,6 +385,12 @@ async function handle(req, res) {
   if (Array.isArray(body)) return send(res, 400, { jsonrpc: '2.0', error: { code: -32600, message: 'Invalid Request: JSON-RPC batches are not supported' }, id: null });
   // QA mode logs every call, so a tester can see what the client actually sent.
   if (QA) console.log('[ohmigo] qa:', body?.method, body?.params?.name ?? '', JSON.stringify(body?.params?.arguments ?? {}));
+  // The knowledge tool's old name still works, unlisted. Since 2026-07-28 the name comes in a
+  // header too, and the SDK refuses a call where the two differ, so each is changed on its own.
+  if (body?.method === 'tools/call') {
+    if (body.params?.name === OLD_KNOWLEDGE_TOOL) body.params.name = KNOWLEDGE_TOOL;
+    if (req.headers['mcp-name'] === OLD_KNOWLEDGE_TOOL) req.headers['mcp-name'] = KNOWLEDGE_TOOL;
+  }
   return mcp(req, res, body);
 }
 

@@ -106,12 +106,12 @@ const get = target => rawRequest(`GET ${target} HTTP/1.1\r\nHost: x\r\nConnectio
 test('http: every tool is read-only and talks to the outside world', async () => {
   const { tools } = await call('tools/list');
   assert.equal(tools.length, 8);
-  // ev_rules_portugal reads Voltaria's files shipped with the server: nothing open-world about it.
+  // energy_ev_rules_portugal reads Voltaria's files shipped with the server: nothing open-world about it.
   // Both directories read these: Claude's wants a title and readOnlyHint or
   // destructiveHint on every tool, OpenAI's all three hints set explicitly.
   for (const t of tools) {
     assert.ok(t.title, t.name);
-    assert.deepEqual(t.annotations, { readOnlyHint: true, destructiveHint: false, openWorldHint: t.name !== 'ev_rules_portugal' }, t.name);
+    assert.deepEqual(t.annotations, { readOnlyHint: true, destructiveHint: false, openWorldHint: t.name !== 'energy_ev_rules_portugal' }, t.name);
   }
 });
 
@@ -137,7 +137,7 @@ test('http: the tool list stays small, and every tool says what it is for so too
 });
 
 test('http: car specifications come with their market, and the notes in the language asked for', async () => {
-  const ask = async args => (await call('ev_rules_portugal', { topic: 'vehicles', ...args })).structuredContent;
+  const ask = async args => (await call('energy_ev_rules_portugal', { topic: 'vehicles', ...args })).structuredContent;
   const one = await ask({ query: 'renault 5', lang: 'pt' });
   assert.ok(one.vehicles.length > 0 && one.vehicles.every(v => v.market && v.years.from && Object.values(v.sources).every(x => x.checkedAt)));
   assert.match(one.notes.join(' '), /não se sabe/);
@@ -149,13 +149,37 @@ test('http: car specifications come with their market, and the notes in the lang
 });
 
 test('http: a guide asked for with a query comes whole, and says where the query works', async () => {
-  const ask = async args => (await call('ev_rules_portugal', { lang: 'pt', ...args }));
+  const ask = async args => (await call('energy_ev_rules_portugal', { lang: 'pt', ...args }));
   const [plain, withQuery] = [await ask({ topic: 'incentivos' }), await ask({ topic: 'incentivos', query: 'carro' })];
   assert.ok(!withQuery.isError);
   assert.equal(withQuery.structuredContent.content, plain.structuredContent.content);
   assert.match(withQuery.structuredContent.notes.join(' '), /incentives, vehicles/);
   assert.equal(plain.structuredContent.notes, undefined);
-  assert.ok((await ask({ topic: 'nada', query: 'carro' })).isError);
+});
+
+test('http: the knowledge tool finds topics by subject, and gives the names when asked for nothing', async () => {
+  const ask = async args => call('energy_ev_rules_portugal', { lang: 'pt', ...args });
+  const found = (await ask({ query: 'painéis solares no telhado' })).structuredContent;
+  assert.equal(found.matches[0].topic, 'paineis-solares');
+  assert.match(found.notes.join(' '), /Chama outra vez com o tópico/);
+  // An invented topic is a search, with the query's words too.
+  const invented = (await ask({ topic: 'heat-pump', query: 'bomba de calor' })).structuredContent.matches;
+  assert.ok(invented.some(m => m.topic === 'bombas-de-calor'));
+  const none = await ask({ query: 'zzzz' });
+  assert.ok(!none.isError);
+  assert.deepEqual(none.structuredContent.matches, []);
+  for (const args of [{}, { query: '  ' }]) {
+    const { guides, facts } = (await ask(args)).structuredContent;
+    assert.ok(guides.includes('geotermia') && guides.every(g => typeof g === 'string'));
+    assert.deepEqual(facts, ['incentives', 'vehicles']);
+  }
+});
+
+test('http: a facts topic with no query says it needs one', async () => {
+  const { isError, structuredContent: { matches, notes } } = await call('energy_ev_rules_portugal', { topic: 'incentives', lang: 'en' });
+  assert.ok(!isError);
+  assert.match(notes[0], /needs a query/);
+  assert.equal(matches[0].topic, 'incentivos');
 });
 
 test('http: the vehicle summary counts what the answer has, in the language asked for', async () => {
@@ -165,7 +189,7 @@ test('http: the vehicle summary counts what the answer has, in the language aske
     [{ lang: 'pt' }, ['versões.', 'modelos, por marca.']],
     [{ query: 'volkswagen', lang: 'en' }, ['versions.', 'models, by brand.']],
   ]) {
-    const { content, structuredContent: { vehicles, models } } = await call('ev_rules_portugal', { topic: 'vehicles', ...args });
+    const { content, structuredContent: { vehicles, models } } = await call('energy_ev_rules_portugal', { topic: 'vehicles', ...args });
     assert.equal(!!vehicles, args.query === 'zoe');
     const n = vehicles ? vehicles.length : Object.values(models).flat().length;
     assert.ok(n > 1);
@@ -174,7 +198,7 @@ test('http: the vehicle summary counts what the answer has, in the language aske
 });
 
 test('http: the catalogue guide says where its tables are here, and the other guides say nothing', async () => {
-  const guide = async topic => (await call('ev_rules_portugal', { topic, lang: 'pt' })).structuredContent;
+  const guide = async topic => (await call('energy_ev_rules_portugal', { topic, lang: 'pt' })).structuredContent;
   const { content, notes } = await guide('catalogo-ev');
   assert.match(content, /index\.md/);
   assert.match(notes.join(' '), /"vehicles"/);

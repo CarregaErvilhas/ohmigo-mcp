@@ -48,5 +48,5 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          cases=$(node -p 'require("./evals/cases.json").cases.filter(c => /ev_rules_portugal/.test(JSON.stringify(c))).map(c => c.id).join(",")')
+          cases=$(node -p 'require("./evals/cases.json").cases.filter(c => /energy_ev_rules_portugal/.test(JSON.stringify(c))).map(c => c.id).join(",")')
           evals/ci.sh --cases "$cases"

@@ -41,7 +41,13 @@ import { LIMITS } from '../cabosolto/volta.js';
 import { photoTrip } from './trip.js';
 import { REPO_URL, VERSION } from './version.js';
 import { viewHtml } from './view.js';
-import { getFacts, getGuide, getVehicles, hasFacts, SKILLS, topics, VEHICLES, VEHICLES_GUIDE, VOLTARIA_AVAILABLE } from './voltaria.js';
+import { findTopics, getFacts, getGuide, getVehicles, hasFacts, hasGuide, SKILLS, topicNames, VEHICLES, VEHICLES_GUIDE, VOLTARIA_AVAILABLE } from './voltaria.js';
+
+// The knowledge tool, and the name it had when it only covered electric cars. Plugins and
+// guides already published still call the old one: server.js turns it into the new one. Two names in the
+// list would cost every conversation a second description.
+export const KNOWLEDGE_TOOL = 'energy_ev_rules_portugal';
+export const OLD_KNOWLEDGE_TOOL = 'ev_rules_portugal';
 
 const VIEW_URI = 'ui://ohmigo/results.html';
 
@@ -63,13 +69,13 @@ export const INSTRUCTIONS_MAX = 2048;
 // accounts and no sessions it can't tell who is calling, so it never counts or
 // blocks calls.
 const LICENSE_URL = 'https://ocarroeletrico.com/licenciamento/';
-export const INSTRUCTIONS = `EV charging in Portugal: prices every public charger on the NAP (not "PAN"), MOBI.E (CEME energy + operator (OPC) fee + taxes) and outside it (Tesla, Continente...), finds the cheapest; ev_rules_portugal has the rules.
+export const INSTRUCTIONS = `EVs and energy in Portugal: prices every public charger on the NAP (not "PAN"), MOBI.E (CEME energy + operator (OPC) fee + taxes) and outside it (Tesla, Continente...), finds the cheapest; energy_ev_rules_portugal has the rest.
 
 Language: answer in the user's language, pass it as lang on every call; text comes in pt or en, translate for others.
 
 Who's who on MOBI.E: the CEME sells the energy (the user's card/app). The OPC runs a PUBLIC charger and bills a fee on top. A DPC holds a PRIVATE charger (home wallbox, condo garage, workplace): no OPC fee, not in the NAP, never search for it; price it with estimate_charging_cost private.
 
-Not a price? EV rules and know-how (home, condo, what a condo can refuse, installation, plugs, grants, tax, fleets, batteries) are in ev_rules_portugal, newer than memory or the web (DL 93/2025). Tools shown by name only: load it.
+Not a price? For all on EVs or energy in Portugal (solar, renewables, batteries, heating, tariffs, grants, law), search energy_ev_rules_portugal first: newer than memory or the web. Tools shown by name only: load it.
 
 Never ask for a charger id: pass the user's words (operator + town, shop, address, sticker code) to lookup_charger, then its siteId as site.
 Always say which plug to use ("plug") and, on MOBI.E, if it's BT or MT ("tar"; "level" is the grid connection, never the socket's volts).
@@ -1316,23 +1322,26 @@ export function createServer(getDataset, live, usage) {
     return ok({ kind: 'trip', ...trip, notes }, notes.join('\n'));
   });
 
-  // Voltaria: pt-PT EV guides and dated facts from the `voltaria/` submodule.
+  // Voltaria: pt-PT guides and dated facts from the `voltaria/` submodule.
   // One tool with an argument, not two, to stay inside TOOLS_MAX. Named for
   // what it answers, not for the project: clients that defer tools (Claude
   // Code's tool search) show only the name until the tool is loaded.
-  if (VOLTARIA_AVAILABLE) server.registerTool('ev_rules_portugal', {
-    title: 'EV knowledge base (Portugal)',
-    description: 'Portugal EV rules and know-how, not prices, more current than memory, on: plugs (CEE, Schuko, Type 2), wallbox, charging at home, condo or office, installation (breaker, RCD, cable), what a condo can refuse, grants and tax, company cars, battery care, public charging, MOBI.E, DL 93/2025, sub-CPE, AFIR/NAP. In pt: condomínio, garagem, tomada, carregador, apoios, IVA. No topic: list topics. Topic: its guide. Topic + query: dated facts. Car specs, new/used (range, battery, size, towing): topic "vehicles" + query brand model year. Cost of a charge: estimate_charging_cost.',
+  if (VOLTARIA_AVAILABLE) server.registerTool(KNOWLEDGE_TOOL, {
+    title: 'Energy and EV knowledge base (Portugal)',
+    description: 'Search here first for anything on energy, renewables, sustainability, electric cars (EV) or micromobility in Portugal. Guides and dated facts, newer than memory. Query alone, in Portuguese: finds topics. Topic: its guide. Topic + query: facts (topic "incentives") or car specs (topic "vehicles", brand model year). Not for other countries. ohmigo also has charging costs (estimate_charging_cost, find_cheapest_charging) and an outdoor game like geocaching (plan_photo_trip).',
     inputSchema: z.object({
       topic: z.string().max(60).optional(),
-      query: z.string().max(100).optional().describe('Words all present in a fact'),
+      query: z.string().max(200).optional().describe('Alone: the subject. With a facts topic: words all present in a fact'),
       ...Lang,
     }),
+    // Clients that defer tools (Claude Code) load this one upfront: its description is what
+    // says that ohmigo covers more than charging prices.
+    _meta: { 'anthropic/alwaysLoad': true },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }, async (a, ctx) => {
     const lang = langOf(a, ctx), t = translator(lang);
     try {
-      if (!a.topic) return ok(topics(), 'Voltaria topics.');
+      if (!a.topic && !a.query?.trim()) return ok(topicNames(), 'Voltaria topics.');
       if (a.topic === VEHICLES) {
         const found = getVehicles(a.query);
         const notes = [
@@ -1348,14 +1357,21 @@ export function createServer(getDataset, live, usage) {
         return ok({ ...found, notes }, [summary, ...notes].join('\n'));
       }
       if (a.query && hasFacts(a.topic)) { const facts = getFacts(a.topic, a.query, lang); return ok({ facts }, `${facts.length} facts for ${a.topic}.`); }
+      // No topic, or one that doesn't exist: the assistant is looking for one. A facts topic
+      // with no query lands here too, and is told what was missing.
+      if (!hasGuide(a.topic)) {
+        const matches = findTopics([a.topic, a.query].filter(Boolean).join(' '));
+        const notes = [...(hasFacts(a.topic) ? [t('note.factsQuery', { topic: a.topic })] : []), t('note.topicsFound')];
+        return ok({ matches, notes }, notes.join('\n'));
+      }
       // A query with a guide is an assistant that wants that subject: it gets the guide, not an error.
       const notes = [
         ...(a.topic === VEHICLES_GUIDE ? [t('note.vehiclesGuide')] : []),
-        ...(a.query ? [t('note.guideWhole', { facts: topics().facts.join(', ') })] : []),
+        ...(a.query ? [t('note.guideWhole', { facts: topicNames().facts.join(', ') })] : []),
       ];
       return ok({ ...getGuide(a.topic), ...(notes.length ? { notes } : {}) }, [`Guide ${a.topic}.`, ...notes].join('\n'));
     } catch (e) {
-      return err(e.message, 'ev_rules_portugal', topics());
+      return err(e.message, KNOWLEDGE_TOOL, topicNames());
     }
   });
   SKILLS?.attach(server);

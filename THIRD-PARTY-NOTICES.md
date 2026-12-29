@@ -12,6 +12,6 @@
 | What is nearby (`nearby`), underground car parks (`underground`), chargers per post (`unit`) | OpenStreetMap, via Postos PT | ODbL 1.0, as the `osm` fields | `credit` on every result that uses it |
 | Charger photos (`photos`) | olh'o'posto (`pictures.ocarroeletrico.com` and its federated Panoramax `panoramax.ocarroeletrico.com`, linked directly), plus other Panoramax instances and Wikimedia Commons (via OpenStreetMap tags or chosen per model, thumbnails published by Postos PT) | Each photo's own licence, mostly CC BY-SA 4.0 | `credit`, `license` and `source` on every photo; `note.photos` tells the agent to cite them |
 | Corrections (`offers/manual.json`) | Each entry's `source` URL | Public price pages | Named in the option's `note` |
-| EV guides and dated facts (`voltaria/`, served by `ev_rules_portugal`) | [Voltaria](https://github.com/CarregaErvilhas/voltaria) | Content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The landing page's footer and `llms.txt` |
+| Energy and EV guides and dated facts (`voltaria/`, served by `energy_ev_rules_portugal`) | [Voltaria](https://github.com/CarregaErvilhas/voltaria) | Content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The landing page's footer and `llms.txt` |
 
 None of this data is covered by the project's license ([LICENSE](LICENSE), AGPL-3.0-only): each source keeps its own terms. Alexandre Moleiro has allowed public use of the data in `offers/custofinal.json` with no restrictions; please keep the attribution to his blog.
