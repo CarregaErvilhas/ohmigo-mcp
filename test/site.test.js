@@ -8,7 +8,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { CTA, DADOS_HTML, FONT_FILES, GROUP, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, GROUP_STRINGS, LEGAL, LEGAL_PAGES, OG_IMAGE_URL, PAGES, PREFS_SCRIPT, SITEMAP, THEME_SCRIPT, VIZINHO_FILES } from '../src/site.js';
 
-const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+// The main site's version of the template: without the lines that only the
+// energy page keeps (test/energy-site.test.js checks that one).
+const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8')
+  .split('<!-- only:energy -->').map((part, i) => (i ? part.slice(part.indexOf('<!-- /only -->')) : part)).join('');
 const S = JSON.parse(html.match(/<script type="application\/json" id="strings">([\s\S]*?)<\/script>/)[1]);
 
 test('site: en and pt have the same keys', () => {

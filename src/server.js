@@ -29,7 +29,7 @@ import { chargers, dump, forgetDump } from './dump.js';
 import { createServer, KNOWLEDGE_TOOL, OLD_KNOWLEDGE_TOOL, QA } from './mcp.js';
 import { unknownNetworks } from './promos.js';
 import { SiteUsage } from './usage.js';
-import { DADOS_HTML, FONT_FILES, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL, VIZINHO_FILES } from './site.js';
+import { DADOS_HTML, ENERGY_MARKDOWN, ENERGY_PAGES, ENERGY_SITEMAP, ENERGY_SITEMAP_URLS, ENERGY_URL, FONT_FILES, GROUP_IMAGES, GROUP_PAGES, GROUP_PATHS, LEGAL, LEGAL_PAGES, LLMS_TXT, MARKDOWN, NOT_FOUND_HTML, PAGES, SITEMAP, SITEMAP_URLS, SITE_URL, VIZINHO_FILES } from './site.js';
 import { INDEXNOW_KEY, indexNowSubmit } from './indexnow.js';
 import { statsSummary } from './stats.js';
 import { COMMIT, SOURCE_URL, VERSION } from './version.js';
@@ -101,6 +101,7 @@ function readJson(req) {
 // The landing page, one copy per language rendered at boot (src/site.js),
 // and its link-preview image.
 const OG_IMAGE = readFileSync(new URL('../site/og.png', import.meta.url));
+const ENERGY_OG_IMAGE = readFileSync(new URL('../site/og-renovaveis.png', import.meta.url));
 // The mascot as an icon, declared in serverInfo.icons (src/mcp.js) and linked
 // from the landing page, so every URL must answer with an image. Claude ignores
 // serverInfo.icons: its connector list asks Google's favicon service for the
@@ -191,6 +192,7 @@ function csp(scriptSrc, styleSrc = "'unsafe-inline'") {
 const inlineScripts = html => [...new Set([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`))].join(' ');
 const LANDING_HEADERS = { ...SITE_HEADERS, 'content-security-policy': csp(`'self' ${inlineScripts(Object.values(PAGES).join(''))}`, "'self' 'unsafe-inline'") };
+const ENERGY_HEADERS = { ...SITE_HEADERS, 'content-security-policy': csp(`'self' ${inlineScripts(Object.values(ENERGY_PAGES).join(''))}`, "'self' 'unsafe-inline'") };
 // Privacy, support and terms, also rendered at boot, one copy per URL
 // (src/site.js). Directories and assistants' review forms want a stable URL
 // for each. Their only script is the landing page's theme script, allowed by
@@ -271,10 +273,18 @@ function parseTarget(target) {
 // An agent that asks for Markdown (and not HTML first) gets the page's words
 // without the markup. Caches must keep the two apart: Vary.
 const wantsMarkdown = req => /text\/markdown/.test(req.headers.accept || '') && !/^\s*text\/html/.test(req.headers.accept || '');
-const sendMarkdown = (req, res, path) => {
+const sendMarkdown = (req, res, path, pages = MARKDOWN) => {
   res.writeHead(200, { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', vary: 'Accept', 'x-content-type-options': 'nosniff' });
-  return res.end(req.method === 'HEAD' ? undefined : MARKDOWN[path]);
+  return res.end(req.method === 'HEAD' ? undefined : pages[path]);
 };
+
+// The energy page's host (ENERGY_URL, src/site.js). What it doesn't have a
+// version of its own of, it either shares with the main site (images, fonts)
+// or sends there for good, so that each page has one address.
+const ENERGY_HOST = new URL(ENERGY_URL).host;
+const onEnergyHost = req => (req.headers.host || '').toLowerCase().replace(/:(80|443)$/, '') === ENERGY_HOST;
+const mainOnly = path => !!LEGAL_PAGES[path] || !!GROUP_PAGES[path] || path === '/llms.txt' || path === '/dados' || path.startsWith('/dados/') || path === '/dados.json';
+const robotsTxt = origin => `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
 
 async function handle(req, res) {
   const url = parseTarget(req.url);
@@ -290,6 +300,15 @@ async function handle(req, res) {
   // the data is).
   const get = req.method === 'GET' || req.method === 'HEAD';
   if (url.pathname === '/healthz' && get) return send(res, 200, health(healthzAllowed(req.headers['x-healthz-token'])));
+  const energy = onEnergyHost(req);
+  if (energy && mainOnly(url.pathname) && get) {
+    res.writeHead(301, { location: SITE_URL + url.pathname + url.search, 'cache-control': PUBLIC_TEXT_CACHE });
+    return res.end();
+  }
+  // One MCP address, on every page and in every guide: someone who added both
+  // would have each tool twice, and the flood guard at the edge
+  // (docs/06-run-and-deploy.md) only covers the main one.
+  if (energy && url.pathname === '/mcp' && req.method !== 'GET') return send(res, 404, { error: `The ohmigo MCP server is at ${SITE_URL}/mcp` });
   if ((url.pathname === '/' || url.pathname === '/en') && get) {
     // Old links chose the language with ?lang=; each language has its own URL now.
     const want = url.searchParams.get('lang');
@@ -298,13 +317,14 @@ async function handle(req, res) {
       res.writeHead(301, { location: (want === 'en' ? '/en' : '/') + url.search });
       return res.end();
     }
-    if (wantsMarkdown(req)) return sendMarkdown(req, res, url.pathname);
-    res.writeHead(200, { ...LANDING_HEADERS, vary: 'Accept' });
+    if (wantsMarkdown(req)) return sendMarkdown(req, res, url.pathname, energy ? ENERGY_MARKDOWN : MARKDOWN);
+    res.writeHead(200, { ...(energy ? ENERGY_HEADERS : LANDING_HEADERS), vary: 'Accept' });
+    if (energy) return res.end(req.method === 'HEAD' ? undefined : ENERGY_PAGES[url.pathname]);
     return res.end(req.method === 'HEAD' ? undefined : PAGES[url.pathname === '/en' ? 'en' : 'pt']);
   }
-  if (url.pathname === '/og.png' && get) return sendImage(req, res, 'image/png', OG_IMAGE);
+  if (url.pathname === '/og.png' && get) return sendImage(req, res, 'image/png', energy ? ENERGY_OG_IMAGE : OG_IMAGE);
   if (ICONS[url.pathname] && get) return sendImage(req, res, ICONS[url.pathname].type, ICONS[url.pathname].body);
-  if (url.pathname === '/sitemap.xml' && get) return sendPublic(res, SITEMAP, 'application/xml; charset=utf-8');
+  if (url.pathname === '/sitemap.xml' && get) return sendPublic(res, energy ? ENERGY_SITEMAP : SITEMAP, 'application/xml; charset=utf-8');
   if (GROUP_IMAGES[url.pathname] && get) return sendImage(req, res, 'image/svg+xml', GROUP_IMAGES[url.pathname].body);
   if (FONT_FILES[url.pathname] && get) {
     const f = FONT_FILES[url.pathname];
@@ -349,7 +369,7 @@ async function handle(req, res) {
   // No Disallow for /mcp: assistants call it as Claude-User or ChatGPT-User, and
   // one that obeyed the rule couldn't use ohmigo. There is no page there for a
   // search engine to keep anyway: a GET gets a redirect or a 405.
-  if (url.pathname === '/robots.txt' && get) return sendPublic(res, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`, 'text/plain; charset=utf-8');
+  if (url.pathname === '/robots.txt' && get) return sendPublic(res, robotsTxt(energy ? ENERGY_URL : SITE_URL), 'text/plain; charset=utf-8');
   if (url.pathname === '/llms.txt' && get) return sendPublic(res, LLMS_TXT, 'text/plain; charset=utf-8');
   if (url.pathname === `/${INDEXNOW_KEY}.txt` && get) return sendPublic(res, INDEXNOW_KEY, 'text/plain; charset=utf-8');
   if (url.pathname === '/.well-known/security.txt' && get) return send(res, 200, securityTxt(), 'text/plain; charset=utf-8');
@@ -420,7 +440,10 @@ httpServer.listen(PORT, HOST, () => console.log(`[ohmigo] ${VERSION} http://${HO
 
 // After a deploy, tell IndexNow (src/indexnow.js). A minute's wait, so the new
 // instance is already serving when the engine comes for the key file.
-if (process.env.INDEXNOW === 'on') setTimeout(() => indexNowSubmit(SITE_URL, SITEMAP_URLS), 60_000).unref();
+if (process.env.INDEXNOW === 'on') setTimeout(() => {
+  indexNowSubmit(SITE_URL, SITEMAP_URLS);
+  indexNowSubmit(ENERGY_URL, ENERGY_SITEMAP_URLS);
+}, 60_000).unref();
 
 // A deploy sends SIGTERM to the old process: stop taking connections, let
 // the requests in flight finish (a ranking, a ceme-v2 call: seconds), then

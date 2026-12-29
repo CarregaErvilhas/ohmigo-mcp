@@ -22,12 +22,22 @@
 // O Carro Elétrico's community, each one's mascot beside a speech bubble. It
 // is rendered like the legal pages. The sites, their order, texts and mascots
 // come from brand/, the group's Brand repo as a git submodule (brand/README.md).
+//
+// The landing page has a second version, for people who come for solar panels,
+// heating and electricity bills instead of a car: ENERGY_URL, a host of its own
+// on this same server. It is the same site/index.html with two differences:
+//   - site/renovaveis.json has the strings that say something else there;
+//   - in the markup, <!-- only:main --> or <!-- only:energy --> up to
+//     <!-- /only --> marks lines only one of the two versions keeps.
+// Everything else (the MCP address, the legal, group and data pages) exists
+// once, on SITE_URL, and the energy page links there.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { REPO_URL } from './version.js';
 
 export const SITE_URL = (process.env.SITE_URL || 'https://ohmigo.ocarroeletrico.com').replace(/\/$/, '');
+export const ENERGY_URL = (process.env.ENERGY_SITE_URL || 'https://ohmigo.renovaveis.net').replace(/\/$/, '');
 export const PATHS = { pt: '/', en: '/en' };
 const LOCALE = { pt: 'pt_PT', en: 'en_GB' };
 const HTML_LANG = { pt: 'pt-PT', en: 'en' };
@@ -35,11 +45,32 @@ const HTML_LANG = { pt: 'pt-PT', en: 'en' };
 // cache what they fetched per image URL for days, a failed fetch included (X
 // then draws a grey box): a new URL whenever the image changes makes them
 // fetch it again. The server answers /og.png whatever the query.
-export const OG_IMAGE_URL = `${SITE_URL}/og.png?v=${createHash('sha256')
-  .update(readFileSync(new URL('../site/og.png', import.meta.url))).digest('hex').slice(0, 10)}`;
+const imageUrl = (origin, file) => `${origin}/og.png?v=${createHash('sha256')
+  .update(readFileSync(new URL(`../site/${file}`, import.meta.url))).digest('hex').slice(0, 10)}`;
+export const OG_IMAGE_URL = imageUrl(SITE_URL, 'og.png');
 
-const source = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-const S = JSON.parse(source.match(/<script type="application\/json" id="strings">([\s\S]*?)<\/script>/)[1]);
+const template = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+const STRINGS_BLOCK = /<script type="application\/json" id="strings">([\s\S]*?)<\/script>/;
+const S = JSON.parse(template.match(STRINGS_BLOCK)[1]);
+const only = version => template.replace(/^ *<!-- only:(\w+) -->\n([\s\S]*?)^ *<!-- \/only -->\n/gm, (m, v, lines) => (v === version ? lines : ''));
+const source = only('main');
+
+// The two versions of the landing page. `category` is schema.org's, for JSON-LD.
+const MAIN = { url: SITE_URL, image: OG_IMAGE_URL, source, strings: S, category: 'TravelApplication' };
+const own = JSON.parse(readFileSync(new URL('../site/renovaveis.json', import.meta.url), 'utf8'));
+const energyStrings = Object.fromEntries(Object.keys(PATHS).map(lang => [lang, { ...S[lang], ...own[lang] }]));
+const ENERGY = {
+  url: ENERGY_URL,
+  image: imageUrl(ENERGY_URL, 'og-renovaveis.png'),
+  // The page's script reads its strings from this block: with the main site's,
+  // a click on a topic would bring the car back. "<" escaped so no string can
+  // close the script tag.
+  source: only('energy')
+    .replace(STRINGS_BLOCK, () => `<script type="application/json" id="strings">${JSON.stringify(energyStrings).replace(/</g, '\\u003c')}</script>`)
+    .replaceAll('"#precos"', '"#exemplo"').replace('id="precos"', 'id="exemplo"'),
+  strings: energyStrings,
+  category: 'UtilitiesApplication',
+};
 // The first script in the landing page's <head>: it applies the saved theme
 // before the first paint. Copied as is into the legal pages, so the two can't
 // drift; the server allows it there by its hash, as on the landing page.
@@ -254,26 +285,26 @@ const text = s => String(s).replace(/<[^>]+>/g, '');
 
 // hreflang value -> URL for a page that exists in both languages. x-default
 // is what a reader in neither language gets: the Portuguese page.
-const alternates = paths => [
-  ...Object.entries(paths).map(([l, p]) => [HTML_LANG[l], SITE_URL + p]),
-  ['x-default', SITE_URL + paths.pt],
+const alternates = (paths, origin = SITE_URL) => [
+  ...Object.entries(paths).map(([l, p]) => [HTML_LANG[l], origin + p]),
+  ['x-default', origin + paths.pt],
 ];
 
 // The tags every page shares. Title and description arrive as plain text.
-function seo(lang, paths, title, desc) {
-  const url = SITE_URL + paths[lang];
+function seo(lang, paths, title, desc, site = MAIN) {
+  const url = site.url + paths[lang];
   // The same image on every page, so the landing page's alt text.
-  const alt = text(S[lang]['meta.ogalt']);
+  const alt = text(site.strings[lang]['meta.ogalt']);
   return [
     `<link rel="canonical" href="${url}">`,
-    ...alternates(paths).map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${u}">`),
+    ...alternates(paths, site.url).map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${u}">`),
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="ohmigo">`,
     `<meta property="og:url" content="${url}">`,
     `<meta property="og:title" content="${attr(title)}">`,
     `<meta property="og:description" content="${attr(desc)}">`,
     `<meta property="og:locale" content="${LOCALE[lang]}">`,
-    `<meta property="og:image" content="${OG_IMAGE_URL}">`,
+    `<meta property="og:image" content="${site.image}">`,
     `<meta property="og:image:type" content="image/png">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
@@ -282,13 +313,13 @@ function seo(lang, paths, title, desc) {
     // X is meant to fall back to og:*, but its card is more reliable with its own tags.
     `<meta name="twitter:title" content="${attr(title)}">`,
     `<meta name="twitter:description" content="${attr(desc)}">`,
-    `<meta name="twitter:image" content="${OG_IMAGE_URL}">`,
+    `<meta name="twitter:image" content="${site.image}">`,
     `<meta name="twitter:image:alt" content="${attr(alt)}">`,
   ];
 }
 
-function head(lang) {
-  const t = S[lang], url = SITE_URL + PATHS[lang];
+function head(lang, site) {
+  const t = site.strings[lang], url = site.url + PATHS[lang];
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -296,14 +327,14 @@ function head(lang) {
     url,
     description: text(t['meta.desc']),
     inLanguage: HTML_LANG[lang],
-    applicationCategory: 'TravelApplication',
+    applicationCategory: site.category,
     operatingSystem: 'Any',
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
     areaServed: { '@type': 'Country', name: 'Portugal' },
     publisher: { '@type': 'Organization', name: 'O Carro Elétrico', url: 'https://ocarroeletrico.com' },
   };
-  const site = {
+  const website = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'ohmigo',
@@ -315,16 +346,16 @@ function head(lang) {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     inLanguage: HTML_LANG[lang],
-    mainEntity: [...source.matchAll(/data-i="faq\.q(\d+)"/g)].map(([, n]) => ({
+    mainEntity: [...site.source.matchAll(/data-i="faq\.q(\d+)"/g)].map(([, n]) => ({
       '@type': 'Question',
       name: text(t[`faq.q${n}`]),
       acceptedAnswer: { '@type': 'Answer', text: text(t[`faq.a${n}`].replace(/<\/(p|li)>/g, ' ')).replace(/\s+/g, ' ').trim() },
     })),
   };
   return [
-    ...seo(lang, PATHS, text(t['meta.title']), text(t['meta.desc'])),
+    ...seo(lang, PATHS, text(t['meta.title']), text(t['meta.desc']), site),
     // JSON in a script tag: "<" escaped so no string can close it.
-    ...[ld, site, faq].map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`),
+    ...[ld, website, faq].map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`),
   ].join('\n');
 }
 
@@ -341,17 +372,21 @@ const fillStrings = (html, t) => html
   .replace(/data-aria="([^"]+)"/g, (m, key) => `aria-label="${attr(t[key] ?? '')}"`)
   .replace(/data-i-attr-([a-z0-9-]+)="([^"]+)"/g, (m, name, key) => `data-${name}="${attr(t[key] ?? '')}"`);
 
-export function render(lang) {
-  const t = S[lang];
-  const html = fillStrings(source
+// Pages that only the main site has, linked from the energy page.
+const MAIN_ONLY = [...Object.values(LEGAL).flatMap(p => Object.values(p.paths)), ...Object.values(GROUP_PATHS), '/dados'];
+
+export function render(lang, site = MAIN) {
+  const t = site.strings[lang];
+  const html = fillStrings(site.source
     .replace(/<html lang="[^"]*">/, `<html lang="${HTML_LANG[lang]}">`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${attr(text(t['meta.title']))}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${attr(text(t['meta.desc']))}">`)
-    .replace(/<!-- seo:[^>]*-->/, () => head(lang))
+    .replace(/<!-- seo:[^>]*-->/, () => head(lang, site))
     .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT), t)
     .replace(/ aria-current="page"/g, '')
     .replace(`data-lang="${lang}"`, `data-lang="${lang}" aria-current="page"`);
-  return lang === 'en' ? englishLegalLinks(html) : html;
+  const linked = lang === 'en' ? englishLegalLinks(html) : html;
+  return site === MAIN ? linked : MAIN_ONLY.reduce((h, p) => h.replaceAll(`href="${p}"`, `href="${SITE_URL}${p}"`), linked);
 }
 
 function section([h, ...rest], t) {
@@ -437,14 +472,14 @@ export const DADOS_HTML = Buffer.from(dadosSource
 // no scripts, styles or drawings, just the words and the links, which is all a
 // model needs and far fewer tokens than the HTML.
 const entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
-export function toMarkdown(html) {
+export function toMarkdown(html, origin = SITE_URL) {
   const body = (html.match(/<body[^>]*>([\s\S]*)<\/body>/) || [, html])[1]
     .replace(/<(script|style|svg|noscript|template)\b[\s\S]*?<\/\1>/g, '')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/g, (m, n, x) => `\n\n${'#'.repeat(n)} ${x}\n\n`)
     .replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (m, h, x) => {
       const label = x.replace(/<[^>]+>/g, '').trim();
-      return label ? `[${label}](${h.startsWith('/') ? SITE_URL + h : h})` : '';
+      return label ? `[${label}](${h.startsWith('/') ? origin + h : h})` : '';
     })
     .replace(/<li\b[^>]*>/g, '\n- ')
     .replace(/<\/(p|div|section|article|details|summary|ul|ol|header|footer|main|nav|pre)>|<br\s*\/?>/g, '\n')
@@ -469,6 +504,12 @@ export const GROUP_PAGES = Object.fromEntries(Object.entries(GROUP_PATHS).map(([
 
 for (const [path, html] of Object.entries(LEGAL_PAGES)) MARKDOWN[path] = Buffer.from(toMarkdown(html.toString()));
 for (const [path, html] of Object.entries(GROUP_PAGES)) MARKDOWN[path] = Buffer.from(toMarkdown(html.toString()));
+
+// The energy page, with the files a crawler asks for on each host. A host has
+// one sitemap, for its own pages only.
+export const ENERGY_PAGES = Object.fromEntries(Object.entries(PATHS).map(([lang, path]) => [path, Buffer.from(render(lang, ENERGY))]));
+export const ENERGY_MARKDOWN = Object.fromEntries(Object.entries(ENERGY_PAGES).map(([path, html]) =>
+  [path, Buffer.from(toMarkdown(withoutNavMenu(html.toString()), ENERGY_URL))]));
 
 // Shown instead of the bare "not found" when a browser lands on a dead link.
 export const NOT_FOUND = {
@@ -512,17 +553,20 @@ ${[['pt', '/', '/#faq'], ['en', '/en', '/en#faq']].map(([l, home, faq]) => `<sec
 `);
 
 // Every page worth indexing, each with its other language.
-const sitemapEntry = (path, paths) =>
-  `  <url><loc>${SITE_URL + path}</loc>${alternates(paths).map(([l, u]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${u}"/>`).join('')}</url>`;
+const sitemapEntry = (path, paths, origin) =>
+  `  <url><loc>${origin + path}</loc>${alternates(paths, origin).map(([l, u]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${u}"/>`).join('')}</url>`;
 
 const SITEMAP_PATHS = [PATHS, GROUP_PATHS, ...Object.values(LEGAL).map(p => p.paths)];
-export const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+const sitemap = (origin, pages) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${SITEMAP_PATHS.flatMap(paths => Object.values(paths).map(p => sitemapEntry(p, paths))).join('\n')}
+${pages.flatMap(paths => Object.values(paths).map(p => sitemapEntry(p, paths, origin))).join('\n')}
 </urlset>
 `;
+export const SITEMAP = sitemap(SITE_URL, SITEMAP_PATHS);
+export const ENERGY_SITEMAP = sitemap(ENERGY_URL, [PATHS]);
 // The same URLs, for IndexNow (src/indexnow.js).
 export const SITEMAP_URLS = SITEMAP_PATHS.flatMap(paths => Object.values(paths).map(p => SITE_URL + p));
+export const ENERGY_SITEMAP_URLS = Object.values(PATHS).map(p => ENERGY_URL + p);
 
 // What ohmigo is, for AI crawlers (llmstxt.org). English only on purpose: it's
 // read by models, not by the people the two-language pages are for.
