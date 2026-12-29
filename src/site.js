@@ -345,8 +345,8 @@ export function render(lang) {
   const t = S[lang];
   const html = fillStrings(source
     .replace(/<html lang="[^"]*">/, `<html lang="${HTML_LANG[lang]}">`)
-    .replace(/<title>[^<]*<\/title>/, `<title>${attr(text(t['meta.title']))}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(text(t['meta.desc']))}">`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${attr(text(t['meta.title']))}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${attr(text(t['meta.desc']))}">`)
     .replace(/<!-- seo:[^>]*-->/, () => head(lang))
     .replace(/<!-- prefs:[^>]*-->/, () => PREFS_SCRIPT), t)
     .replace(/ aria-current="page"/g, '')

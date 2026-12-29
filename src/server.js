@@ -407,7 +407,10 @@ const httpServer = createHttp((req, res) => {
     if (res.headersSent) res.destroy();
     else send(res, 500, 'internal error\n', 'text/plain; charset=utf-8');
   });
-}).listen(PORT, HOST, () => console.log(`[ohmigo] ${VERSION} http://${HOST}:${httpServer.address().port}/mcp`));
+});
+httpServer.requestTimeout = 15_000;
+httpServer.headersTimeout = 10_000;
+httpServer.listen(PORT, HOST, () => console.log(`[ohmigo] ${VERSION} http://${HOST}:${httpServer.address().port}/mcp`));
 
 // After a deploy, tell IndexNow (src/indexnow.js). A minute's wait, so the new
 // instance is already serving when the engine comes for the key file.
