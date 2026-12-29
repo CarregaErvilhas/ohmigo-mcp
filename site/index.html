@@ -328,7 +328,9 @@ try {
   .toc { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
   .toc li { display: flex; gap: 16px; align-items: flex-start; padding: 12px 0; }
   .toc .li { color: var(--green); margin-top: 2px; }
-  .toc h3 { font-size: 18px; margin: 0; }
+  .toc :is(h3, h4) { font-size: 18px; line-height: 1.2; margin: 0; }
+  .toc-more { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .toc-more > h3 { margin: 0 0 8px; }
   .toc p { margin: 0; color: var(--muted); font-size: 16px; }
 
   /* Sources */
@@ -576,6 +578,7 @@ try {
             <button class="pill" type="button" role="radio" data-topic="battery" aria-checked="false" tabindex="-1" data-i="topic.battery.label"></button>
             <button class="pill" type="button" role="radio" data-topic="trip" aria-checked="false" tabindex="-1" data-i="topic.trip.label"></button>
             <button class="pill" type="button" role="radio" data-topic="fleet" aria-checked="false" tabindex="-1" data-i="topic.fleet.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="solar" aria-checked="false" tabindex="-1" data-i="topic.solar.label"></button>
           </div>
           <div class="ask-card">
             <!-- The live region stops before the copy button, so copying is announced once. -->
@@ -680,6 +683,18 @@ try {
         <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><div><h3 data-i="guide.g7t"></h3><p data-i="guide.g7"></p></div></li>
         <li><svg class="li" aria-hidden="true"><use href="#i-law"/></svg><div><h3 data-i="guide.g8t"></h3><p data-i="guide.g8"></p></div></li>
       </ul>
+      <div class="toc-more">
+        <h3 data-i="guide.more.t"></h3>
+        <p class="lead" data-i="guide.more"></p>
+        <ul class="toc">
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><div><h4 data-i="guide.e1t"></h4><p data-i="guide.e1"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M10 2h4M13 9l-3 4h4l-3 4"/></svg><div><h4 data-i="guide.e2t"></h4><p data-i="guide.e2"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z"/></svg><div><h4 data-i="guide.e3t"></h4><p data-i="guide.e3"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><div><h4 data-i="guide.e4t"></h4><p data-i="guide.e4"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/></svg><div><h4 data-i="guide.e5t"></h4><p data-i="guide.e5"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l3 8H6M15 5h-2"/></svg><div><h4 data-i="guide.e6t"></h4><p data-i="guide.e6"></p></div></li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -931,7 +946,7 @@ try {
 {
   "pt": {
     "meta.title": "ohmigo · onde carregar mais barato o carro elétrico",
-    "meta.desc": "Pergunta ao ChatGPT, Claude ou Grok onde é mais barato carregar o carro elétrico em Portugal, e regras sobre casa, condomínio, apoios e bateria. Grátis.",
+    "meta.desc": "Pergunta ao ChatGPT, Claude ou Grok onde é mais barato carregar o carro elétrico em Portugal, e tudo sobre casa, condomínio, apoios, painéis solares e energia. Grátis.",
     "meta.ogalt": "A mascote do ohmigo, uma ficha verde sorridente, ao lado do texto: ChatGPT · Claude · Grok, ohmigo, onde é mais barato carregar o teu carro elétrico em Portugal, ohmigo.ocarroeletrico.com.",
     "a11y.skip": "Saltar para o conteúdo",
     "a11y.noscript": "Sem JavaScript, o botão do tema, as perguntas de exemplo e os botões de copiar ficam desligados: copia o texto à mão.",
@@ -963,7 +978,7 @@ try {
     "hero.eyebrow": "Para quem conduz elétrico em Portugal",
     "hero.hi": "Olá! Pergunta-me.",
     "hero.title": "Do preço do carregamento à wallbox no prédio. <span class=\"hl\">Pergunta ao teu assistente.</span>",
-    "hero.lead": "O ohmigo liga o ChatGPT, o Claude e o Grok aos preços de todos os postos públicos de Portugal publicados no NAP (Ponto de Acesso Nacional) e a um guia da mobilidade elétrica com a lei citada.",
+    "hero.lead": "O ohmigo liga o ChatGPT, o Claude e o Grok aos preços de todos os postos públicos de Portugal publicados no NAP (Ponto de Acesso Nacional) e a guias com a lei citada: sobre o carro elétrico, primeiro, e também sobre painéis solares, baterias, aquecimento e renováveis.",
     "hero.cta": "Ligar ao teu assistente",
     "hero.cta2": "Ver como funciona",
     "hero.chip1": "Grátis",
@@ -1001,6 +1016,10 @@ try {
     "topic.fleet.q": "A minha empresa pode deduzir o IVA de um carro elétrico?",
     "topic.fleet.a": "O assistente apresenta as regras do IVA, da tributação autónoma, do limite de custo e de como pagar o carregamento em casa de quem conduz.",
     "topic.fleet.src": "Código do IVA e Código do IRC",
+    "topic.solar.label": "Painéis solares",
+    "topic.solar.q": "Quero pôr painéis solares em casa. Tenho de avisar alguém?",
+    "topic.solar.a": "Depende da potência e de injetares na rede o que sobra. O assistente diz-te que comunicação ou registo te cabe, por que ordem tratar das coisas e quem tem de assinar.",
+    "topic.solar.src": "Decreto-Lei 15/2022, art. 11.º",
     "demo.eyebrow": "O forte do ohmigo",
     "demo.title": "O preço certo, em cada posto, para cada forma de pagar.",
     "demo.lead": "Dizes onde estás, que carro tens e quanta bateria tens. O assistente pergunta ao ohmigo e responde com o custo total e o tempo.",
@@ -1047,6 +1066,20 @@ try {
     "guide.g7": "IVA, tributação autónoma e como pagar o carregamento em casa de quem conduz.",
     "guide.g8t": "A lei, explicada",
     "guide.g8": "O AFIR, o DL 93/2025, o NAP, as tarifas de acesso, as garantias de origem da eletricidade e o que mudou desde 2010.",
+    "guide.more.t": "E a energia, para lá do carro",
+    "guide.more": "O carro é o nosso forte, mas a energia que o move também vem de algum lado. Os mesmos guias explicam-na, em casa, na empresa e no país.",
+    "guide.e1t": "Painéis solares",
+    "guide.e1": "Quantos pôr, a instalação, o registo, e como partilhar a energia com os vizinhos.",
+    "guide.e2t": "Baterias em casa e na empresa",
+    "guide.e2": "Quando compensam, onde as pôr em segurança e o licenciamento.",
+    "guide.e3t": "Aquecer e arrefecer",
+    "guide.e3": "Bomba de calor, ar condicionado, piso radiante, e por onde começar numa casa fria.",
+    "guide.e4t": "Luz e gás",
+    "guide.e4": "Tarifa regulada ou mercado livre, bi-horário, potência contratada e tarifa social.",
+    "guide.e5t": "Renováveis e sustentabilidade",
+    "guide.e5": "Vento, água e calor da terra, as grandes centrais, e as metas que o país assumiu.",
+    "guide.e6t": "Motas e bicicletas elétricas",
+    "guide.e6": "Os apoios à compra, com as datas de cada fase.",
     "game.eyebrow": "Um jogo ao ar livre",
     "game.title": "Também dá para jogar",
     "game.lead": "No espírito do geocaching: vais à procura dos postos de carregamento que ainda ninguém fotografou, ou sobre os quais há uma dúvida.",
@@ -1055,7 +1088,7 @@ try {
     "game.c3": "As fotos e as respostas enviam-se no <a href=\"https://olhaoposto.ocarroeletrico.com/\" target=\"_blank\" rel=\"noopener\">olh'o'posto</a> e dão pontos. Sem assistente, joga-se no <a href=\"https://cabosolto.ocarroeletrico.com/\" target=\"_blank\" rel=\"noopener\">Cabo Solto</a>.",
     "src.eyebrow": "Porque podes confiar",
     "src.title": "Nada de “ouvi dizer”. Cada resposta diz de onde vem.",
-    "src.lead": "O que o ohmigo sabe vem do <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, um projeto aberto de guias sobre a mobilidade elétrica em Portugal, revisto antes de cada mudança.",
+    "src.lead": "O que o ohmigo sabe vem do <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, um projeto aberto de guias sobre a mobilidade elétrica e a energia em Portugal, revisto antes de cada mudança.",
     "src.c1": "<b>A lei, citada pelo artigo.</b> Diário da República, EUR-Lex e as entidades oficiais: DGEG, ERSE, MOBI.E.",
     "src.c2": "<b>Quem diz o quê.</b> Uma dica da UVE ou da FAQ da DGEG vem marcada como tal. Uma recomendação não é lei, e não aparece como se fosse.",
     "src.c3": "<b>Apoios com datas.</b> Cada apoio traz a fonte, o início, o fim e o dia em que foi verificado. Um apoio que já fechou nunca aparece como aberto.",
@@ -1127,7 +1160,7 @@ try {
     "faq.q8": "Posso candidatar-me a um apoio só com o que o assistente diz?",
     "faq.a8": "<p>Usa-o para saber o que existe e se te aplica. Antes de te candidatares, <b>confirma na página oficial</b>: cada apoio vem com o link e a data em que foi verificado. O ohmigo explica a lei, mas não dá parecer jurídico.</p>",
     "faq.q9": "Afinal, o que é um “MCP”?",
-    "faq.a9": "<p>É uma ligação que dá ao teu assistente informação que ele não tem, como quanto custa carregar <i>agora</i> naquele posto ou o que diz a lei portuguesa de hoje. Pensa nisto como <b>instalar uma app no telemóvel</b>, só que a app é para o teu assistente: adicionas uma vez, com um endereço, e a partir daí ele usa-a sozinho sempre que falares do carro elétrico.</p>",
+    "faq.a9": "<p>É uma ligação que dá ao teu assistente informação que ele não tem, como quanto custa carregar <i>agora</i> naquele posto ou o que diz a lei portuguesa de hoje. Pensa nisto como <b>instalar uma app no telemóvel</b>, só que a app é para o teu assistente: adicionas uma vez, com um endereço, e a partir daí ele usa-a sozinho sempre que falares do carro elétrico ou da energia lá de casa.</p>",
     "final.title": "Pronto para carregar mais barato e sem dúvidas?",
     "final.lead": "Dois minutos agora, muitos euros e muitas pesquisas poupados depois.",
     "final.cta": "Instalar o ohmigo",
@@ -1145,7 +1178,7 @@ try {
   },
   "en": {
     "meta.title": "ohmigo · EV charging prices and know-how for Portugal",
-    "meta.desc": "Ask ChatGPT, Claude or Grok where it's cheapest to charge your EV in Portugal, plus home charging, grants, batteries and rules. Free, no sign-up.",
+    "meta.desc": "Ask ChatGPT, Claude or Grok where it's cheapest to charge your EV in Portugal, plus home charging, grants, solar panels and energy. Free, no sign-up.",
     "meta.ogalt": "ohmigo's mascot, a smiling green plug, next to the line ChatGPT · Claude · Grok, the name ohmigo, and a sentence in Portuguese on where charging an EV in Portugal is cheapest.",
     "a11y.skip": "Skip to content",
     "a11y.noscript": "Without JavaScript, the theme button, the example questions and the copy buttons are switched off: copy the text by hand.",
@@ -1177,7 +1210,7 @@ try {
     "hero.eyebrow": "For EV drivers in Portugal",
     "hero.hi": "Hi! Ask me.",
     "hero.title": "From charging prices to a wallbox in your building. <span class=\"hl\">Ask your AI assistant.</span>",
-    "hero.lead": "ohmigo connects ChatGPT, Claude and Grok to the prices at every public charger in Portugal published on the NAP (National Access Point), and to an electric mobility guide with the law cited.",
+    "hero.lead": "ohmigo connects ChatGPT, Claude and Grok to the prices at every public charger in Portugal published on the NAP (National Access Point), and to guides with the law cited: on electric cars first, and also on solar panels, batteries, heating and renewables.",
     "hero.cta": "Connect your assistant",
     "hero.cta2": "See how it works",
     "hero.chip1": "Free",
@@ -1215,6 +1248,10 @@ try {
     "topic.fleet.q": "Can my company deduct the VAT on an electric car?",
     "topic.fleet.a": "Your assistant sets out the rules on VAT, autonomous taxation, the cost cap, and how to pay for charging at the driver's home.",
     "topic.fleet.src": "Portugal's VAT Code and Corporate Tax Code",
+    "topic.solar.label": "Solar panels",
+    "topic.solar.q": "I want solar panels at home. Do I have to notify anyone?",
+    "topic.solar.a": "It depends on the power and on whether you feed the surplus into the grid. Your assistant tells you which notice or registration applies, what to do in which order, and who has to sign.",
+    "topic.solar.src": "Decree-Law 15/2022, art. 11",
     "demo.eyebrow": "What ohmigo does best",
     "demo.title": "The right price, at every charger, for every way to pay.",
     "demo.lead": "Say where you are, what you drive and how much battery you have. Your assistant asks ohmigo and answers with the total cost and time.",
@@ -1261,6 +1298,20 @@ try {
     "guide.g7": "VAT, autonomous taxation, and paying for charging at the driver's home.",
     "guide.g8t": "The law, explained",
     "guide.g8": "AFIR, Decree-Law 93/2025, the NAP, network access tariffs, guarantees of origin for electricity, and what changed since 2010.",
+    "guide.more.t": "And energy, beyond the car",
+    "guide.more": "Cars are our strong suit, but the energy that moves them comes from somewhere. The same guides explain it, at home, at work and across the country.",
+    "guide.e1t": "Solar panels",
+    "guide.e1": "How many you need, the installation, the paperwork, and sharing the energy with your neighbours.",
+    "guide.e2t": "Batteries at home and at work",
+    "guide.e2": "When they pay off, where to put them safely, and licensing.",
+    "guide.e3t": "Heating and cooling",
+    "guide.e3": "Heat pumps, air conditioning, underfloor heating, and where to start in a cold house.",
+    "guide.e4t": "Electricity and gas",
+    "guide.e4": "Regulated tariff or free market, off-peak plans, contracted power and the social tariff.",
+    "guide.e5t": "Renewables and sustainability",
+    "guide.e5": "Wind, water and the heat of the earth, the big power plants, and the targets Portugal has set.",
+    "guide.e6t": "Electric motorbikes and bikes",
+    "guide.e6": "Purchase grants, with the dates of each round.",
     "game.eyebrow": "An outdoor game",
     "game.title": "You can play, too",
     "game.lead": "In the spirit of geocaching: you go looking for the chargers nobody has photographed yet, or the ones with an open question.",
@@ -1269,7 +1320,7 @@ try {
     "game.c3": "Photos and answers are sent on <a href=\"https://olhaoposto.ocarroeletrico.com/en/\" target=\"_blank\" rel=\"noopener\">olh'o'posto</a> and earn points. Without an assistant, play on <a href=\"https://cabosolto.ocarroeletrico.com/en/\" target=\"_blank\" rel=\"noopener\">Cabo Solto</a>.",
     "src.eyebrow": "Why you can trust it",
     "src.title": "No “I heard that”. Every answer says where it comes from.",
-    "src.lead": "What ohmigo knows comes from <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, an open set of guides on electric mobility in Portugal, reviewed before every change.",
+    "src.lead": "What ohmigo knows comes from <a href=\"https://github.com/CarregaErvilhas/voltaria\" target=\"_blank\" rel=\"noopener\">Voltaria</a>, an open set of guides on electric mobility and energy in Portugal, reviewed before every change.",
     "src.c1": "<b>The law, cited by article.</b> Diário da República, EUR-Lex and the official bodies: DGEG, ERSE, MOBI.E.",
     "src.c2": "<b>Who says what.</b> A tip from UVE or from DGEG's FAQ is marked as such. A recommendation isn't law, and never shows up as if it were.",
     "src.c3": "<b>Grants with dates.</b> Each grant comes with its source, start, end and the day it was checked. A grant that has closed never shows up as open.",
@@ -1341,7 +1392,7 @@ try {
     "faq.q8": "Can I apply for a grant based only on what my assistant says?",
     "faq.a8": "<p>Use it to learn what exists and whether it applies to you. Before you apply, <b>check the official page</b>: every grant comes with its link and the date it was checked. ohmigo explains the law, but it doesn't give legal advice.</p>",
     "faq.q9": "So what's an “MCP”?",
-    "faq.a9": "<p>It's a connection that gives your assistant information it doesn't have, like what charging costs <i>right now</i> at that charger, or what Portuguese law says today. Think of it as <b>installing an app on your phone</b>, except the app is for your assistant: you add it once, with one web address, and from then on it uses it by itself whenever you talk about your EV.</p>",
+    "faq.a9": "<p>It's a connection that gives your assistant information it doesn't have, like what charging costs <i>right now</i> at that charger, or what Portuguese law says today. Think of it as <b>installing an app on your phone</b>, except the app is for your assistant: you add it once, with one web address, and from then on it uses it by itself whenever you talk about your EV or your home's energy.</p>",
     "final.title": "Ready to charge for less, with no doubts?",
     "final.lead": "Two minutes now, plenty of euros and searches saved later.",
     "final.cta": "Install ohmigo",
