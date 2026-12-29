@@ -74,10 +74,11 @@ for (const [lang, path] of Object.entries(LANGS)) {
 
 test('energy: the main page keeps none of it, and each sitemap has its own host only', () => {
   for (const p of Object.values(PAGES)) assert.ok(!p.toString().includes('<!-- only:') && !p.toString().includes('data-topic="panels"'));
-  for (const u of ENERGY_SITEMAP_URLS) assert.equal(new URL(u).origin, ORIGIN);
-  for (const u of SITEMAP_URLS) assert.equal(new URL(u).origin, MAIN);
+  const hosts = urls => [...new Set(urls.map(u => new URL(u).host))];
+  const listed = xml => [...xml.matchAll(/(?:<loc>|href=")([^<"]+)/g)].map(m => m[1]);
+  assert.deepEqual(hosts([...ENERGY_SITEMAP_URLS, ...listed(ENERGY_SITEMAP)]), [new URL(ORIGIN).host]);
+  assert.deepEqual(hosts([...SITEMAP_URLS, ...listed(SITEMAP)]), [new URL(MAIN).host]);
   assert.equal(ENERGY_SITEMAP.match(/<loc>/g).length, 2);
-  assert.ok(!SITEMAP.includes(ORIGIN));
 });
 
 test('energy: the link preview image stays small and keeps the size the head declares', () => {
