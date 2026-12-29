@@ -131,9 +131,12 @@ test('energy host: what only the main site has goes there', async () => {
 });
 
 test('energy host: /mcp says where the server is, and sends a browser to the install steps', async () => {
-  const r = await ask('/mcp', { method: 'POST', headers: { 'content-type': 'application/json' } });
-  assert.equal(r.status, 404);
-  assert.equal(JSON.parse(r.body).error, `The ohmigo MCP server is at ${MAIN}/mcp`);
+  // A client may open with a GET for the event stream, or end with a DELETE.
+  for (const [method, headers] of [['POST', { 'content-type': 'application/json' }], ['GET', { accept: 'text/event-stream' }], ['DELETE', {}]]) {
+    const r = await ask('/mcp', { method, headers });
+    assert.equal(r.status, 404, method);
+    assert.equal(JSON.parse(r.body).error, `The ohmigo MCP server is at ${MAIN}/mcp`, method);
+  }
   const b = await ask('/mcp', { headers: { accept: 'text/html' } });
   assert.equal(b.status, 302);
   assert.equal(b.headers.location, '/?from=mcp#instalar');

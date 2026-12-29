@@ -305,10 +305,6 @@ async function handle(req, res) {
     res.writeHead(301, { location: SITE_URL + url.pathname + url.search, 'cache-control': PUBLIC_TEXT_CACHE });
     return res.end();
   }
-  // One MCP address, on every page and in every guide: someone who added both
-  // would have each tool twice, and the flood guard at the edge
-  // (docs/06-run-and-deploy.md) only covers the main one.
-  if (energy && url.pathname === '/mcp' && req.method !== 'GET') return send(res, 404, { error: `The ohmigo MCP server is at ${SITE_URL}/mcp` });
   if ((url.pathname === '/' || url.pathname === '/en') && get) {
     // Old links chose the language with ?lang=; each language has its own URL now.
     const want = url.searchParams.get('lang');
@@ -387,6 +383,10 @@ async function handle(req, res) {
     res.writeHead(302, { location: '/?from=mcp#instalar' });
     return res.end();
   }
+  // One MCP address, on every page and in every guide: someone who added both
+  // would have each tool twice, and the flood guard at the edge
+  // (docs/06-run-and-deploy.md) only covers the main one.
+  if (energy) return send(res, 404, { error: `The ohmigo MCP server is at ${SITE_URL}/mcp` });
   // Stateless server: no stream to resume (GET) and no session to end (DELETE).
   if (req.method !== 'POST') return send(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed' }, id: null });
 
