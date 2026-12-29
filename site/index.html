@@ -571,6 +571,7 @@ try {
           <p class="ask-label" data-i="ask.pick"></p>
           <!-- Each button shows its topic's q/a/src strings in the card. -->
           <div class="pills" role="radiogroup" data-aria="a11y.topics">
+            <!-- only:main -->
             <button class="pill" type="button" role="radio" data-topic="prices" aria-checked="true" data-i="topic.prices.label"></button>
             <button class="pill" type="button" role="radio" data-topic="home" aria-checked="false" tabindex="-1" data-i="topic.home.label"></button>
             <button class="pill" type="button" role="radio" data-topic="condo" aria-checked="false" tabindex="-1" data-i="topic.condo.label"></button>
@@ -579,17 +580,43 @@ try {
             <button class="pill" type="button" role="radio" data-topic="trip" aria-checked="false" tabindex="-1" data-i="topic.trip.label"></button>
             <button class="pill" type="button" role="radio" data-topic="fleet" aria-checked="false" tabindex="-1" data-i="topic.fleet.label"></button>
             <button class="pill" type="button" role="radio" data-topic="solar" aria-checked="false" tabindex="-1" data-i="topic.solar.label"></button>
+            <!-- /only -->
+            <!-- only:energy -->
+            <button class="pill" type="button" role="radio" data-topic="panels" aria-checked="true" data-i="topic.panels.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="solar" aria-checked="false" tabindex="-1" data-i="topic.solar.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="storage" aria-checked="false" tabindex="-1" data-i="topic.storage.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="heating" aria-checked="false" tabindex="-1" data-i="topic.heating.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="bills" aria-checked="false" tabindex="-1" data-i="topic.bills.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="neighbours" aria-checked="false" tabindex="-1" data-i="topic.neighbours.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="grants" aria-checked="false" tabindex="-1" data-i="topic.grants.label"></button>
+            <button class="pill" type="button" role="radio" data-topic="land" aria-checked="false" tabindex="-1" data-i="topic.land.label"></button>
+            <!-- /only -->
           </div>
           <div class="ask-card">
             <!-- The live region stops before the copy button, so copying is announced once. -->
             <div aria-live="polite">
+            <!-- only:main -->
             <p class="q" id="ask-q" data-i="topic.prices.q"></p>
+            <!-- /only -->
+            <!-- only:energy -->
+            <p class="q" id="ask-q" data-i="topic.panels.q"></p>
+            <!-- /only -->
             <div class="ans">
               <span class="avatar" aria-hidden="true"><svg viewBox="30 0 200 260" aria-hidden="true"><use href="#ohmi" width="260" height="300"/></svg></span>
               <div class="bubble">
                 <p class="who">ohmigo</p>
+                <!-- only:main -->
                 <p id="ask-a" data-i="topic.prices.a"></p>
+                <!-- /only -->
+                <!-- only:energy -->
+                <p id="ask-a" data-i="topic.panels.a"></p>
+                <!-- /only -->
+                <!-- only:main -->
                 <span class="src"><svg class="li" aria-hidden="true"><use href="#i-book"/></svg><span data-i="ask.source"></span> <span id="ask-src" data-i="topic.prices.src"></span></span>
+                <!-- /only -->
+                <!-- only:energy -->
+                <span class="src"><svg class="li" aria-hidden="true"><use href="#i-book"/></svg><span data-i="ask.source"></span> <span id="ask-src" data-i="topic.panels.src"></span></span>
+                <!-- /only -->
               </div>
             </div>
             </div>
@@ -606,6 +633,7 @@ try {
     </div>
   </section>
 
+  <!-- only:main -->
   <div class="road" aria-hidden="true">
     <svg class="car" viewBox="0 0 120 50" aria-hidden="true">
       <path d="M8 34 Q8 22 22 20 L36 10 Q42 6 52 6 H74 Q84 6 92 14 L100 20 Q114 22 114 34 V38 H8 Z" fill="#38bdf8"/>
@@ -615,6 +643,16 @@ try {
       <path d="M58 22 L52 31 H57 L54 37 L62 28 H57 Z" fill="#facc15"/>
     </svg>
   </div>
+  <!-- /only -->
+  <!-- only:energy -->
+  <div class="road" aria-hidden="true">
+    <svg style="position:absolute;bottom:16px;left:12%;width:230px;height:48px" viewBox="0 0 230 48" aria-hidden="true">
+      <circle cx="20" cy="16" r="10" fill="#facc15"/>
+      <path d="M56 48 L66 24 H112 L102 48 Z" fill="#1d4ed8"/><path d="M61 36 H107 M79 24 L69 48 M95 24 L85 48" stroke="#bfdbfe" stroke-width="1.5"/>
+      <g stroke="#94a3b8" stroke-width="3" stroke-linecap="round"><path d="M152 48 V20 M152 20 V5 M152 20 L165 27 M152 20 L139 27"/><path d="M202 48 V24 M202 24 V11 M202 24 L213 30 M202 24 L191 30"/></g>
+    </svg>
+  </div>
+  <!-- /only -->
 
   <section id="precos" class="alt">
     <div class="wrap demo-grid">
@@ -673,6 +711,7 @@ try {
         <h2 data-i="guide.title"></h2>
         <p class="lead" data-i="guide.lead"></p>
       </div>
+      <!-- only:main -->
       <ul class="toc">
         <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><div><h3 data-i="guide.g1t"></h3><p data-i="guide.g1"></p></div></li>
         <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg><div><h3 data-i="guide.g2t"></h3><p data-i="guide.g2"></p></div></li>
@@ -694,10 +733,33 @@ try {
           <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/></svg><div><h4 data-i="guide.e5t"></h4><p data-i="guide.e5"></p></div></li>
           <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l3 8H6M15 5h-2"/></svg><div><h4 data-i="guide.e6t"></h4><p data-i="guide.e6"></p></div></li>
         </ul>
+      <!-- /only -->
+      <!-- only:energy -->
+      <ul class="toc">
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><div><h3 data-i="guide.g1t"></h3><p data-i="guide.g1"></p></div></li>
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M10 2h4M13 9l-3 4h4l-3 4"/></svg><div><h3 data-i="guide.g2t"></h3><p data-i="guide.g2"></p></div></li>
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z"/></svg><div><h3 data-i="guide.g3t"></h3><p data-i="guide.g3"></p></div></li>
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><div><h3 data-i="guide.g4t"></h3><p data-i="guide.g4"></p></div></li>
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg><div><h3 data-i="guide.g5t"></h3><p data-i="guide.g5"></p></div></li>
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.6A4 4 0 1 0 15.5 15.4M7 10.8h6M7 13.2h6"/></svg><div><h3 data-i="guide.g6t"></h3><p data-i="guide.g6"></p></div></li>
+        <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/></svg><div><h3 data-i="guide.g7t"></h3><p data-i="guide.g7"></p></div></li>
+        <li><svg class="li" aria-hidden="true"><use href="#i-law"/></svg><div><h3 data-i="guide.g8t"></h3><p data-i="guide.g8"></p></div></li>
+      </ul>
+      <div class="toc-more">
+        <h3 data-i="guide.more.t"></h3>
+        <p class="lead" data-i="guide.more"></p>
+        <ul class="toc">
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.6A4 4 0 1 0 15.5 15.4M7 10.8h6M7 13.2h6"/></svg><div><h4 data-i="guide.e1t"></h4><p data-i="guide.e1"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg><div><h4 data-i="guide.e2t"></h4><p data-i="guide.e2"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></svg><div><h4 data-i="guide.e3t"></h4><p data-i="guide.e3"></p></div></li>
+          <li><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><div><h4 data-i="guide.e4t"></h4><p data-i="guide.e4"></p></div></li>
+        </ul>
+      <!-- /only -->
       </div>
     </div>
   </section>
 
+  <!-- only:main -->
   <section id="jogo">
     <div class="wrap split">
       <div class="reveal">
@@ -712,6 +774,7 @@ try {
       </div>
     </div>
   </section>
+  <!-- /only -->
 
   <section id="fontes" class="alt">
     <div class="wrap split">

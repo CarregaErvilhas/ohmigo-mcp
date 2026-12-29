@@ -96,12 +96,13 @@ Whether a model actually follows all this is what `evals/` checks: a model plays
 | `src/version.js` | The version, read from `package.json` |
 | `src/indexnow.js` | Submits sitemap URLs to IndexNow on start when `INDEXNOW=on` |
 | `ui/results.html` | The inline results page |
-| `site/index.html` | The landing page: what ohmigo answers (prices, and the Voltaria guides), why to trust it and how to install it, every sentence in both languages |
+| `site/index.html` | The landing page: what ohmigo answers (prices, and the Voltaria guides), why to trust it and how to install it, every sentence in both languages. Lines between `<!-- only:main -->` or `<!-- only:energy -->` and `<!-- /only -->` are kept by one of its two versions |
+| `site/renovaveis.json` | What the landing page's second version (`ohmigo.renovaveis.net`, about energy at home instead of the car) says differently, in both languages; every other sentence comes from `site/index.html` |
 | `site/legal.html` | The privacy, support and terms pages, every sentence in both languages |
 | `site/grupo.html` | The group page: the other sites of O Carro Elétrico's community, each one's mascot beside a speech bubble; its own sentences in both languages, the shared ones from `brand/group.json` |
 | `brand/` | The group's [Brand repo](https://github.com/CarregaErvilhas/Brand), a submodule pinned to a release. `group.json` has the group page's sites, their order and shared texts; `grupo/*.svg` the mascots, each one the art of its own site; `fonts/` the Nunito fallback font |
-| `src/site.js` | Renders those pages on the server (landing at `/` and `/en`, privacy at `/privacidade` and `/privacy`, support at `/suporte` and `/support`, terms at `/termos` and `/terms`, the group at `/grupo` and `/group`), with the tags search engines read (canonical, hreflang, Open Graph, JSON-LD on the landing and group pages), `/sitemap.xml`, `/robots.txt` and `/llms.txt` |
-| `site/og.png` | The image link previews show (WhatsApp, Facebook, X) |
+| `src/site.js` | Renders those pages on the server (landing at `/` and `/en`, privacy at `/privacidade` and `/privacy`, support at `/suporte` and `/support`, terms at `/termos` and `/terms`, the group at `/grupo` and `/group`), with the tags search engines read (canonical, hreflang, Open Graph, JSON-LD on the landing and group pages), `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Also the energy version of the landing page, with its own canonical, sitemap and share image; `src/server.js` picks it by the `Host` header |
+| `site/og.png`, `site/og-renovaveis.png` | The image link previews show (WhatsApp, Facebook, X), one per version of the landing page |
 | `site/dados.html` | `/dados`: browse what `src/dump.js` returns. Public, `noindex`, cached by Cloudflare ([Cache Rule on the zone](https://github.com/CarregaErvilhas/Architecture/blob/main/Docs/cloudflare-zone.md#cache-rules), TTLs from the headers in `src/server.js`); Portuguese only |
 | `offers/custofinal.json` | Direct offers scraped from the blog (generated) |
 | `offers/manual.json` | Hand-made corrections and additions to it |
