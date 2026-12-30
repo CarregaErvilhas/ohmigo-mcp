@@ -1,9 +1,9 @@
-// plan_photo_trip end to end, over an in-memory pair, with both files stubbed.
+// plan_photo_trip end to end, over an in-memory pair, with the list stubbed.
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { CONFIRM_URL, LEAD_CREDIT, LIMITS, SITES_URL } from '../cabosolto/volta.js';
+import { LIMITS, MISSIONS_URL } from '../cabosolto/volta.js';
 import { Dataset } from '../src/data.js';
 import { LiveStatus } from '../src/live.js';
 import { createServer } from '../src/mcp.js';
@@ -11,18 +11,19 @@ import { forget } from '../src/trip.js';
 
 const START = { lat: 41.1496, lon: -8.5856 };
 const at = (dy, dx) => [START.lat + dy / 1000, START.lon + dx / 1000];
-// id, lat, lon, kind, has a photo, name, state
-const SITES = { sites: [['EDP-PRT-00001', ...at(2, 0), 1, 0, 'Rua A'], ['OSM-n2', ...at(2, 2), 1, 0, null, 'unconfirmed'], ['EDP-PRT-00003', ...at(0, 2), 1, 1, 'Has one']] };
-const CONFIRM = { rows: [{ oop: 'CNF-1', lat: at(3, 1)[0], lon: at(3, 1)[1], raw: ['Ainda existe?'], tasks: [], lead: { found: null, place: 'Hotel' } }] };
+const place = (id, dy, dx, extra) => ({ id, lat: at(dy, dx)[0], lon: at(dy, dx)[1], name: 'Rua A', photo: true, ...extra });
+const list = (...places) => ({ v: 1, credit: { name: 'Somebody', url: 'https://example.org/map' }, hints: [], places });
+const MISSIONS = list(place('EDP-PRT-00001', 2, 0), place('OSM-n2', 2, 2, { maybe: true, name: { pt: 'Possível posto em Porto', en: 'Possible charger in Porto' } }),
+  place('CNF-1', 3, 1, { photo: undefined, maybe: true, asks: [{ id: 'CNF-1', lat: at(3, 1)[0], lon: at(3, 1)[1], text: ['Ainda existe?'], lead: true }] }));
 const realFetch = globalThis.fetch;
-let replies, asked;
+let reply, asked;
 beforeEach(() => {
   forget();
   asked = [];
-  replies = { [SITES_URL]: SITES, [CONFIRM_URL]: CONFIRM };
+  reply = MISSIONS;
   globalThis.fetch = async (url) => {
     asked.push(String(url));
-    return replies[url] ? Response.json(replies[url]) : new Response('down', { status: 503 });
+    return reply ? Response.json(reply) : new Response('down', { status: 503 });
   };
 });
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -53,25 +54,29 @@ test('trip: stops with what each one needs, the links and the credit', async () 
   const byId = Object.fromEntries(d.stops.map(s => [s.id, s]));
   assert.match(byId['EDP-PRT-00001'].send_photo, /^https:\/\/olhaoposto\.ocarroeletrico\.com\//);
   assert.equal(byId['OSM-n2'].may_have_no_charger, true);
-  assert.equal(byId['CNF-1'].questions[0].credit.name, LEAD_CREDIT.name);
+  assert.equal(byId['CNF-1'].questions[0].credit.name, 'Somebody');
   assert.match(d.trip_page, /^https:\/\/cabosolto\.ocarroeletrico\.com\/#v1=foot;/);
   assert.match(d.notes[0], /estimativas/);
   // Assistants that only read text get the same answer.
   assert.ok(r.content[0].text.includes(byId['CNF-1'].questions[0].answer_at));
 });
 
-test('trip: the files are kept in memory, and the start is never sent', async () => {
+test('trip: the list is kept in memory, and the start is never sent', async () => {
   await trip({ km: 3 });
   const again = await trip({ km: 3, skip: ['EDP-PRT-00001'] });
   assert.ok(!again.structuredContent.stops.some(s => s.id === 'EDP-PRT-00001'));
-  assert.deepEqual(asked.sort(), [CONFIRM_URL, SITES_URL].sort());
+  assert.deepEqual(asked, [MISSIONS_URL]);
 });
 
-test('trip: without the questions, photos only, and it says so', async () => {
-  replies[CONFIRM_URL] = null;
-  const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
-  assert.deepEqual(d.stops.map(s => s.id).sort(), ['EDP-PRT-00001', 'OSM-n2']);
-  assert.ok(d.notes.some(n => /only has photos/.test(n)));
+// The engine's own fixture has what a filter would leave out or rename.
+test('trip: every place of the list, with its name and questions as they come', async () => {
+  reply = JSON.parse(readFileSync(new URL('../cabosolto/test/fixtures/missions.json', import.meta.url), 'utf8'));
+  const { lat, lon } = reply.places[0];
+  for (const lang of ['pt', 'en']) {
+    const { stops } = (await trip({ lat, lon, mode: 'car', minutes: 480, lang })).structuredContent;
+    const said = stops.map(s => [s.id, s.name, (s.questions ?? []).map(q => q.text)]).sort((a, b) => a[0].localeCompare(b[0]));
+    assert.deepEqual(said, reply.places.map(p => [p.id, p.name[lang] ?? p.name, (p.asks ?? []).map(a => a.text)]).sort((a, b) => a[0].localeCompare(b[0])));
+  }
 });
 
 test('trip: says what is wrong: no limit, no list, nothing near', async () => {
@@ -80,22 +85,22 @@ test('trip: says what is wrong: no limit, no list, nothing near', async () => {
   assert.deepEqual(empty.stops, []);
   assert.match(empty.notes[0], /^Nothing to photograph/);
   forget();
-  replies[SITES_URL] = null;
+  reply = null;
   assert.equal((await trip({ km: 3 })).structuredContent.code, 'tripDown');
 });
 
 test('trip: with no list at all, it fails fast and asks again a minute later', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  replies[SITES_URL] = null;
+  reply = null;
   for (let i = 0; i < 3; i++) assert.equal((await trip({ km: 3 })).structuredContent.code, 'tripDown');
-  assert.equal(asked.length, 2);
+  assert.equal(asked.length, 1);
   t.mock.timers.tick(61_000);
-  replies[SITES_URL] = SITES;
+  reply = MISSIONS;
   assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
 });
 
 test('trip: says so when it stopped at the most stops a trip can have', async () => {
-  replies[SITES_URL] = { sites: Array.from({ length: LIMITS.stops + 6 }, (_, i) => [`EDP-PRT-${10000 + i}`, ...at(1 + i / 10, 1), 1, 0, 'Rua A']) };
+  reply = list(...Array.from({ length: LIMITS.stops + 6 }, (_, i) => place(`EDP-PRT-${10000 + i}`, 1 + i / 10, 1)));
   const full = (await trip({ mode: 'car', minutes: 480, lang: 'en' })).structuredContent;
   assert.equal(full.stops.length, LIMITS.stops);
   assert.ok(full.notes.some(n => n.startsWith(`A trip has ${LIMITS.stops} stops at most`)));
@@ -103,104 +108,30 @@ test('trip: says so when it stopped at the most stops a trip can have', async ()
   assert.ok(!asked3.notes.some(n => /at most/.test(n)));
 });
 
-test('trip: an old list stands in while a site is down', async (t) => {
+test('trip: the last good list stands in while the site is down or the file is broken', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   await trip({ km: 3 });
   t.mock.timers.tick(2 * 60 * 60_000);
-  replies[SITES_URL] = null;
-  const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
-  assert.equal(d.stops.length, 3);
-  assert.ok(d.stops.some(s => s.id === 'CNF-1'));
-  assert.ok(!d.notes.some(n => /only has photos/.test(n)));
-  assert.equal(asked.length, 4);
+  for (const bad of [null, {}, { sites: [] }, { ...MISSIONS, v: 2 }, list(), list(null)]) {
+    reply = bad;
+    const before = asked.length;
+    assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
+    await trip({ km: 3 });
+    assert.equal(asked.length, before + 1); // asked again only a minute later
+    t.mock.timers.tick(61_000);
+  }
 });
 
-test('trip: a broken confirm never wipes questions or sites from the last good list', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  await trip({ km: 3 });
-  t.mock.timers.tick(2 * 60 * 60_000);
-  replies[CONFIRM_URL] = { rows: [null] };
-  const broken = (await trip({ km: 3, lang: 'en' })).structuredContent;
-  assert.equal(broken.stops.length, 3);
-  assert.ok(broken.stops.some(s => s.id === 'CNF-1'));
-  assert.ok(!broken.notes.some(n => /only has photos/.test(n)));
-  // A failed refresh retries after a minute, and still keeps the last good questions.
-  assert.equal(asked.length, 4);
-  t.mock.timers.tick(61_000);
-  const again = (await trip({ km: 3, lang: 'en' })).structuredContent;
-  assert.equal(again.stops.length, 3);
-  assert.ok(again.stops.some(s => s.id === 'CNF-1'));
-  assert.equal(asked.length, 6);
-});
-
-test('trip: with no cached list, a broken confirm is photos only and a site error is quick', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  replies[CONFIRM_URL] = { rows: [null] };
-  const photos = (await trip({ km: 3, lang: 'en' })).structuredContent;
-  assert.deepEqual(photos.stops.map(s => s.id).sort(), ['EDP-PRT-00001', 'OSM-n2']);
-  assert.ok(photos.notes.some(n => /only has photos/.test(n)));
-  forget();
-  replies[SITES_URL] = null;
-  const down = (await trip({ km: 3 })).structuredContent;
-  assert.equal(down.code, 'tripDown');
-  assert.equal(asked.length, 4);
-});
-
-test('trip: concurrent calls share one download', async (t) => {
+test('trip: concurrent calls share one download', async () => {
   const gate = Promise.withResolvers();
   globalThis.fetch = async (url) => {
     asked.push(String(url));
     await gate.promise;
-    return Response.json(replies[url]);
+    return Response.json(reply);
   };
   const both = Promise.all([trip({ km: 3 }), trip({ km: 3 })]);
   await new Promise(r => setTimeout(r, 20));
   gate.resolve();
-  const [a, b] = await both;
-  assert.equal(a.structuredContent.stops.length, 3);
-  assert.equal(b.structuredContent.stops.length, 3);
-  assert.equal(asked.length, 2);
-});
-
-test('trip: a broken file never replaces a good list, nor stops a trip of photos', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  for (const rows of [null, {}, [null], [{ oop: 'CNF-1', raw: 'x', lat: 41, lon: -8 }]]) {
-    forget();
-    replies[CONFIRM_URL] = { rows };
-    const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
-    assert.equal(d.stops.length, 2);
-    assert.ok(d.notes.some(n => /only has photos/.test(n)));
-  }
-  for (const sites of [null, {}, [], [null], [{ id: 'EDP-PRT-00001', lat: 41, lon: -8 }]]) {
-    forget();
-    replies = { [SITES_URL]: SITES, [CONFIRM_URL]: CONFIRM };
-    await trip({ km: 3 });
-    t.mock.timers.tick(2 * 60 * 60_000);
-    replies[SITES_URL] = { sites };
-    assert.equal((await trip({ km: 3 })).structuredContent.stops.length, 3);
-  }
-});
-
-test('trip: while the questions are down, the last ones stand in', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  await trip({ km: 3 });
-  t.mock.timers.tick(2 * 60 * 60_000);
-  replies[CONFIRM_URL] = null;
-  const d = (await trip({ km: 3, lang: 'en' })).structuredContent;
-  assert.ok(d.stops.some(s => s.id === 'CNF-1'));
-  assert.ok(!d.notes.some(n => /only has photos/.test(n)));
-  t.mock.timers.tick(61_000);
-  await trip({ km: 3 });
-  assert.equal(asked.length, 6);
-});
-
-test('trip: no open questions is news, not a failure', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  replies[CONFIRM_URL] = { rows: [] };
-  const d = (await trip({ km: 3, lang: 'en', skip: ['NOT-THERE'] })).structuredContent;
-  assert.equal(d.stops.length, 2);
-  assert.ok(!d.notes.some(n => /only has photos/.test(n)));
-  t.mock.timers.tick(5 * 60_000);
-  await trip({ km: 3 });
-  assert.equal(asked.length, 2);
+  for (const r of await both) assert.equal(r.structuredContent.stops.length, 3);
+  assert.equal(asked.length, 1);
 });

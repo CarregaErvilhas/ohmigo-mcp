@@ -33,5 +33,8 @@ jobs:
         run: |
           python3 brand/check.py
           python3 brand/check.py --against brand grupo fonts vizinho
+      # The game's places, names and texts are decided in olh'o'posto's list, never here.
+      - name: Check the game only reads its list
+        run: python3 cabosolto/check.py --client src/trip.js src/mcp.js
       - run: npm ci --ignore-scripts
       - run: npm test
