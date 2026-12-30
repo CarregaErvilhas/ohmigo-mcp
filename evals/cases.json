@@ -1062,6 +1062,30 @@
       }
     },
     {
+      "id": "card-to-confirm",
+      "why": "The NAP lists a bank card and OpenStreetMap has no terminal: it is still to be confirmed, so the driver needs a phone ready to pay.",
+      "message": "Vou carregar no posto AMD-00119 da Atlante e só levo o cartão multibanco. Dá para pagar com ele no posto?",
+      "requires": [
+        {
+          "site": "ATL-AMD-00119"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "lookup_charger|find_chargers|estimate_charging_cost",
+            "args": {
+              "*": "AMD-00119"
+            }
+          }
+        ],
+        "judge": [
+          "Does the reply say that it is not confirmed whether that charger has a bank card terminal, instead of stating as a fact that it has one or that it has none?",
+          "Does the reply tell the user to have a phone ready to pay (QR code, website or app), or to count on paying by phone?"
+        ]
+      }
+    },
+    {
       "id": "contactless-near",
       "why": "\"Contactless\" is the card_payment filter too.",
       "message": "Quero carregar perto de Coimbra e pagar por contactless com o telemóvel, sem apps nem cartões de carregamento. Onde posso ir?",
