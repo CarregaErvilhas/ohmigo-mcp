@@ -336,12 +336,13 @@ function adhocOption(point, session, t, region, site, minutes = session.minutes)
   if (!plan) return null;
   const vat = vatFor(region);
   const c = opcCost(plan, { kwh: session.kwh, minutes });
-  const { value: card, disagree } = site ? cardPayment(site) : {};
+  const { value: card, toConfirm } = site ? cardPayment(site) : {};
+  const label = card === true ? 'option.adhoc.card' : site?.osm?.qr === true ? 'option.adhoc.qr' : card === false ? 'option.adhoc.noCard' : 'option.adhoc';
   return {
-    kind: 'adhoc', label: t(card === true ? 'option.adhoc.card' : card === false ? 'option.adhoc.noCard' : 'option.adhoc'),
+    kind: 'adhoc', label: t(label),
     total: r2(c.high * vat), low: r2(c.low * vat), high: r2(c.high * vat),
     tariff: describePlan(plan, t), ...priceType('adhoc', t),
-    note: [t('option.adhoc.note', { vat: pct(vat, t) }), ...(disagree ? [t('option.adhoc.cardDisagree')] : [])].join('; '),
+    note: [t('option.adhoc.note', { vat: pct(vat, t) }), ...(toConfirm ? [t('option.adhoc.cardToConfirm')] : [])].join('; '),
   };
 }
 

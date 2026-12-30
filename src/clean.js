@@ -101,7 +101,7 @@ const NAP_FIELDS = {
 // What the code reads or a driver acts on. Anything else OSM has (a `note`, a
 // `description`, a key added next year) doesn't reach the answers until
 // someone adds it here. Left out, though Postos PT sends them: payment
-// (raw OSM tag names; `cards` and the NAP's `payment` already say how to pay),
+// (raw OSM tag names; `cards`, `qr` and the NAP's `payment` already say how to pay),
 // and manufacturer and model, which reach the answers as `hardware` (below).
 const OSM_FIELDS = {
   name: text(NAME_MAX), brand: text(NAME_MAX), operator: text(NAME_MAX),
@@ -109,6 +109,12 @@ const OSM_FIELDS = {
   access: text(TAG_MAX), parkingFee: text(TAG_MAX), maxstay: text(TAG_MAX),
   location: text(TAG_MAX), level: text(TAG_MAX), covered: text(TAG_MAX), indoor: text(TAG_MAX),
   cards: v => typeof v === 'boolean' ? v : undefined,
+  qr: v => typeof v === 'boolean' ? v : undefined,
+  // What someone still has to check about paying there (Postos PT's pay_facts.py).
+  payAsks: v => {
+    const asks = Array.isArray(v) ? ['card', 'terminal', 'qr'].filter(q => v.includes(q)) : [];
+    return asks.length ? asks : undefined;
+  },
   wheelchair: v => ['yes', 'limited', 'no'].includes(v) ? v : undefined,
   // The total a charger gives when its sockets share it (2 × 300 kW on a
   // 300 kW cabinet): with another car plugged in, each gets less.

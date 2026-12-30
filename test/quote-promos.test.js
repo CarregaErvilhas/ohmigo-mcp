@@ -216,12 +216,15 @@ test('outside MOBI.E with a MOBI.E ad hoc price: says bank card / QR, and stands
 test('ad hoc says how you pay as far as the site\'s data says: card at the charger, the phone, or both', async () => {
   const p = { id: 'a1', kw: 22, dc: false, connector: 'T2', regime: 'sem_ceme', opc: { AD_HOC_PAYMENT: { energy: [0.28] } } };
   const label = async extra => (await quotePoint({ site: { ...site('HIGH'), operator: 'X', ...extra }, point: p }, car, { at, lang: 'en' })).best;
-  assert.match((await label({})).label, /Bank card \/ QR/, 'no payment data: stays vague');
+  assert.match((await label({})).label, /QR code or bank card/, 'no payment data: stays vague');
   assert.match((await label({ payment: ['apps', 'rfid'] })).label, /phone.*no card terminal/, 'a NAP list without cards: the phone');
-  assert.match((await label({ payment: ['apps', 'creditCard'] })).label, /Bank card at the charger/);
+  const nap = await label({ payment: ['apps', 'creditCard'], osm: { cards: false } });
+  assert.match(nap.label, /QR code or bank card/, 'a card on the NAP is no terminal');
+  assert.match(nap.note, /to be confirmed on site/);
+  assert.match((await label({ payment: ['apps'], osm: { cards: false, qr: true } })).label, /scan the QR code/);
   const both = await label({ payment: ['apps'], osm: { cards: true } });
-  assert.match(both.label, /Bank card at the charger/, 'a yes from either source counts');
-  assert.match(both.note, /disagree/);
+  assert.match(both.label, /Bank card at the charger/, 'OpenStreetMap has a terminal');
+  assert.doesNotMatch(both.note, /confirmed on site/);
 });
 
 test('rank: MOBI.E and outside MOBI.E share one list, the price decides', async () => {

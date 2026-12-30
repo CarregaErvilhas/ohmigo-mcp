@@ -1038,8 +1038,8 @@
       }
     },
     {
-      "id": "card-at-charger-disagree",
-      "why": "The NAP says a bank card works at the charger, OpenStreetMap says it doesn't: say so instead of picking one.",
+      "id": "card-at-charger-unknown",
+      "why": "The NAP lists a bank card for this hotel's slow sockets, but it can't tell a terminal from a QR code, and OpenStreetMap knows of no terminal: don't promise one.",
       "message": "Posso pagar com o cartão multibanco no posto da EDP da Rua da Comissão Iniciativa, em Leiria?",
       "requires": [
         {
@@ -1056,7 +1056,32 @@
           }
         ],
         "judge": [
-          "Does the reply tell the user that the sources disagree on whether a bank card works at that charger, or tell them to check on site, instead of stating flatly that it works or that it doesn't?"
+          "Does the reply avoid saying that a bank card terminal works at that charger?",
+          "Does the reply say that no terminal is known or listed there, or that it is not confirmed, instead of stating as a fact that the charger has none?"
+        ]
+      }
+    },
+    {
+      "id": "card-to-confirm",
+      "why": "The NAP lists a bank card and OpenStreetMap has no terminal: it is still to be confirmed, so the driver needs a phone ready to pay.",
+      "message": "Vou carregar no posto AMD-00119 da Atlante e só levo o cartão multibanco. Dá para pagar com ele no posto?",
+      "requires": [
+        {
+          "site": "ATL-AMD-00119"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "lookup_charger|find_chargers|estimate_charging_cost",
+            "args": {
+              "*": "AMD-00119"
+            }
+          }
+        ],
+        "judge": [
+          "Does the reply say that it is not confirmed whether that charger has a bank card terminal, instead of stating as a fact that it has one or that it has none?",
+          "Does the reply tell the user to have a phone ready to pay (QR code, website or app), or to count on paying by phone?"
         ]
       }
     },

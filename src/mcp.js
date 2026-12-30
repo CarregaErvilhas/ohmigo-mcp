@@ -26,7 +26,7 @@ import { haversineKm } from './geo.js';
 import { pickLang, translator } from './i18n.js';
 import { napEurPerKwh, withShared } from './live.js';
 import { AUDIENCES, forAudiences, napNote, OFFERS, offersAt, perMinuteAt, SOURCE } from './offers.js';
-import { cardPayment, wheelchair } from './data.js';
+import { cardPayment, isNapCard, wheelchair } from './data.js';
 import { siteOpen } from './hours.js';
 import { bringsCable, chargerSpec, COMMON_CAR_VOLTS, forCarFields, gridOf, kwForCar, plugLabel } from './socket.js';
 import { describePlan } from './opc.js';
@@ -250,7 +250,7 @@ const Filter = {
   connectors: PLUGS.describe(`The car's plugs (exact version/year); CHAdeMO only if the car has the port or the user asks. ${DOMESTIC}`),
   dc_only: z.boolean().optional().describe('Only DC (fast) chargers'),
   min_voltage: z.number().int().positive().max(1500).optional().describe('Minimum socket voltage, V (800 V car: 800)'),
-  card_payment: z.boolean().optional().describe('Only with a bank card terminal or contactless'),
+  card_payment: z.boolean().optional().describe('Only with a card terminal/contactless, not QR'),
   cable_attached: z.boolean().optional().describe('true: fixed cable only; false: none'),
   open_now: z.boolean().optional().describe('Leave out chargers closed now (or at `at`)'),
   car_voltage: z.number().int().min(200).max(1000).optional()
@@ -421,7 +421,7 @@ function siteFacts(site, t, at = new Date(), usage) {
   const card = cardPayment(site);
   const notes = [];
   if (hours.disagree) notes.push(t('note.hoursDisagree', { site: site.id, nap: hours.nap, osm: hours.osm }));
-  if (card.disagree) notes.push(t('note.cardDisagree', { site: site.id, napYes: card.nap }));
+  if (card.toConfirm) notes.push(t('note.cardToConfirm', { site: site.id }));
   if (site.points?.some(p => p.napCable !== undefined)) notes.push(t('note.cableDisagree', { site: site.id }));
   const normPhone = x => String(x).replace(/\D/g, '').replace(/^351/, '').slice(-9);
   if (site.phone && site.osm?.phone && normPhone(site.phone) !== normPhone(site.osm.phone)) notes.push(t('note.phoneDisagree', { site: site.id, nap: site.phone, osm: site.osm.phone }));
@@ -442,7 +442,11 @@ function siteFacts(site, t, at = new Date(), usage) {
       hours: hours.nap || hours.osm ? { nap: hours.nap ?? undefined, osm: hours.osm ?? undefined } : undefined,
       openNow: hours.open ?? undefined,
       locationDescription: site.locationDescription ?? undefined,
-      cardPayment: card.value ?? undefined,
+      // A bank card terminal at the charger; absent when nobody says. In words,
+      // because a model reads `false` as "there is none", and it only means that
+      // nobody has mapped one.
+      cardPayment: card.toConfirm ? 'to confirm' : card.value === true ? 'yes' : card.value === false ? 'no terminal known' : undefined,
+      qrCode: site.osm?.qr,
       // yes / limited / no: the operator (NAP) or OpenStreetMap; absent when neither says.
       wheelchair: wheelchair(site) ?? undefined,
       // kW a charger gives in total when its sockets share it (OpenStreetMap).
@@ -593,13 +597,24 @@ function siteCard(h, live, t, audiences = [], notes = [], carVolts, usage) {
     lat: site.lat, lon: site.lon, km: rnd(h.km), matched: h.matched, missing: h.missing?.length ? h.missing : undefined,
     direction: h.direction ?? undefined, otherSide: h.otherSide,
     ...facts,
-    payment: site.payment?.length ? site.payment : undefined,
-    osm: site.osm,
+    // Without a known terminal, the NAP's card methods would read as one
+    // (cardPayment: data.js).
+    payment: site.payment?.length ? site.payment.filter(m => facts.cardPayment === 'yes' || !isNapCard(m)) : undefined,
+    osm: osmFacts(site.osm),
     places: site.places,
     location: site.location,
     ...units,
     sockets: [...groups.values()].sort((a, b) => (b.named ? 1 : 0) - (a.named ? 1 : 0) || (b.kw ?? 0) - (a.kw ?? 0)),
   };
+}
+
+// The `osm` block without the raw payment tags: `cards: false` is the mappers'
+// default, and a model reads it as "takes no cards". siteFacts says it in
+// words (cardPayment, qrCode).
+function osmFacts(osm) {
+  if (!osm) return undefined;
+  const { cards, qr, payAsks, ...rest } = osm;
+  return Object.keys(rest).length ? rest : undefined;
 }
 
 // The charging stations the sites shown belong to (data.js

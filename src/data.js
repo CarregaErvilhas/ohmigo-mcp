@@ -315,7 +315,7 @@ export class Dataset {
   // A socket with no declared voltage fails a voltage filter: unknown is not
   // "above 500 V".
   // Site-level filters ride along, so the function takes the site too:
-  //   cardPayment  only sites where a bank card is known to work at the charger
+  //   cardPayment  only sites with a known bank card terminal at the charger
   //   wheelchair   only sites the operator or OpenStreetMap say a wheelchair
   //                user can reach (yes or limited); few say anything
   //   cable        true: the cable is fixed to the charger; false: a socket
@@ -448,13 +448,6 @@ export class Dataset {
   }
 }
 
-// Can you pay with a bank card at the charger itself? Two sources:
-//   the NAP's authentication methods (creditCard, debitCard, pinpad, nfc):
-//     a declared list, so a list without them is a "no";
-//   OpenStreetMap's payment:cards/contactless... (site.osm.cards): yes or no
-//     when the community tagged it, absent otherwise.
-// Yes when either says yes (a terminal one source missed is still there);
-// `disagree` when they contradict, so the answer can say "check on site".
 // Can a wheelchair user reach the charger? The NAP's DATEX II accessibility
 // (the operator's word, almost never published) says yes; otherwise
 // OpenStreetMap's wheelchair tag: yes, limited or no. null: nobody says.
@@ -464,12 +457,25 @@ export function wheelchair(site) {
   return site.osm?.wheelchair ?? null;
 }
 
+// Is there a bank card terminal at the charger? Only OpenStreetMap can say
+// (payment:cards, site.osm.cards). The NAP's creditCard, debitCard, nfc and
+// pinpad can't: operators declare them for a card typed on a web page after a
+// QR code too, and for slow sockets at hotels that take no card at all.
+//   true   OpenStreetMap has a terminal there;
+//   false  none is known (its mappers' default, until someone checks);
+//   null   nobody says, or it is `toConfirm`: a mapper asks (osm.payAsks), or
+//          the NAP lists a card and OpenStreetMap has no terminal.
+// A site only for customers is no question unless a mapper wrote one: nobody
+// should be sent to look. Postos PT has the same rules (scripts/pay_facts.py).
 const NAP_CARD = new Set(['creditCard', 'debitCard', 'pinpad', 'nfc']);
+export const isNapCard = method => NAP_CARD.has(method);
 export function cardPayment(site) {
-  const nap = site.payment?.length ? site.payment.some(m => NAP_CARD.has(m)) : null;
-  const osm = typeof site.osm?.cards === 'boolean' ? site.osm.cards : null;
-  const value = nap === true || osm === true ? true : nap === false || osm === false ? false : null;
-  return { value, nap, osm, disagree: nap !== null && osm !== null && nap !== osm };
+  const osm = site.osm?.cards;
+  if (osm === true) return { value: true, toConfirm: false };
+  const napCard = !!site.payment?.some(isNapCard);
+  const asked = !!site.osm?.payAsks?.some(q => q === 'card' || q === 'terminal');
+  if (asked || (napCard && site.osm?.access !== 'customers')) return { value: null, toConfirm: true };
+  return { value: osm === false || site.payment?.length ? false : null, toConfirm: false };
 }
 
 // id -> { id, level: 'stationArea', name, sites: [site], photos }, and each

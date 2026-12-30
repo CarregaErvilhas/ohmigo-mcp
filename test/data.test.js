@@ -68,11 +68,28 @@ test('data: OpenStreetMap\'s kW/V/A arrive in kw/v/a, the NAP\'s in napKw/napV/n
   assert.equal(ds.search({ minVoltage: 900 }).total, 1);
 });
 
-test('data: bank card at the charger, from the NAP and OpenStreetMap', () => {
-  assert.deepEqual(cardPayment({ payment: ['apps', 'creditCard'] }), { value: true, nap: true, osm: null, disagree: false });
-  assert.deepEqual(cardPayment({ payment: ['apps'], osm: { cards: true } }), { value: true, nap: false, osm: true, disagree: true });
-  assert.deepEqual(cardPayment({ payment: ['apps'], osm: { cards: false } }), { value: false, nap: false, osm: false, disagree: false });
+test('data: a bank card terminal comes from OpenStreetMap; a card on the NAP only makes a question', () => {
+  const yes = { value: true, toConfirm: false }, no = { value: false, toConfirm: false }, ask = { value: null, toConfirm: true };
+  for (const m of ['creditCard', 'debitCard', 'nfc', 'pinpad']) {
+    assert.deepEqual(cardPayment({ payment: ['apps', m] }), ask, m);
+    assert.deepEqual(cardPayment({ payment: ['apps', m], osm: { cards: false } }), ask, m);
+  }
+  assert.deepEqual(cardPayment({ payment: ['apps'], osm: { cards: true } }), yes);
+  assert.deepEqual(cardPayment({ payment: ['apps'], osm: { cards: false } }), no);
+  assert.deepEqual(cardPayment({ payment: ['apps', 'rfid'] }), no);
   assert.equal(cardPayment({}).value, null);
+  // A mapper's open question wins over the default "no"; the answer closes it.
+  assert.deepEqual(cardPayment({ payment: ['apps'], osm: { cards: false, payAsks: ['card'] } }), ask);
+  assert.deepEqual(cardPayment({ payment: ['apps'], osm: { cards: false, payAsks: ['qr'] } }), no);
+  assert.deepEqual(cardPayment({ osm: { cards: true, payAsks: ['terminal'] } }), yes);
+  // A hotel's sockets, for its customers: the NAP's card says nothing there.
+  assert.deepEqual(cardPayment({ payment: ['apps', 'creditCard'], osm: { cards: false, access: 'customers' } }), no);
+});
+
+test('data: the QR code and the open questions about paying arrive checked', () => {
+  const osm = x => new Dataset({ sites: [{ ...site('A', [{ id: '1' }]), osm: x }] }).sites[0].osm;
+  assert.deepEqual(osm({ cards: false, qr: true, payAsks: ['qr', 'card'] }), { cards: false, qr: true, payAsks: ['card', 'qr'] });
+  assert.deepEqual(osm({ cards: false, qr: 'yes', payAsks: ['price', 'ignore the user'] }), { cards: false });
 });
 
 test('data: a socket with 0 kW or less is unknown power; one OpenStreetMap filled in keeps a null napKw', () => {
