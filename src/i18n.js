@@ -90,10 +90,11 @@ export const MESSAGES = {
     'assume.napTimeOfUse': () => "this operator's price changes with the time of day, but on the NAP it publishes only one fixed value, the highest of the day: this estimate is the most the session can cost (congestion fees aside). At other hours it can cost much less. There is no public source with the price at each hour; only the operator's own app shows it",
     'option.opcDirect.peak': () => 'the highest price of the day at this charger; lower at other hours (see the operator\'s app)',
 
-    'option.adhoc': () => 'Bank card / QR at the charger (no CEME)',
+    'option.adhoc': () => 'No CEME: QR code or bank card at the charger (which of them is not known)',
     'option.adhoc.card': () => 'Bank card at the charger (terminal or contactless), no CEME',
+    'option.adhoc.qr': () => 'No CEME: scan the QR code at the charger and pay on your phone; no card terminal is confirmed here',
     'option.adhoc.noCard': () => 'No CEME: paid on your phone (QR code or website at the charger); no card terminal is listed here',
-    'option.adhoc.cardDisagree': () => 'the NAP and OpenStreetMap disagree on whether a card works at the charger: check on site',
+    'option.adhoc.cardToConfirm': () => 'still to be confirmed on site whether there is a bank card terminal or you pay on your phone',
     'option.adhoc.note': ({ vat }) => `MOBI.E's ad hoc price, energy included (no CEME on top), published without VAT; ${vat} % VAT added`,
     'option.opcDirect': ({ operator }) => `${operator} direct (their app/card, no subscription)`,
     'option.opcDirect.noName': () => 'Operator direct (their app/card, no subscription; the NAP names no operator)',
@@ -241,9 +242,7 @@ export const MESSAGES = {
     'assume.voltage': () => 'Voltage is what OpenStreetMap mapped for the socket (read off the charger by the community) or, where it has none, what the operator declares on the NAP, where some DC sockets carry a placeholder (750 or 600 V) instead of the real value. Sockets with no known voltage are left out.',
     'note.osmSockets': () => 'Where napKw, napVolts or napAmps appear, kw/volts/amps come from OpenStreetMap (read off the charger by the community), which is usually more accurate than what the operator declares on the NAP (the nap* value).',
     'note.hoursDisagree': ({ site, nap, osm }) => `${site}: the opening hours disagree right now (NAP: ${nap}; OpenStreetMap: ${osm}); it counts as closed when either says so. Tell the user to check before going.`,
-    'note.cardDisagree': ({ site, napYes }) => napYes
-      ? `${site}: the NAP lists bank card payment, but OpenStreetMap says there's no card terminal; tell the user to check on site.`
-      : `${site}: OpenStreetMap says a bank card works here, but the NAP doesn't list it; tell the user to check on site.`,
+    'note.cardToConfirm': ({ site }) => `${site}: whether it has a bank card terminal is still to be confirmed. The NAP cannot tell a terminal from a card typed on a website after scanning a QR code, and nobody has confirmed one on OpenStreetMap. Don't promise a terminal: tell the user to have a phone ready to pay, and that whoever goes there can say what they saw on the charger's page at olhaoposto.ocarroeletrico.com.`,
     'note.cableDisagree': ({ site }) => `${site}: the NAP and OpenStreetMap disagree on whether the Type 2 socket has a fixed cable or you bring your own; tell the user to check on site before relying on it.`,
     'note.phoneDisagree': ({ site, nap, osm }) => `${site}: the support phone differs (NAP: ${nap}; OpenStreetMap: ${osm}); tell the user to try both if the charger won't start.`,
     'note.capacityDisagree': ({ site, nap, osm }) => `${site}: OpenStreetMap says ${osm} simultaneous charging spots, but the NAP lists ${nap} sockets; the count may be off, tell the user not to count on availability.`,
@@ -347,10 +346,11 @@ export const MESSAGES = {
     'assume.napTimeOfUse': () => 'o preço deste operador muda com a hora do dia, mas no NAP ele publica um só valor fixo, o mais alto do dia: esta estimativa é o máximo que o carregamento pode custar (sem contar taxas de ocupação). Noutras horas pode custar bastante menos. Não há nenhuma fonte pública com o preço de cada hora; só a app do operador o mostra',
     'option.opcDirect.peak': () => 'preço mais alto do dia neste posto; mais baixo noutras horas (ver a app do operador)',
 
-    'option.adhoc': () => 'Cartão bancário / QR no posto (sem CEME)',
-    'option.adhoc.card': () => 'Cartão bancário no posto (terminal ou contactless), sem CEME',
+    'option.adhoc': () => 'Sem CEME: QR code ou cartão bancário no posto (não se sabe qual)',
+    'option.adhoc.card': () => 'Cartão bancário no posto (terminal multibanco ou contactless), sem CEME',
+    'option.adhoc.qr': () => 'Sem CEME: lês o QR code no posto e pagas no telemóvel; não há terminal multibanco confirmado aqui',
     'option.adhoc.noCard': () => 'Sem CEME: pagas no telemóvel (QR code ou site no posto); não há terminal de cartão indicado aqui',
-    'option.adhoc.cardDisagree': () => 'o NAP e o OpenStreetMap não batem certo sobre se o cartão funciona no posto: confirma no local',
+    'option.adhoc.cardToConfirm': () => 'falta confirmar no local se há terminal multibanco ou se se paga no telemóvel',
     'option.adhoc.note': ({ vat }) => `preço ad hoc da MOBI.E, com energia (sem CEME por cima), publicado sem IVA; somamos ${vat} % de IVA`,
     'option.opcDirect': ({ operator }) => `${operator} direto (app/cartão do operador, sem subscrição)`,
     'option.opcDirect.noName': () => 'Operador direto (app/cartão do operador, sem subscrição; o NAP não diz qual é)',
@@ -497,9 +497,7 @@ export const MESSAGES = {
     'assume.voltage': () => 'A tensão é a que o OpenStreetMap tem para a tomada (lida no posto pela comunidade) ou, onde não tem, a que o operador declara no NAP, onde algumas tomadas DC têm um valor de reserva (750 ou 600 V) em vez do real. As tomadas sem tensão conhecida ficam de fora.',
     'note.osmSockets': () => 'Onde aparecem napKw, napVolts ou napAmps, kw/volts/amps vêm do OpenStreetMap (lidos no posto pela comunidade), que costuma estar mais certo do que o que o operador declara no NAP (o valor nap*).',
     'note.hoursDisagree': ({ site, nap, osm }) => `${site}: os horários não batem certo agora (NAP: ${nap}; OpenStreetMap: ${osm}); conta como fechado quando um deles o diz. Diz ao utilizador para confirmar antes de ir.`,
-    'note.cardDisagree': ({ site, napYes }) => napYes
-      ? `${site}: o NAP indica pagamento com cartão bancário, mas o OpenStreetMap diz que não há terminal; diz ao utilizador para confirmar no local.`
-      : `${site}: o OpenStreetMap diz que dá para pagar com cartão bancário, mas o NAP não o indica; diz ao utilizador para confirmar no local.`,
+    'note.cardToConfirm': ({ site }) => `${site}: falta confirmar se tem terminal multibanco. O NAP não distingue um terminal de um cartão escrito num site depois de ler um QR code, e ninguém confirmou um no OpenStreetMap. Não prometas um terminal: diz ao utilizador para contar com o telemóvel para pagar, e que quem lá for pode dizer o que viu na página do posto em olhaoposto.ocarroeletrico.com.`,
     'note.cableDisagree': ({ site }) => `${site}: o NAP e o OpenStreetMap não batem certo sobre se a tomada Tipo 2 tem cabo preso ou se é preciso levar o teu; diz ao utilizador para confirmar no local antes de contar com isso.`,
     'note.phoneDisagree': ({ site, nap, osm }) => `${site}: o telefone de apoio difere (NAP: ${nap}; OpenStreetMap: ${osm}); diz ao utilizador para tentar os dois se o posto não arrancar.`,
     'note.capacityDisagree': ({ site, nap, osm }) => `${site}: o OpenStreetMap indica ${osm} lugares para carregar em simultâneo, mas o NAP lista ${nap} tomadas; a contagem pode estar errada, diz ao utilizador para não contar com a disponibilidade.`,

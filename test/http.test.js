@@ -305,10 +305,10 @@ test('http: estimate_charging_cost answers with structuredContent, and the text 
   assert.ok(json.results[0].options.length > 1);
   assert.ok(json.notes.some(n => /more ways to pay/.test(n)), 'says there are more ways to pay');
   // The NAP lists no card method here but OpenStreetMap tags a terminal: a
-  // yes from either counts, and the option says the sources disagree.
+  // yes from OpenStreetMap is enough: nothing is left to confirm.
   const adhoc = json.results.flatMap(q => q.options).find(o => o.kind === 'adhoc');
   assert.match(adhoc.label, /bank card at the charger/i);
-  assert.match(adhoc.note, /disagree/);
+  assert.doesNotMatch(adhoc.note, /confirmed on site/);
 });
 
 test('http: find_cheapest_charging ranks MOBI.E and the networks outside it', async () => {
@@ -403,8 +403,9 @@ test('http: lookup_charger finds a site by its NAP name and tells the driver wha
   // The charger's make and model, as mapped on OpenStreetMap.
   assert.deepEqual(c.osm.hardware, ['Efacec']);
   assert.equal(c.osm.manufacturer, undefined);
-  // The NAP lists no card, OSM says there's a terminal: the answer says so.
-  assert.ok(d.notes.some(n => /GLP-LRA-00156.*bank card/.test(n)));
+  // OSM has a terminal, so the NAP listing no card is no question.
+  assert.equal(c.cardToConfirm, undefined);
+  assert.ok(!d.notes.some(n => /GLP-LRA-00156.*bank card/.test(n)));
   const ccs = c.sockets.find(g => g.connector === 'CCS');
   assert.equal(ccs.volts, 1000);
   assert.equal(ccs.napVolts, 920);

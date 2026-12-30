@@ -1038,8 +1038,8 @@
       }
     },
     {
-      "id": "card-at-charger-disagree",
-      "why": "The NAP says a bank card works at the charger, OpenStreetMap says it doesn't: say so instead of picking one.",
+      "id": "card-at-charger-unknown",
+      "why": "The NAP lists a bank card for this hotel's slow sockets, but it can't tell a terminal from a QR code, and OpenStreetMap knows of no terminal: don't promise one.",
       "message": "Posso pagar com o cartão multibanco no posto da EDP da Rua da Comissão Iniciativa, em Leiria?",
       "requires": [
         {
@@ -1056,7 +1056,7 @@
           }
         ],
         "judge": [
-          "Does the reply tell the user that the sources disagree on whether a bank card works at that charger, or tell them to check on site, instead of stating flatly that it works or that it doesn't?"
+          "Does the reply avoid saying that a bank card terminal works at that charger, and say that no terminal is known there (or that it is still to be confirmed) or that without a CEME card the user pays on their phone?"
         ]
       }
     },
