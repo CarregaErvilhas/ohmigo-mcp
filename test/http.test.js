@@ -398,13 +398,13 @@ test('http: lookup_charger finds a site by its NAP name and tells the driver wha
   assert.equal(c.name, 'Galp Marrazes');
   assert.deepEqual(c.hours, { nap: '24/7', osm: '24/7' });
   assert.equal(c.openNow, true);
-  assert.equal(c.cardPayment, true);
+  assert.equal(c.cardPayment, 'yes');
+  assert.equal(c.osm.cards, undefined, 'the raw tag stays out: cardPayment says it in words');
   assert.deepEqual(c.support, { phone: '800222222' });
   // The charger's make and model, as mapped on OpenStreetMap.
   assert.deepEqual(c.osm.hardware, ['Efacec']);
   assert.equal(c.osm.manufacturer, undefined);
   // OSM has a terminal, so the NAP listing no card is no question.
-  assert.equal(c.cardToConfirm, undefined);
   assert.ok(!d.notes.some(n => /GLP-LRA-00156.*bank card/.test(n)));
   const ccs = c.sockets.find(g => g.connector === 'CCS');
   assert.equal(ccs.volts, 1000);

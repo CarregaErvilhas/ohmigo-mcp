@@ -442,9 +442,10 @@ function siteFacts(site, t, at = new Date(), usage) {
       hours: hours.nap || hours.osm ? { nap: hours.nap ?? undefined, osm: hours.osm ?? undefined } : undefined,
       openNow: hours.open ?? undefined,
       locationDescription: site.locationDescription ?? undefined,
-      // A bank card terminal at the charger; absent when nobody says or it is to confirm.
-      cardPayment: card.value ?? undefined,
-      cardToConfirm: card.toConfirm || undefined,
+      // A bank card terminal at the charger; absent when nobody says. In words,
+      // because a model reads `false` as "there is none", and it only means that
+      // nobody has mapped one.
+      cardPayment: card.toConfirm ? 'to confirm' : card.value === true ? 'yes' : card.value === false ? 'no terminal known' : undefined,
       qrCode: site.osm?.qr,
       // yes / limited / no: the operator (NAP) or OpenStreetMap; absent when neither says.
       wheelchair: wheelchair(site) ?? undefined,
@@ -598,13 +599,22 @@ function siteCard(h, live, t, audiences = [], notes = [], carVolts, usage) {
     ...facts,
     // Without a known terminal, the NAP's card methods would read as one
     // (cardPayment: data.js).
-    payment: site.payment?.length ? site.payment.filter(m => facts.cardPayment || !isNapCard(m)) : undefined,
-    osm: site.osm,
+    payment: site.payment?.length ? site.payment.filter(m => facts.cardPayment === 'yes' || !isNapCard(m)) : undefined,
+    osm: osmFacts(site.osm),
     places: site.places,
     location: site.location,
     ...units,
     sockets: [...groups.values()].sort((a, b) => (b.named ? 1 : 0) - (a.named ? 1 : 0) || (b.kw ?? 0) - (a.kw ?? 0)),
   };
+}
+
+// The `osm` block without the raw payment tags: `cards: false` is the mappers'
+// default, and a model reads it as "takes no cards". siteFacts says it in
+// words (cardPayment, qrCode).
+function osmFacts(osm) {
+  if (!osm) return undefined;
+  const { cards, qr, payAsks, ...rest } = osm;
+  return Object.keys(rest).length ? rest : undefined;
 }
 
 // The charging stations the sites shown belong to (data.js

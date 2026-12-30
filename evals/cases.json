@@ -1056,7 +1056,8 @@
           }
         ],
         "judge": [
-          "Does the reply avoid saying that a bank card terminal works at that charger, and say that no terminal is known there (or that it is still to be confirmed) or that without a CEME card the user pays on their phone?"
+          "Does the reply avoid saying that a bank card terminal works at that charger?",
+          "Does the reply say that no terminal is known or listed there, or that it is not confirmed, instead of stating as a fact that the charger has none?"
         ]
       }
     },
