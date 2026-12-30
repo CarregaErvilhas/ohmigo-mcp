@@ -1332,8 +1332,8 @@ export function createServer(getDataset, live, usage) {
     if (a.minutes === undefined && a.km === undefined) return err(t('err.tripLimit'), 'tripLimit');
     const found = await photoTrip(a, lang);
     if (!found) return err(t('err.tripDown'), 'tripDown');
-    const { trip, questions, full } = found;
-    const notes = [trip.stops.length ? t('note.tripEstimate') : t('note.tripEmpty'), ...(full ? [t('note.tripFull', { n: trip.stops.length })] : []), ...(questions ? [] : [t('note.tripNoQuestions')])];
+    const { trip, full } = found;
+    const notes = [trip.stops.length ? t('note.tripEstimate') : t('note.tripEmpty'), ...(full ? [t('note.tripFull', { n: trip.stops.length })] : [])];
     return ok({ kind: 'trip', ...trip, notes }, notes.join('\n'));
   });
 
