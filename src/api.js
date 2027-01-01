@@ -17,7 +17,7 @@
 //     shared mobile carrier CGNAT IPs without tracking devices across days.
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { isIPv6 } from 'node:net';
+import { isIP, isIPv6 } from 'node:net';
 import { z } from 'zod';
 import { expandMonthKwh } from './ceme.js';
 import { envNumber } from './env.js';
@@ -32,20 +32,31 @@ import { VERSION } from './version.js';
 export const MAX_API_BODY = 32 * 1024;
 export const MAX_SITE_IDS = 25;
 const MAX_SOCKETS_PER_SITE = 8;
+const MAX_TARGET_KINDS_PER_SITE = MAX_SOCKETS_PER_SITE * 2;
 const CHALLENGE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_SECONDS = envNumber('API_SESSION_TTL_SECONDS', 86_400, { min: 60, max: 86_400 * 7, integer: true });
-const POW_BITS = envNumber('API_POW_BITS', 16, { min: 0, max: 24, integer: true });
-const QUOTE_RPM = envNumber('API_QUOTE_RPM', 60, { min: 1, max: 6000, integer: true });
-const SESSION_RPM = envNumber('API_SESSION_RPM', 60, { min: 1, max: 6000, integer: true });
+const RAW_POW_BITS = envNumber('API_POW_BITS', 16, { min: 0, max: 24, integer: true });
+const POW_BITS = process.env.NODE_ENV === 'production' && RAW_POW_BITS < 8 ? 16 : RAW_POW_BITS;
+// Defaults assume zerops-import.yaml may scale up to maxContainers: 2 (in-memory buckets are per container).
+const QUOTE_RPM = envNumber('API_QUOTE_RPM', 30, { min: 1, max: 6000, integer: true });
+const SESSION_RPM = envNumber('API_SESSION_RPM', 30, { min: 1, max: 6000, integer: true });
 const TRUST_PROXY = envNumber('OHMIGO_TRUST_PROXY', 0, { min: 0, max: 10, integer: true });
 const MAX_BUCKETS = 10_000;
+const MIN_SECRET_BYTES = 32;
 const AT_PAST_DAYS = 7;
 const AT_AHEAD_DAYS = 365;
 const ISO_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 function initSecret() {
   const configured = (process.env.OHMIGO_SESSION_SECRET || '').trim();
-  if (configured) return Buffer.from(configured, 'utf8');
+  if (configured) {
+    const buf = Buffer.from(configured, 'utf8');
+    if (process.env.NODE_ENV === 'production' && buf.length < MIN_SECRET_BYTES) {
+      console.warn(`[ohmigo] OHMIGO_SESSION_SECRET must be at least ${MIN_SECRET_BYTES} bytes in production; /api/v1/* disabled (503)`);
+      return null;
+    }
+    return buf;
+  }
   if (process.env.NODE_ENV === 'production') {
     console.warn('[ohmigo] OHMIGO_SESSION_SECRET is not set in production; /api/v1/* disabled (503)');
     return null;
@@ -224,7 +235,7 @@ function distinctSiteSockets(site, points, live) {
     const cur = kinds.get(key);
     if (!cur || (!free(cur.point) && free(point))) kinds.set(key, { site, point });
   }
-  return [...kinds.values()];
+  return [...kinds.values()].slice(0, MAX_TARGET_KINDS_PER_SITE);
 }
 
 function readApiJson(req) {
@@ -259,31 +270,41 @@ function sendJson(res, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body));
 }
 
-// Collapse IPv6 addresses to their /64 prefix so a single subscriber rotating interface IDs shares one bucket.
+// Canonicalise validated client IPs: unwrap IPv4-mapped IPv6 and group IPv6 clients by /64
+// (lowercase, zero-padded hextets) so case/leading-zero or interface-ID rotation shares one bucket.
 function normalizeClientIp(raw) {
-  const ip = String(raw || '').trim();
-  if (!ip) return 'unknown';
-  if (!isIPv6(ip)) return ip;
-  const zoneFree = ip.split('%')[0];
+  const zoneFree = String(raw || '').trim().split('%')[0].toLowerCase();
+  if (!zoneFree || isIP(zoneFree) === 0) return null;
+  if (!isIPv6(zoneFree)) return zoneFree;
+  const v4Dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(zoneFree);
+  if (v4Dotted && isIP(v4Dotted[1]) === 4) return v4Dotted[1];
   const [head, tail = ''] = zoneFree.split('::');
   const left = head ? head.split(':') : [];
   const right = tail ? tail.split(':') : [];
   const fill = Math.max(0, 8 - left.length - right.length);
-  const full = [...left, ...Array(fill).fill('0'), ...right].slice(0, 4);
-  return `${full.map(h => h.padStart(4, '0')).join(':')}::/64`;
+  const full = [...left, ...Array(fill).fill('0'), ...right];
+  if (full.length === 8 && full.slice(0, 5).every(h => parseInt(h, 16) === 0) && parseInt(full[5], 16) === 0xffff) {
+    const hi = parseInt(full[6], 16);
+    const lo = parseInt(full[7], 16);
+    return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+  }
+  return `${full.slice(0, 4).map(h => parseInt(h, 16).toString(16).padStart(4, '0')).join(':')}::/64`;
 }
 
 // Client IP behind N trusted proxies (Nth entry from the right of X-Forwarded-For, matching ceme-v2).
+// Short chains or non-IP header values fall back to socket remoteAddress so callers cannot spoof XFF.
 function clientIp(req, trustProxy) {
   if (trustProxy > 0) {
     const xff = req.headers?.['x-forwarded-for'];
     if (typeof xff === 'string' && xff.trim()) {
       const parts = xff.split(',').map(s => s.trim()).filter(Boolean);
-      if (parts.length >= trustProxy) return normalizeClientIp(parts[parts.length - trustProxy]);
-      if (parts.length) return normalizeClientIp(parts[0]);
+      if (parts.length >= trustProxy) {
+        const candidate = normalizeClientIp(parts[parts.length - trustProxy]);
+        if (candidate) return candidate;
+      }
     }
   }
-  return normalizeClientIp(req.socket?.remoteAddress || 'unknown');
+  return normalizeClientIp(req.socket?.remoteAddress) || 'unknown';
 }
 
 export function createApiHandler({
@@ -399,13 +420,21 @@ export function createApiHandler({
       if (!session) {
         return sendJson(res, 401, { error: 'valid Bearer session token required' }, { 'www-authenticate': 'Bearer realm="ohmigo"' });
       }
-      // Generous per-IP backstop checked before allocating a per-sid bucket, so one host with many
-      // minted tokens cannot fill rateBuckets while carrier CGNAT users stay unaffected.
-      const ipQuote = consumeBucket(ipQuoteBuckets, clientIp(req, trustProxy), ipQuoteRpm);
+      // Peek existing sid bucket first (without allocating) so an already-limited sid cannot burn
+      // shared CGNAT IP quota on rejected retries.
+      const now = Date.now();
+      const existingSid = rateBuckets.get(session.sid);
+      if (existingSid && existingSid.resetAt > now && existingSid.count >= quoteRpm) {
+        const retryAfter = Math.max(1, Math.ceil((existingSid.resetAt - now) / 1000));
+        return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: retryAfter }, { 'retry-after': String(retryAfter) });
+      }
+      // Generous per-IP backstop checked before allocating a new per-sid bucket, so one host with
+      // many minted tokens cannot fill rateBuckets while carrier CGNAT users stay unaffected.
+      const ipQuote = consumeBucket(ipQuoteBuckets, clientIp(req, trustProxy), ipQuoteRpm, now);
       if (!ipQuote.allowed) {
         return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: ipQuote.retryAfter }, { 'retry-after': String(ipQuote.retryAfter) });
       }
-      const rate = consumeBucket(rateBuckets, session.sid, quoteRpm);
+      const rate = consumeBucket(rateBuckets, session.sid, quoteRpm, now);
       if (!rate.allowed) {
         return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: rate.retryAfter }, { 'retry-after': String(rate.retryAfter) });
       }
@@ -508,6 +537,12 @@ export function createApiHandler({
           const allTargets = prepared.flatMap(p => p.targets ?? []);
           const budget = budgetSimulations(allTargets, car, opts);
           opts.simCache = budget.simCache;
+          // Charge extra quote-bucket weight for uncached ceme-v2 simulations so cache-busting batches
+          // cannot sustain 40 uncached sims on every request.
+          if (budget.uncachedCalls > 4) {
+            const sidBucket = rateBuckets.get(session.sid);
+            if (sidBucket) sidBucket.count += Math.floor(budget.uncachedCalls / 4);
+          }
 
           const sites = await Promise.all(prepared.map(async p => {
             if (!p.site) return p;
@@ -523,7 +558,15 @@ export function createApiHandler({
               const shared = t('assume.sharedKw', { site: p.site.id, kw: p.site.osm.sharedKw });
               for (const q of quoted) q.assumptions.push(shared);
             }
-            const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map(q => formatQuote(q, hasWallet, audienceSet));
+            const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map((q, idx) => {
+              const formatted = formatQuote(q, hasWallet, audienceSet);
+              // On multi-site batches keep heavy detail timelines on the site's top socket only.
+              if (uniqueIds.length > 1 && idx > 0 && formatted.timeline) {
+                const { timeline: _omit, ...rest } = formatted;
+                return rest;
+              }
+              return formatted;
+            });
             const top = ordered[0] ?? null;
             const assumptions = top?.assumptions ?? (targets.length && !quoted.length ? [t('err.tooLong', { hours: MAX_SESSION_HOURS, n: targets.length })] : []);
             return {

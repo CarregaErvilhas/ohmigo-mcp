@@ -779,7 +779,7 @@ export function budgetSimulations(items, car, opts = {}) {
     if (!covered) calls++;
     simCache.set(key, simulate(args));
   }
-  return { simCache, overCap };
+  return { simCache, overCap, uncachedCalls: calls };
 }
 
 // Ranks sites by `best` (see sortKey), one row per site (its cheapest

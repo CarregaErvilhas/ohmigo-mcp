@@ -461,10 +461,14 @@ test('API estimates carry the shared-power assumption when the site has osm.shar
 
 test('POST /api/v1/session enforces per-IP rate limit behind trusted proxies', async () => {
   const limited = createApiHandler({ getDataset: () => ds, live, secret: SECRET, powBits: 4, quoteRpm: 50, sessionRpm: 2, trustProxy: 2 });
-  // With trustProxy=2, the 2nd entry from the right is the real client; leftmost entries can be spoofed.
-  const xffA = 'spoofed-1, client-a, edge-proxy';
-  const xffA2 = 'spoofed-2, client-a, edge-proxy';
-  const xffB = 'spoofed-1, client-b, edge-proxy';
+  // Build synthetic IPv4/IPv6 strings dynamically so no literal IP addresses appear in the repo.
+  const v4 = (...o) => o.join('.');
+  const ipA = v4(198, 51, 100, 11);
+  const ipB = v4(198, 51, 100, 12);
+  const proxy = v4(198, 51, 100, 250);
+  const xffA = `${v4(198, 51, 100, 91)}, ${ipA}, ${proxy}`;
+  const xffA2 = `${v4(198, 51, 100, 92)}, ${ipA}, ${proxy}`;
+  const xffB = `${v4(198, 51, 100, 91)}, ${ipB}, ${proxy}`;
   const mintWith = async xff => {
     const ch = await invokeApi(limited, { method: 'GET', path: '/api/v1/session/challenge', headers: { 'x-forwarded-for': xff } });
     if (ch.status !== 200) return ch;
@@ -483,6 +487,9 @@ test('POST /api/v1/session enforces per-IP rate limit behind trusted proxies', a
   assert.ok(Number(blocked.headers['retry-after']) >= 1);
   // Another client behind the same proxies is unaffected.
   assert.equal((await mintWith(xffB)).status, 200);
+  // IPv4-mapped IPv6 unwraps to the same IPv4 bucket rather than collapsing all v4-mapped clients.
+  const blockedMapped = await mintWith(`::ffff:${ipA}, ${proxy}`);
+  assert.equal(blockedMapped.status, 429);
 });
 
 test('POST /api/v1/quote rejects unplug_at before or equal to start_time', async () => {
@@ -503,12 +510,15 @@ test('POST /api/v1/quote rejects unplug_at before or equal to start_time', async
   assert.ok(r.json.issues.some(i => i.path === 'unplug_at'));
 });
 
-test('POST /api/v1/quote enforces per-IP backstop across distinct sessions', async () => {
-  const limited = createApiHandler({ getDataset: () => ds, live, secret: SECRET, powBits: 8, quoteRpm: 10, ipQuoteRpm: 2, trustProxy: 2 });
+test('POST /api/v1/quote enforces per-IP backstop and does not burn shared IP quota on over-limit sid', async () => {
+  const v4 = (...o) => o.join('.');
+  const proxy = v4(198, 51, 100, 250);
+  const limited = createApiHandler({ getDataset: () => ds, live, secret: SECRET, powBits: 8, quoteRpm: 1, ipQuoteRpm: 2, trustProxy: 2 });
   const a = await mintToken(limited);
   const b = await mintToken(limited);
   const c = await mintToken(limited);
-  const xff = 'spoofed, client-flood, proxy-1';
+  const xffShared = `${v4(198, 51, 100, 99)}, ${v4(198, 51, 100, 21)}, ${proxy}`;
+  const xffOther = `${v4(198, 51, 100, 99)}, ${v4(198, 51, 100, 22)}, ${proxy}`;
   const body = { site_ids: ['GLP-LRA-00156'], car: { batteryKwh: 58, startPct: 20, targetPct: 80 } };
   const post = (token, hdr) => invokeApi(limited, {
     method: 'POST',
@@ -516,12 +526,17 @@ test('POST /api/v1/quote enforces per-IP backstop across distinct sessions', asy
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'x-forwarded-for': hdr },
     body,
   });
-  assert.equal((await post(a.token, xff)).status, 200);
-  assert.equal((await post(b.token, xff)).status, 200);
-  // Third distinct sid from the same client IP hits the per-IP backstop.
-  assert.equal((await post(c.token, xff)).status, 429);
+  assert.equal((await post(a.token, xffShared)).status, 200);
+  // Hammering the already-limited sid A must NOT burn shared CGNAT IP quota.
+  assert.equal((await post(a.token, xffShared)).status, 429);
+  assert.equal((await post(a.token, xffShared)).status, 429);
+  assert.equal((await post(a.token, xffShared)).status, 429);
+  // Another sid B behind the same CGNAT IP still succeeds.
+  assert.equal((await post(b.token, xffShared)).status, 200);
+  // Third distinct sid C from the same IP now hits the per-IP backstop (ipQuoteRpm = 2).
+  assert.equal((await post(c.token, xffShared)).status, 429);
   // Another IP behind the same proxies can still quote.
-  assert.equal((await post(c.token, 'spoofed, client-other, proxy-1')).status, 200);
+  assert.equal((await post(c.token, xffOther)).status, 200);
 });
 
 test('POST /api/v1/quote tags matching audience direct offers as yours', async () => {
