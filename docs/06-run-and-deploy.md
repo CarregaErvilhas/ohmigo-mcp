@@ -77,10 +77,14 @@ Chat apps need a public HTTPS URL, so they only work once it's deployed.
 | `NAP_STATUS_URL` | MOBI.E's `evActualStatus` | the live feed |
 | `ARCHIVE_STATUS_URL` | unset | AmpereArchive's `v1/PT/status.json.gz`: read first, the NAP stays the fallback ([03](03-live-status.md)) |
 | `ARCHIVE_MAX_AGE_SECONDS` | `900` | an archive status published longer ago than this counts as stalled and the NAP is used |
+| `OHMIGO_SESSION_SECRET` | none (random per boot in development) | **Required in production.** Signs the `/api/v1/session` challenge and the 24 h anonymous session tokens. Without it, `NODE_ENV=production` disables every `/api/v1/*` route with `503` (the MCP server keeps working). A long random value: `openssl rand -hex 32` |
+| `API_POW_BITS` | `16` | leading zero bits the micro-PoW asks for at `/api/v1/session/challenge` (0–24; lower only in tests) |
+| `API_QUOTE_RPM` | `60` | `POST /api/v1/quote` requests per minute per anonymous `sid` |
+| `API_SESSION_TTL_SECONDS` | `86400` | lifetime of an anonymous session token (60 s to 7 days) |
 
 A numeric variable that doesn't parse or is out of range is ignored with a warning, and the default applies (`src/env.js`).
 
-Secrets (`CEME_API_KEY`, `HEALTHZ_TOKEN`) go in the hosting platform's secret variables, never in the repo.
+Secrets (`CEME_API_KEY`, `HEALTHZ_TOKEN`, `OHMIGO_SESSION_SECRET`) go in the hosting platform's secret variables, never in the repo.
 
 ## Deploy (Zerops + Cloudflare)
 
@@ -94,6 +98,7 @@ Production is `https://ohmigo.ocarroeletrico.com/mcp`, Zerops project `ohmigo-mc
 - **`zerops-import.yaml`** creates the service (`zcli project service-import`). It sets `HOST=0.0.0.0` and `PORT=3002`.
 - `CEME_API_KEY`: the same value as ceme-v2's `CEME_API_KEY`. On ceme-v2, also set `CEME_API_KEY_RATE_LIMIT` (requests per minute for that key; see ceme-v2's `docs/04-api-auth.md`). A secret: set it on the service in the Zerops console.
 - `HEALTHZ_TOKEN`: a long random value (`openssl rand -hex 32`), also a secret. A monitor only needs it to read `live`, `ceme`, `tools` or `memoryMb`.
+- `OHMIGO_SESSION_SECRET`: a long random value (`openssl rand -hex 32`), a secret, **required before the first deploy that carries `/api/v1/*`**. Without it in production every `/api/v1/*` route answers `503 session API unavailable`; the `/mcp` routes are not affected. After setting it, check that `GET https://ohmigo.ocarroeletrico.com/api/v1/session/challenge` returns `200` with a `challenge`. Rotating it invalidates every anonymous session (clients simply mint a new one).
 
 The readiness check is `/healthz`, which only needs the 200 of the summary. Boot loads the dataset (a few seconds) and answers before the live feed finishes downloading. If the dataset download fails, or the file is refused as broken (too big, under `MIN_SITES` sites; [05](05-dataset.md)), boot retries for a while, inside the readiness timeout (`loadDataset` in `src/server.js`; keep the two in step), then exits, so the previous version keeps serving. On `SIGTERM` (a deploy), the server stops taking connections and lets the requests in flight finish, with a cap.
 

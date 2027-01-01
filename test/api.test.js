@@ -9,7 +9,8 @@ import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 
-let createApiHandler, leadingZeroBits, solveChallenge, verifySessionToken, createServer, Dataset;
+let createApiHandler, leadingZeroBits, solveChallenge, verifySessionToken, createServer, Dataset, budgetSimulations;
+let simulateCalls = 0;
 let ds, live, api, mcpHandler;
 
 const SECRET = Buffer.from('test-api-secret-32-bytes-minimum!', 'utf8');
@@ -44,6 +45,11 @@ async function invokeApi(handler, { method = 'GET', path = '/', headers = {}, bo
 
   const res = {
     writableEnded: false,
+    // ServerResponse is an EventEmitter: the handler listens on `close` for client disconnects.
+    listeners: {},
+    on(event, fn) { (this.listeners[event] ||= []).push(fn); return this; },
+    off(event, fn) { this.listeners[event] = (this.listeners[event] || []).filter(f => f !== fn); return this; },
+    emit(event, ...args) { for (const fn of this.listeners[event] || []) fn(...args); },
     setHeader(k, v) { resHeaders[k.toLowerCase()] = String(v); },
     writeHead(code, hdrs = {}) {
       statusCode = code;
@@ -126,6 +132,7 @@ before(async () => {
     }
     if (u.endsWith('/v1/promos')) return respond({ data: [] });
     if (u.endsWith('/v1/simulate')) {
+      simulateCalls++;
       const b = JSON.parse(init?.body || '{}');
       return respond({
         at: b.at,
@@ -144,6 +151,7 @@ before(async () => {
   };
 
   ({ createApiHandler, leadingZeroBits, solveChallenge, verifySessionToken } = await import('../src/api.js'));
+  ({ budgetSimulations } = await import('../src/quote.js'));
   ({ createServer } = await import('../src/mcp.js'));
   ({ Dataset } = await import('../src/data.js'));
 
@@ -372,4 +380,30 @@ test('missing session secret disables /api/v1/* with 503', async () => {
   const r = await invokeApi(disabled, { method: 'GET', path: '/api/v1/session/challenge' });
   assert.equal(r.status, 503);
   assert.equal(r.headers['x-content-type-options'], 'nosniff');
+});
+
+test('shared simulation budget: a batch of sockets starts at most MAX_SIMS_PER_CALL ceme-v2 calls', async () => {
+  const base = JSON.parse(readFileSync(new URL('./fixtures/chargers.json', import.meta.url), 'utf8')).sites[0];
+  // 60 sockets of distinct charging speeds, as a 25-site batch with several sockets each would have.
+  const hits = Array.from({ length: 60 }, (_, i) => ({
+    site: base,
+    point: { ...base.points[0], id: `P-${i}`, dc: true, connector: 'CCS', kw: 20 + i * 1.5 },
+  }));
+  const car = { batteryKwh: 58, startPct: 20, targetPct: 80, acKw: 11, dcKw: 120 };
+  const opts = { at: new Date(Date.now() + 3600_000), lang: 'pt' };
+  // Let any simulation still settling from an earlier test finish before counting.
+  await new Promise(r => setTimeout(r, 50));
+  simulateCalls = 0;
+  const { simCache, overCap } = budgetSimulations(hits, car, opts);
+  await Promise.allSettled(simCache.values());
+  // 60 distinct speeds: at most 40 uncached calls, the rest are left out (a speed already
+  // covered by the ceme-v2 cache is free and does not count against the cap).
+  assert.equal(simCache.size + overCap.size, 60);
+  assert.ok(overCap.size > 0);
+  assert.equal(simulateCalls, 40);
+  // A second pass over the first 40 sockets shares the cache: nothing new goes out, nothing is left out.
+  const again = budgetSimulations(hits.slice(0, 40), car, { ...opts, simCache });
+  await Promise.allSettled(again.simCache.values());
+  assert.equal(again.overCap.size, 0);
+  assert.equal(simulateCalls, 40);
 });

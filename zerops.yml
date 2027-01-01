@@ -4,6 +4,7 @@
 #   CEME_API_KEY  ceme-v2 API key (the value of ceme-v2's CEME_API_KEY)
 #   DATASET_URL   where chargers.json is published (docs/05-dataset.md)
 #   HEALTHZ_TOKEN unlocks the detail on /healthz (docs/06-run-and-deploy.md)
+#   OHMIGO_SESSION_SECRET signs /api/v1/* sessions; REQUIRED in production or /api/v1/* answers 503 (openssl rand -hex 32)
 #   HOST=0.0.0.0, PORT=3002
 zerops:
   - setup: mcp

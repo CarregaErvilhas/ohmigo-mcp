@@ -25,7 +25,7 @@ import { withShared } from './live.js';
 import { socketKindKey } from './mcp.js';
 import { AUDIENCES } from './offers.js';
 import { MAX_SESSION_HOURS } from './profile.js';
-import { byBest, quotePoint, rankingSlot, tariffKey } from './quote.js';
+import { budgetSimulations, byBest, quotePoint, rankingSlot, simulationKey, tariffKey } from './quote.js';
 import { VERSION } from './version.js';
 
 export const MAX_API_BODY = 32 * 1024;
@@ -256,22 +256,23 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
   const usedChallenges = new Map(); // challengeId -> expMs
   const rateBuckets = new Map(); // sid -> { count, resetAt }
 
+  // Removes only expired records. Returns false when the map is still full: a full map never
+  // evicts an unexpired counter or used challenge, because that would fail the limit open.
   function pruneMap(map, now, isExpired) {
-    if (map.size < MAX_BUCKETS) return;
+    if (map.size < MAX_BUCKETS) return true;
     for (const [k, v] of map) {
       if (isExpired(v, now)) map.delete(k);
     }
-    while (map.size >= MAX_BUCKETS) {
-      const oldest = map.keys().next().value;
-      if (oldest === undefined) break;
-      map.delete(oldest);
-    }
+    return map.size < MAX_BUCKETS;
   }
 
   function consumeRate(sid, now = Date.now()) {
-    pruneMap(rateBuckets, now, b => b.resetAt <= now);
     let bucket = rateBuckets.get(sid);
     if (!bucket || bucket.resetAt <= now) {
+      const existing = Boolean(bucket);
+      if (!existing && !pruneMap(rateBuckets, now, b => b.resetAt <= now)) {
+        return { allowed: false, retryAfter: 60, remaining: 0 };
+      }
       bucket = { count: 0, resetAt: now + 60_000 };
       rateBuckets.set(sid, bucket);
     }
@@ -320,7 +321,9 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
       if (verified.difficulty < powBits) {
         return sendJson(res, 400, { error: 'challenge difficulty too low' });
       }
-      pruneMap(usedChallenges, now, exp => exp <= now);
+      if (!pruneMap(usedChallenges, now, exp => exp <= now)) {
+        return sendJson(res, 503, { error: 'session API busy, retry shortly' }, { 'retry-after': '5' });
+      }
       if (usedChallenges.has(verified.id)) {
         return sendJson(res, 400, { error: 'challenge already used' });
       }
@@ -383,8 +386,10 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
       });
 
       const controller = new AbortController();
+      // Listen on the response: in Node 24 IncomingMessage emits `close` when the request body
+      // completes, not when the client disconnects mid-pricing.
       const onClose = () => { if (!res.writableEnded) controller.abort(); };
-      req.on('close', onClose);
+      res.on('close', onClose);
 
       try {
         const result = await rankingSlot(controller.signal, async () => {
@@ -410,7 +415,10 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
             ...monthOpts,
           };
 
-          const sites = await Promise.all(uniqueIds.map(async siteId => {
+          // Work out every site's targets first, then share one simulation budget across the
+          // whole batch: one ceme-v2 call per distinct speed, at most MAX_SIMS_PER_CALL uncached
+          // calls, exactly as rank() does. Sockets whose speed is past the cap are left out.
+          const prepared = uniqueIds.map(siteId => {
             const site = ds.siteById.get(siteId);
             if (!site) return { siteId, found: false, sockets: [] };
             const matchingPoints = site.points.filter(p => pointOk(p, site));
@@ -429,21 +437,34 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
                 sockets: [],
               };
             }
-            const targets = distinctSiteSockets(site, matchingPoints, status);
+            return { siteId: site.id, site, targets: distinctSiteSockets(site, matchingPoints, status) };
+          });
+          const allTargets = prepared.flatMap(p => p.targets ?? []);
+          const budget = budgetSimulations(allTargets, car, opts);
+          opts.simCache = budget.simCache;
+
+          const sites = await Promise.all(prepared.map(async p => {
+            if (!p.site) return p;
+            const targets = p.targets.filter(hit => {
+              const key = simulationKey(hit, car, opts);
+              return !key || !budget.overCap.has(key);
+            });
+            const dropped = p.targets.length - targets.length;
             const quoted = (await Promise.all(targets.map(hit => quotePoint(hit, car, opts)))).filter(Boolean);
             const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map(q => formatQuote(q, hasWallet));
             const top = ordered[0] ?? null;
+            const assumptions = top?.assumptions ?? (targets.length && !quoted.length ? [t('err.tooLong', { hours: MAX_SESSION_HOURS, n: targets.length })] : []);
             return {
-              siteId: site.id,
+              siteId: p.site.id,
               found: true,
-              operator: site.operator,
-              address: site.address,
-              city: site.city,
-              region: site.region,
+              operator: p.site.operator,
+              address: p.site.address,
+              city: p.site.city,
+              region: p.site.region,
               headline: top?.headline ?? null,
               best: top?.best ?? null,
               options: top?.options ?? [],
-              assumptions: top?.assumptions ?? (targets.length && !quoted.length ? [t('err.tooLong', { hours: MAX_SESSION_HOURS, n: targets.length })] : []),
+              assumptions: dropped ? [...assumptions, t('assume.simsLeftOut', { n: dropped })] : assumptions,
               session: top?.session ?? null,
               pointId: top?.pointId ?? null,
               kw: top?.kw ?? null,
@@ -475,7 +496,7 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
         if (controller.signal.aborted) return;
         throw e;
       } finally {
-        req.off('close', onClose);
+        res.off('close', onClose);
       }
     }
 
