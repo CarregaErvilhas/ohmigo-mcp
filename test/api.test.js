@@ -458,3 +458,68 @@ test('API estimates carry the shared-power assumption when the site has osm.shar
   assert.ok(site.assumptions.some(a => a.includes(siteId) && a.includes('5 kW')));
   assert.ok(site.sockets.every(q => q.assumptions.some(a => a.includes(siteId) && a.includes('5 kW'))));
 });
+
+test('POST /api/v1/session enforces per-IP rate limit behind trusted proxies', async () => {
+  const limited = createApiHandler({ getDataset: () => ds, live, secret: SECRET, powBits: 4, quoteRpm: 50, sessionRpm: 2, trustProxy: 2 });
+  // With trustProxy=2, the 2nd entry from the right is the real client; leftmost entries can be spoofed.
+  const xffA = 'spoofed-1, client-a, edge-proxy';
+  const xffA2 = 'spoofed-2, client-a, edge-proxy';
+  const xffB = 'spoofed-1, client-b, edge-proxy';
+  const mintWith = async xff => {
+    const ch = await invokeApi(limited, { method: 'GET', path: '/api/v1/session/challenge', headers: { 'x-forwarded-for': xff } });
+    if (ch.status !== 200) return ch;
+    const nonce = solveChallenge(ch.json.challenge, ch.json.difficulty);
+    return invokeApi(limited, {
+      method: 'POST',
+      path: '/api/v1/session',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': xff },
+      body: { challenge: ch.json.challenge, nonce },
+    });
+  };
+  assert.equal((await mintWith(xffA)).status, 200);
+  assert.equal((await mintWith(xffA2)).status, 200);
+  const blocked = await mintWith(xffA);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers['retry-after']) >= 1);
+  // Another client behind the same proxies is unaffected.
+  assert.equal((await mintWith(xffB)).status, 200);
+});
+
+test('POST /api/v1/quote rejects unplug_at before or equal to start_time', async () => {
+  const { token } = await mintToken();
+  const base = new Date(Date.now() + 3600_000);
+  const r = await invokeApi(api, {
+    method: 'POST',
+    path: '/api/v1/quote',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: {
+      site_ids: ['GLP-LRA-00156'],
+      car: { batteryKwh: 58, startPct: 20, targetPct: 80 },
+      start_time: base.toISOString(),
+      unplug_at: base.toISOString(),
+    },
+  });
+  assert.equal(r.status, 400);
+  assert.ok(r.json.issues.some(i => i.path === 'unplug_at'));
+});
+
+test('POST /api/v1/quote tags matching audience direct offers as yours', async () => {
+  const { token } = await mintToken();
+  const r = await invokeApi(api, {
+    method: 'POST',
+    path: '/api/v1/quote',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: {
+      site_ids: ['GLP-LRA-00156'],
+      car: { batteryKwh: 58, startPct: 20, targetPct: 80, acKw: 11, dcKw: 120 },
+      audiences: ['powerdot-staff'],
+    },
+  });
+  assert.equal(r.status, 200);
+  const opts = r.json.sites[0].options;
+  assert.ok(opts.length > 0);
+  for (const o of opts) {
+    if (o.audience === 'powerdot-staff') assert.equal(o.yours, true);
+    else assert.equal(o.yours, false);
+  }
+});

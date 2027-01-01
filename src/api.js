@@ -35,6 +35,8 @@ const CHALLENGE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_SECONDS = envNumber('API_SESSION_TTL_SECONDS', 86_400, { min: 60, max: 86_400 * 7, integer: true });
 const POW_BITS = envNumber('API_POW_BITS', 16, { min: 0, max: 24, integer: true });
 const QUOTE_RPM = envNumber('API_QUOTE_RPM', 60, { min: 1, max: 6000, integer: true });
+const SESSION_RPM = envNumber('API_SESSION_RPM', 60, { min: 1, max: 6000, integer: true });
+const TRUST_PROXY = envNumber('OHMIGO_TRUST_PROXY', 0, { min: 0, max: 10, integer: true });
 const MAX_BUCKETS = 10_000;
 const AT_PAST_DAYS = 7;
 const AT_AHEAD_DAYS = 365;
@@ -192,20 +194,24 @@ const QuoteBody = z.object({
   tariffs_shown: z.number().int().min(1).max(20).default(3),
   lang: z.enum(['pt', 'en']).optional(),
   detail: z.boolean().optional(),
-}).strict();
+}).strict().refine(b => !b.unplug_at || !b.start_time || Date.parse(b.unplug_at) > Date.parse(b.start_time), {
+  message: 'unplug_at must be after start_time',
+  path: ['unplug_at'],
+});
 
-function tagOption(opt, hasWallet) {
+function tagOption(opt, hasWallet, audienceSet) {
   if (!opt) return null;
-  const yours = hasWallet && Boolean(opt.listed) && !opt.notYours;
-  return { ...opt, yours };
+  const cemeMine = hasWallet && Boolean(opt.listed) && !opt.notYours;
+  const directMine = Boolean(opt.audience && audienceSet?.has(opt.audience));
+  return { ...opt, yours: cemeMine || directMine };
 }
 
-function formatQuote(q, hasWallet) {
+function formatQuote(q, hasWallet, audienceSet) {
   return {
     ...q,
-    headline: q.headline ? tagOption(q.headline, hasWallet) : null,
-    best: q.best ? tagOption(q.best, hasWallet) : null,
-    options: (q.options ?? []).map(o => tagOption(o, hasWallet)),
+    headline: q.headline ? tagOption(q.headline, hasWallet, audienceSet) : null,
+    best: q.best ? tagOption(q.best, hasWallet, audienceSet) : null,
+    options: (q.options ?? []).map(o => tagOption(o, hasWallet, audienceSet)),
   };
 }
 
@@ -252,9 +258,31 @@ function sendJson(res, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body));
 }
 
-export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, powBits = POW_BITS, quoteRpm = QUOTE_RPM }) {
+// Client IP behind N trusted proxies (Nth entry from the right of X-Forwarded-For, matching ceme-v2).
+function clientIp(req, trustProxy) {
+  if (trustProxy > 0) {
+    const xff = req.headers?.['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const parts = xff.split(',').map(s => s.trim()).filter(Boolean);
+      if (parts.length >= trustProxy) return parts[parts.length - trustProxy];
+      if (parts.length) return parts[0];
+    }
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+export function createApiHandler({
+  getDataset,
+  live,
+  secret = SESSION_SECRET,
+  powBits = POW_BITS,
+  quoteRpm = QUOTE_RPM,
+  sessionRpm = SESSION_RPM,
+  trustProxy = TRUST_PROXY,
+}) {
   const usedChallenges = new Map(); // challengeId -> expMs
   const rateBuckets = new Map(); // sid -> { count, resetAt }
+  const sessionBuckets = new Map(); // clientIp -> { count, resetAt }
 
   // Removes only expired records. Returns false when the map is still full: a full map never
   // evicts an unexpired counter or used challenge, because that would fail the limit open.
@@ -266,21 +294,21 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
     return map.size < MAX_BUCKETS;
   }
 
-  function consumeRate(sid, now = Date.now()) {
-    let bucket = rateBuckets.get(sid);
+  function consumeBucket(map, key, limit, now = Date.now()) {
+    let bucket = map.get(key);
     if (!bucket || bucket.resetAt <= now) {
       const existing = Boolean(bucket);
-      if (!existing && !pruneMap(rateBuckets, now, b => b.resetAt <= now)) {
+      if (!existing && !pruneMap(map, now, b => b.resetAt <= now)) {
         return { allowed: false, retryAfter: 60, remaining: 0 };
       }
       bucket = { count: 0, resetAt: now + 60_000 };
-      rateBuckets.set(sid, bucket);
+      map.set(key, bucket);
     }
-    if (bucket.count >= quoteRpm) {
+    if (bucket.count >= limit) {
       return { allowed: false, retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)), remaining: 0 };
     }
     bucket.count++;
-    return { allowed: true, remaining: quoteRpm - bucket.count, resetAt: bucket.resetAt };
+    return { allowed: true, remaining: limit - bucket.count, resetAt: bucket.resetAt };
   }
 
   return async function handleApi(req, res, url) {
@@ -291,6 +319,12 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
     if (url.pathname === '/api/v1/session/challenge') {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         return sendJson(res, 405, { error: 'method not allowed' }, { allow: 'GET, HEAD' });
+      }
+      // Share a per-IP cap on session minting/challenges (generous for mobile carrier CGNAT,
+      // tight enough to stop a single host from filling usedChallenges or rateBuckets).
+      const ipRate = consumeBucket(sessionBuckets, `ch:${clientIp(req, trustProxy)}`, sessionRpm * 2);
+      if (!ipRate.allowed) {
+        return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: ipRate.retryAfter }, { 'retry-after': String(ipRate.retryAfter) });
       }
       const ch = issueChallenge(secret, Date.now(), powBits);
       if (req.method === 'HEAD') {
@@ -303,6 +337,10 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
     if (url.pathname === '/api/v1/session') {
       if (req.method !== 'POST') {
         return sendJson(res, 405, { error: 'method not allowed' }, { allow: 'POST' });
+      }
+      const ipRate = consumeBucket(sessionBuckets, `s:${clientIp(req, trustProxy)}`, sessionRpm);
+      if (!ipRate.allowed) {
+        return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: ipRate.retryAfter }, { 'retry-after': String(ipRate.retryAfter) });
       }
       let raw;
       try { raw = await readApiJson(req); } catch (e) {
@@ -344,7 +382,7 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
       if (!session) {
         return sendJson(res, 401, { error: 'valid Bearer session token required' }, { 'www-authenticate': 'Bearer realm="ohmigo"' });
       }
-      const rate = consumeRate(session.sid);
+      const rate = consumeBucket(rateBuckets, session.sid, quoteRpm);
       if (!rate.allowed) {
         return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: rate.retryAfter }, { 'retry-after': String(rate.retryAfter) });
       }
@@ -367,6 +405,7 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
       const t = translator(lang);
       const uniqueIds = [...new Set(body.site_ids)];
       const hasWallet = Boolean(body.tariff_ids?.length);
+      const audienceSet = body.audiences?.length ? new Set(body.audiences) : null;
       const at = body.start_time ? new Date(body.start_time) : new Date();
       const unplugAt = body.unplug_at ? new Date(body.unplug_at) : null;
       const car = {
@@ -461,7 +500,7 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
               const shared = t('assume.sharedKw', { site: p.site.id, kw: p.site.osm.sharedKw });
               for (const q of quoted) q.assumptions.push(shared);
             }
-            const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map(q => formatQuote(q, hasWallet));
+            const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map(q => formatQuote(q, hasWallet, audienceSet));
             const top = ordered[0] ?? null;
             const assumptions = top?.assumptions ?? (targets.length && !quoted.length ? [t('err.tooLong', { hours: MAX_SESSION_HOURS, n: targets.length })] : []);
             return {

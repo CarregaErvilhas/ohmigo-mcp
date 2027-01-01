@@ -52,6 +52,8 @@ zerops:
       envVariables:
         # Tell IndexNow about the sitemap's URLs on start (src/indexnow.js).
         INDEXNOW: "on"
+        # Cloudflare + Zerops load balancer sit ahead of Node (matches ceme-v2).
+        OHMIGO_TRUST_PROXY: "2"
       ports:
         - port: 3002
           httpSupport: true

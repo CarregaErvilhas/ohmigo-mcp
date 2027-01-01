@@ -80,6 +80,8 @@ Chat apps need a public HTTPS URL, so they only work once it's deployed.
 | `OHMIGO_SESSION_SECRET` | none (random per boot in development) | **Required in production.** Signs the `/api/v1/session` challenge and the anonymous session tokens. Without it, `NODE_ENV=production` disables every `/api/v1/*` route with `503` (the MCP server keeps working). A long random value: `openssl rand -hex 32` |
 | `API_POW_BITS` | see `src/api.js` | leading zero bits the micro-PoW asks for at `/api/v1/session/challenge`; lower only in tests |
 | `API_QUOTE_RPM` | see `src/api.js` | `POST /api/v1/quote` requests per minute per anonymous `sid` |
+| `API_SESSION_RPM` | see `src/api.js` | `POST /api/v1/session` mints per minute per client IP (and `2×` for challenges), protecting the in-memory maps against single-host floods while staying generous for mobile CGNAT |
+| `OHMIGO_TRUST_PROXY` | `0` (`2` in `zerops.yml`) | trusted proxy hops ahead of Node (`X-Forwarded-For` from the right, same rule as `ceme-v2`) |
 | `API_SESSION_TTL_SECONDS` | see `src/api.js` | lifetime of an anonymous session token |
 
 A numeric variable that doesn't parse or is out of range is ignored with a warning, and the default applies (`src/env.js`).
