@@ -1,0 +1,484 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Fernando Miguel and contributors. Source: https://github.com/CarregaErvilhas/ohmigo-mcp
+// Stateless HTTP JSON pricing API (/api/v1/*) for native apps and direct clients.
+//
+// Zero duplicated pricing math: every quote runs through the exact same
+// quotePoint() / estimateSession() / ceme-v2 pipeline as /mcp.
+//
+// Privacy & abuse protection:
+//   - No GPS coordinates, car nicknames, or user/device identifiers are
+//     accepted (strict Zod schemas reject unexpected fields with 400).
+//   - Callers request k-anonymous batches of site_ids (up to 25 per call,
+//     e.g. one fixed 15 km map grid cell sorted canonically) and sort by
+//     distance locally on the device.
+//   - Sessions are anonymous 24 h HMAC-signed tokens carrying only a random
+//     `sid`, minted after solving a stateless micro Proof-of-Work SHA-256
+//     challenge. Rate limits apply per `sid`, avoiding false blocks on
+//     shared mobile carrier CGNAT IPs without tracking devices across days.
+
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
+import { expandMonthKwh } from './ceme.js';
+import { envNumber } from './env.js';
+import { pickLang, translator } from './i18n.js';
+import { withShared } from './live.js';
+import { socketKindKey } from './mcp.js';
+import { AUDIENCES } from './offers.js';
+import { MAX_SESSION_HOURS } from './profile.js';
+import { byBest, quotePoint, rankingSlot, tariffKey } from './quote.js';
+import { VERSION } from './version.js';
+
+export const MAX_API_BODY = 32 * 1024;
+export const MAX_SITE_IDS = 25;
+const MAX_SOCKETS_PER_SITE = 8;
+const CHALLENGE_TTL_MS = 5 * 60_000;
+const SESSION_TTL_SECONDS = envNumber('API_SESSION_TTL_SECONDS', 86_400, { min: 60, max: 86_400 * 7, integer: true });
+const POW_BITS = envNumber('API_POW_BITS', 16, { min: 0, max: 24, integer: true });
+const QUOTE_RPM = envNumber('API_QUOTE_RPM', 60, { min: 1, max: 6000, integer: true });
+const MAX_BUCKETS = 10_000;
+const AT_PAST_DAYS = 7;
+const AT_AHEAD_DAYS = 365;
+const ISO_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+function initSecret() {
+  const configured = (process.env.OHMIGO_SESSION_SECRET || '').trim();
+  if (configured) return Buffer.from(configured, 'utf8');
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[ohmigo] OHMIGO_SESSION_SECRET is not set in production; /api/v1/* disabled (503)');
+    return null;
+  }
+  console.warn('[ohmigo] OHMIGO_SESSION_SECRET not set; using ephemeral per-boot secret');
+  return randomBytes(32);
+}
+
+const SESSION_SECRET = initSecret();
+
+const b64url = buf => Buffer.from(buf).toString('base64url');
+const hmac = (secret, input) => createHmac('sha256', secret).update(input).digest('base64url');
+
+function safeEqual(a, b) {
+  const ba = Buffer.from(String(a), 'utf8');
+  const bb = Buffer.from(String(b), 'utf8');
+  if (ba.length !== bb.length) return false;
+  return timingSafeEqual(ba, bb);
+}
+
+export function leadingZeroBits(buf) {
+  let bits = 0;
+  for (const byte of buf) {
+    if (byte === 0) { bits += 8; continue; }
+    bits += Math.clz32(byte) - 24;
+    break;
+  }
+  return bits;
+}
+
+export function verifyPow(challenge, nonce, difficulty) {
+  if (difficulty <= 0) return true;
+  const digest = createHash('sha256').update(`${challenge}:${nonce}`).digest();
+  return leadingZeroBits(digest) >= difficulty;
+}
+
+// Helper for clients/tests: finds a numeric nonce satisfying `difficulty` leading zero bits.
+export function solveChallenge(challenge, difficulty) {
+  if (difficulty <= 0) return '0';
+  for (let i = 0; ; i++) {
+    const nonce = String(i);
+    if (verifyPow(challenge, nonce, difficulty)) return nonce;
+  }
+}
+
+function issueChallenge(secret, now = Date.now(), difficulty = POW_BITS) {
+  const id = randomBytes(16).toString('base64url');
+  const expMs = now + CHALLENGE_TTL_MS;
+  const payload = `${id}.${expMs}.${difficulty}`;
+  const sig = hmac(secret, `challenge:${payload}`);
+  return {
+    challenge: `${payload}.${sig}`,
+    difficulty,
+    algorithm: 'sha256-leading-zero-bits',
+    expiresAt: new Date(expMs).toISOString(),
+  };
+}
+
+function verifyChallenge(secret, challenge, now = Date.now()) {
+  if (typeof challenge !== 'string' || challenge.length > 200) return null;
+  const parts = challenge.split('.');
+  if (parts.length !== 4) return null;
+  const [id, expStr, diffStr, sig] = parts;
+  if (!id || !/^\d+$/.test(expStr) || !/^\d+$/.test(diffStr)) return null;
+  const expMs = Number(expStr);
+  const difficulty = Number(diffStr);
+  if (!Number.isSafeInteger(expMs) || expMs <= now) return null;
+  if (!Number.isInteger(difficulty) || difficulty < 0 || difficulty > 24) return null;
+  const expected = hmac(secret, `challenge:${id}.${expStr}.${diffStr}`);
+  if (!safeEqual(sig, expected)) return null;
+  return { id, expMs, difficulty };
+}
+
+function mintSessionToken(secret, now = Date.now()) {
+  const iat = Math.floor(now / 1000);
+  const exp = iat + SESSION_TTL_SECONDS;
+  const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = b64url(JSON.stringify({ sid: randomBytes(16).toString('base64url'), iat, exp }));
+  const sig = hmac(secret, `jwt:${header}.${payload}`);
+  return {
+    token: `${header}.${payload}.${sig}`,
+    expiresIn: SESSION_TTL_SECONDS,
+    expiresAt: new Date(exp * 1000).toISOString(),
+  };
+}
+
+export function verifySessionToken(token, secret = SESSION_SECRET, now = Date.now()) {
+  if (!secret || typeof token !== 'string' || token.length > 1024) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [header, payload, sig] = parts;
+  const expected = hmac(secret, `jwt:${header}.${payload}`);
+  if (!safeEqual(sig, expected)) return null;
+  try {
+    const h = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (h?.alg !== 'HS256' || h?.typ !== 'JWT') return null;
+    const p = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (typeof p?.sid !== 'string' || p.sid.length < 16 || p.sid.length > 64) return null;
+    if (typeof p?.exp !== 'number' || p.exp * 1000 <= now) return null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+const inWindow = s => {
+  const ms = Date.parse(s) - Date.now();
+  return ms >= -AT_PAST_DAYS * 86_400_000 && ms <= AT_AHEAD_DAYS * 86_400_000;
+};
+
+const IsoTime = z.string().max(40)
+  .refine(s => ISO_OFFSET.test(s) && !Number.isNaN(Date.parse(s)), 'must be ISO 8601 with a UTC offset')
+  .refine(inWindow, `must be between ${AT_PAST_DAYS} days ago and ${AT_AHEAD_DAYS} days ahead`);
+
+const SessionBody = z.object({
+  challenge: z.string().min(10).max(200),
+  nonce: z.string().max(64),
+}).strict();
+
+const CarBody = z.object({
+  batteryKwh: z.number().positive().max(250),
+  volts: z.number().int().min(200).max(1000).optional(),
+  startPct: z.number().min(0).max(100).default(20),
+  targetPct: z.number().min(1).max(100).default(80),
+  acKw: z.number().min(1).max(43).optional(),
+  dcKw: z.number().min(1).max(500).optional(),
+  dc10to80Minutes: z.number().positive().max(300).optional(),
+  curve: z.array(z.object({
+    soc: z.number().min(0).max(100),
+    kw: z.number().positive().max(500),
+  }).strict()).min(2).max(101).optional(),
+  connectors: z.array(z.enum(['T2', 'CCS', 'CHADEMO', 'iec60309x2single16'])).max(4).optional(),
+}).strict().refine(c => c.targetPct > c.startPct, {
+  message: 'targetPct must be greater than startPct',
+  path: ['targetPct'],
+});
+
+const QuoteBody = z.object({
+  site_ids: z.array(z.string().min(1).max(80)).min(1).max(MAX_SITE_IDS),
+  car: CarBody,
+  tariff_ids: z.array(z.string().min(1).max(100)).max(20).optional(),
+  audiences: z.array(z.enum(Object.keys(AUDIENCES))).max(10).optional(),
+  start_time: IsoTime.optional(),
+  unplug_at: IsoTime.optional(),
+  month_kwh: z.record(z.string().max(64), z.number().min(0).max(100_000))
+    .refine(o => Object.keys(o).length <= 50, 'at most 50 tariffs in month_kwh').optional(),
+  tariffs_shown: z.number().int().min(1).max(20).default(3),
+  lang: z.enum(['pt', 'en']).optional(),
+  detail: z.boolean().optional(),
+}).strict();
+
+function tagOption(opt, hasWallet) {
+  if (!opt) return null;
+  const yours = hasWallet && Boolean(opt.listed) && !opt.notYours;
+  return { ...opt, yours };
+}
+
+function formatQuote(q, hasWallet) {
+  return {
+    ...q,
+    headline: q.headline ? tagOption(q.headline, hasWallet) : null,
+    best: q.best ? tagOption(q.best, hasWallet) : null,
+    options: (q.options ?? []).map(o => tagOption(o, hasWallet)),
+  };
+}
+
+function distinctSiteSockets(site, points, live) {
+  const free = p => live.get(site.id, p.id)?.status === 'available';
+  const kinds = new Map();
+  for (const point of points) {
+    const key = socketKindKey(site, point);
+    const cur = kinds.get(key);
+    if (!cur || (!free(cur.point) && free(point))) kinds.set(key, { site, point });
+  }
+  return [...kinds.values()];
+}
+
+function readApiJson(req) {
+  return new Promise((resolve, reject) => {
+    const tooLarge = () => { req.pause(); reject(Object.assign(new Error('payload too large'), { status: 413 })); };
+    if (Number(req.headers['content-length']) > MAX_API_BODY) return tooLarge();
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > MAX_API_BODY) tooLarge();
+      else chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null'));
+      } catch {
+        reject(Object.assign(new Error('invalid JSON body'), { status: 400 }));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, body, extraHeaders = {}) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    ...extraHeaders,
+  });
+  res.end(JSON.stringify(body));
+}
+
+export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, powBits = POW_BITS, quoteRpm = QUOTE_RPM }) {
+  const usedChallenges = new Map(); // challengeId -> expMs
+  const rateBuckets = new Map(); // sid -> { count, resetAt }
+
+  function pruneMap(map, now, isExpired) {
+    if (map.size < MAX_BUCKETS) return;
+    for (const [k, v] of map) {
+      if (isExpired(v, now)) map.delete(k);
+    }
+    while (map.size >= MAX_BUCKETS) {
+      const oldest = map.keys().next().value;
+      if (oldest === undefined) break;
+      map.delete(oldest);
+    }
+  }
+
+  function consumeRate(sid, now = Date.now()) {
+    pruneMap(rateBuckets, now, b => b.resetAt <= now);
+    let bucket = rateBuckets.get(sid);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + 60_000 };
+      rateBuckets.set(sid, bucket);
+    }
+    if (bucket.count >= quoteRpm) {
+      return { allowed: false, retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)), remaining: 0 };
+    }
+    bucket.count++;
+    return { allowed: true, remaining: quoteRpm - bucket.count, resetAt: bucket.resetAt };
+  }
+
+  return async function handleApi(req, res, url) {
+    if (!secret) {
+      return sendJson(res, 503, { error: 'session API unavailable' });
+    }
+
+    if (url.pathname === '/api/v1/session/challenge') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        return sendJson(res, 405, { error: 'method not allowed' }, { allow: 'GET, HEAD' });
+      }
+      const ch = issueChallenge(secret, Date.now(), powBits);
+      if (req.method === 'HEAD') {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+        return res.end();
+      }
+      return sendJson(res, 200, ch);
+    }
+
+    if (url.pathname === '/api/v1/session') {
+      if (req.method !== 'POST') {
+        return sendJson(res, 405, { error: 'method not allowed' }, { allow: 'POST' });
+      }
+      let raw;
+      try { raw = await readApiJson(req); } catch (e) {
+        if (e.status === 413) res.setHeader('connection', 'close');
+        return sendJson(res, e.status || 400, { error: e.message });
+      }
+      const parsed = SessionBody.safeParse(raw);
+      if (!parsed.success) {
+        return sendJson(res, 400, { error: 'invalid session request' });
+      }
+      const now = Date.now();
+      const verified = verifyChallenge(secret, parsed.data.challenge, now);
+      if (!verified) {
+        return sendJson(res, 400, { error: 'invalid or expired challenge' });
+      }
+      if (verified.difficulty < powBits) {
+        return sendJson(res, 400, { error: 'challenge difficulty too low' });
+      }
+      pruneMap(usedChallenges, now, exp => exp <= now);
+      if (usedChallenges.has(verified.id)) {
+        return sendJson(res, 400, { error: 'challenge already used' });
+      }
+      if (!verifyPow(parsed.data.challenge, parsed.data.nonce, verified.difficulty)) {
+        return sendJson(res, 400, { error: 'invalid proof of work' });
+      }
+      usedChallenges.set(verified.id, verified.expMs);
+      return sendJson(res, 200, mintSessionToken(secret, now));
+    }
+
+    if (url.pathname === '/api/v1/quote') {
+      if (req.method !== 'POST') {
+        return sendJson(res, 405, { error: 'method not allowed' }, { allow: 'POST' });
+      }
+      const auth = req.headers.authorization || '';
+      const match = /^Bearer\s+(\S+)$/i.exec(auth);
+      const session = match ? verifySessionToken(match[1], secret) : null;
+      if (!session) {
+        return sendJson(res, 401, { error: 'valid Bearer session token required' }, { 'www-authenticate': 'Bearer realm="ohmigo"' });
+      }
+      const rate = consumeRate(session.sid);
+      if (!rate.allowed) {
+        return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: rate.retryAfter }, { 'retry-after': String(rate.retryAfter) });
+      }
+      let raw;
+      try { raw = await readApiJson(req); } catch (e) {
+        if (e.status === 413) res.setHeader('connection', 'close');
+        return sendJson(res, e.status || 400, { error: e.message });
+      }
+      const parsed = QuoteBody.safeParse(raw);
+      if (!parsed.success) {
+        return sendJson(res, 400, {
+          error: 'invalid quote request',
+          issues: parsed.error.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
+        });
+      }
+
+      const body = parsed.data;
+      const ds = getDataset();
+      const lang = pickLang(body.lang || 'pt');
+      const t = translator(lang);
+      const uniqueIds = [...new Set(body.site_ids)];
+      const hasWallet = Boolean(body.tariff_ids?.length);
+      const at = body.start_time ? new Date(body.start_time) : new Date();
+      const unplugAt = body.unplug_at ? new Date(body.unplug_at) : null;
+      const car = {
+        batteryKwh: body.car.batteryKwh,
+        volts: body.car.volts,
+        startPct: body.car.startPct,
+        targetPct: body.car.targetPct,
+        acKw: body.car.acKw,
+        dcKw: body.car.dcKw,
+        dc10to80Minutes: body.car.dc10to80Minutes,
+        curve: body.car.curve,
+      };
+      const pointOk = ds.pointFilter({
+        connectors: body.car.connectors,
+        hide: ['CHADEMO'],
+        carVolts: body.car.volts,
+      });
+
+      const controller = new AbortController();
+      const onClose = () => { if (!res.writableEnded) controller.abort(); };
+      req.on('close', onClose);
+
+      try {
+        const result = await rankingSlot(controller.signal, async () => {
+          await live.ensure();
+          const status = withShared(live.snapshot(), ds.siteById);
+          const liveInfo = live.info();
+          const monthOpts = body.month_kwh
+            ? await expandMonthKwh(body.month_kwh, tariffKey, controller.signal)
+              .then(month => ({ monthKwh: month }), e => { if (e.ceme) return { monthKwh: null, monthKwhLost: true }; throw e; })
+            : {};
+          const simCache = new Map();
+          const opts = {
+            at,
+            unplugAt,
+            tariffIds: body.tariff_ids,
+            shown: body.tariffs_shown,
+            live: status,
+            lang,
+            audiences: body.audiences,
+            detail: Boolean(body.detail),
+            simCache,
+            signal: controller.signal,
+            ...monthOpts,
+          };
+
+          const sites = await Promise.all(uniqueIds.map(async siteId => {
+            const site = ds.siteById.get(siteId);
+            if (!site) return { siteId, found: false, sockets: [] };
+            const matchingPoints = site.points.filter(p => pointOk(p, site));
+            if (!matchingPoints.length) {
+              return {
+                siteId: site.id,
+                found: true,
+                operator: site.operator,
+                address: site.address,
+                city: site.city,
+                region: site.region,
+                headline: null,
+                best: null,
+                options: [],
+                assumptions: [],
+                sockets: [],
+              };
+            }
+            const targets = distinctSiteSockets(site, matchingPoints, status);
+            const quoted = (await Promise.all(targets.map(hit => quotePoint(hit, car, opts)))).filter(Boolean);
+            const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map(q => formatQuote(q, hasWallet));
+            const top = ordered[0] ?? null;
+            return {
+              siteId: site.id,
+              found: true,
+              operator: site.operator,
+              address: site.address,
+              city: site.city,
+              region: site.region,
+              headline: top?.headline ?? null,
+              best: top?.best ?? null,
+              options: top?.options ?? [],
+              assumptions: top?.assumptions ?? (targets.length && !quoted.length ? [t('err.tooLong', { hours: MAX_SESSION_HOURS, n: targets.length })] : []),
+              session: top?.session ?? null,
+              pointId: top?.pointId ?? null,
+              kw: top?.kw ?? null,
+              connector: top?.connector ?? null,
+              plug: top?.plug ?? null,
+              dc: top?.dc ?? null,
+              regime: top?.regime ?? null,
+              status: top?.status ?? null,
+              total: top?.total ?? null,
+              opc: top?.opc ?? null,
+              ...(top?.promos && { promos: top.promos }),
+              ...(top?.cemeUnavailable && { cemeUnavailable: true }),
+              sockets: ordered,
+            };
+          }));
+
+          return {
+            version: VERSION,
+            generatedAt: ds.generatedAt,
+            liveAgeSeconds: liveInfo.ageMs != null ? Math.round(liveInfo.ageMs / 1000) : null,
+            liveFresh: liveInfo.fresh,
+            lang,
+            sites,
+          };
+        });
+        return sendJson(res, 200, result, { 'x-ratelimit-remaining': String(rate.remaining) });
+      } catch (e) {
+        if (e.busy) return sendJson(res, 503, { error: 'pricing queue busy, retry shortly' }, { 'retry-after': '5' });
+        if (controller.signal.aborted) return;
+        throw e;
+      } finally {
+        req.off('close', onClose);
+      }
+    }
+
+    return sendJson(res, 404, { error: 'not found' });
+  };
+}
