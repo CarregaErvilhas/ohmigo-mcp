@@ -77,10 +77,10 @@ Chat apps need a public HTTPS URL, so they only work once it's deployed.
 | `NAP_STATUS_URL` | MOBI.E's `evActualStatus` | the live feed |
 | `ARCHIVE_STATUS_URL` | unset | AmpereArchive's `v1/PT/status.json.gz`: read first, the NAP stays the fallback ([03](03-live-status.md)) |
 | `ARCHIVE_MAX_AGE_SECONDS` | `900` | an archive status published longer ago than this counts as stalled and the NAP is used |
-| `OHMIGO_SESSION_SECRET` | none (random per boot in development) | **Required in production.** Signs the `/api/v1/session` challenge and the 24 h anonymous session tokens. Without it, `NODE_ENV=production` disables every `/api/v1/*` route with `503` (the MCP server keeps working). A long random value: `openssl rand -hex 32` |
-| `API_POW_BITS` | `16` | leading zero bits the micro-PoW asks for at `/api/v1/session/challenge` (0–24; lower only in tests) |
-| `API_QUOTE_RPM` | `60` | `POST /api/v1/quote` requests per minute per anonymous `sid` |
-| `API_SESSION_TTL_SECONDS` | `86400` | lifetime of an anonymous session token (60 s to 7 days) |
+| `OHMIGO_SESSION_SECRET` | none (random per boot in development) | **Required in production.** Signs the `/api/v1/session` challenge and the anonymous session tokens. Without it, `NODE_ENV=production` disables every `/api/v1/*` route with `503` (the MCP server keeps working). A long random value: `openssl rand -hex 32` |
+| `API_POW_BITS` | see `src/api.js` | leading zero bits the micro-PoW asks for at `/api/v1/session/challenge`; lower only in tests |
+| `API_QUOTE_RPM` | see `src/api.js` | `POST /api/v1/quote` requests per minute per anonymous `sid` |
+| `API_SESSION_TTL_SECONDS` | see `src/api.js` | lifetime of an anonymous session token |
 
 A numeric variable that doesn't parse or is out of range is ignored with a warning, and the default applies (`src/env.js`).
 
