@@ -463,7 +463,8 @@ const simArgs = ({ site }, { session, start, slices }, { detail = false, qa = fa
 // -> the quote, or null when the session would run past MAX_SESSION_HOURS.
 export async function quotePoint(hit, car, opts = {}) {
   const { site, point } = hit;
-  const { tariffIds, shown, live, lang, detail = false, qa = false, audiences = [], simCache = new Map() } = opts;
+  const { tariffIds, shown, live, lang, detail = false, qa = false, audiences = [], simCache = new Map(), signal } = opts;
+  signal?.throwIfAborted();
   const t = translator(lang);
   const planned = opts.plan ?? planSession(hit, car, opts);
   if (!planned) return null;
@@ -586,8 +587,10 @@ export async function quotePoint(hit, car, opts = {}) {
   if (!simCache.has(key)) simCache.set(key, simulate(simArgs(hit, planned, opts)));
   let sim;
   try {
-    sim = await simCache.get(key);
+    // Stop waiting when this caller aborts; the shared ceme-v2 call stays up for the others.
+    sim = await abortable(simCache.get(key), signal);
   } catch (e) {
+    if (signal?.aborted) throw e;
     if (!e.ceme) throw e;
     // ceme-v2 is down, or this server held the call back: the CEME prices
     // are missing, but the walk-up price, the direct offers and the status
@@ -735,6 +738,21 @@ const USABLE = new Set(['available', 'unknown', null]);
 // all the complete ones, and points with no price at all go last.
 const sortKey = q => q.best ? q.best.total : q.total ? 1e6 + q.total.eur : Infinity;
 export const byBest = (a, b) => sortKey(a) - sortKey(b);
+
+// Waits for `promise` but stops waiting (rejects with the abort reason) when `signal` aborts.
+// The shared work behind the promise keeps running for whoever else is waiting on it.
+export function abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason ?? new Error('aborted'));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(signal.reason ?? new Error('aborted'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      value => { signal.removeEventListener('abort', onAbort); resolve(value); },
+      error => { signal.removeEventListener('abort', onAbort); reject(error); },
+    );
+  });
+}
 
 // The charging-speed key of a socket's session: the same key means the same ceme-v2 call.
 export function simulationKey(hit, car, opts = {}) {

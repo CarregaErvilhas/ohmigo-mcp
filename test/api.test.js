@@ -407,3 +407,54 @@ test('shared simulation budget: a batch of sockets starts at most MAX_SIMS_PER_C
   assert.equal(again.overCap.size, 0);
   assert.equal(simulateCalls, 40);
 });
+
+test('a client disconnect stops the quote wait while live.ensure() is still pending', async () => {
+  let release;
+  const pending = new Promise(r => { release = r; });
+  const slowLive = { ensure: () => pending, snapshot: () => live.snapshot(), info: () => live.info() };
+  const h = createApiHandler({ getDataset: () => ds, live: slowLive, secret: SECRET, powBits: 8, quoteRpm: 5 });
+  const { token } = await mintToken(h);
+  const req = new EventEmitter();
+  req.method = 'POST';
+  req.url = '/api/v1/quote';
+  req.headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+  const payload = Buffer.from(JSON.stringify({ site_ids: ['GLP-LRA-00156'], car: { batteryKwh: 58, startPct: 20, targetPct: 80 } }));
+  req.headers['content-length'] = String(payload.length);
+  req.pause = () => {};
+  const res = {
+    writableEnded: false,
+    listeners: {},
+    on(e, f) { (this.listeners[e] ||= []).push(f); return this; },
+    off(e, f) { this.listeners[e] = (this.listeners[e] || []).filter(x => x !== f); return this; },
+    emit(e, ...a) { for (const f of this.listeners[e] || []) f(...a); },
+    setHeader() {},
+    writeHead() { this.writableEnded = true; },
+    end() { this.writableEnded = true; },
+  };
+  const done = h(req, res, new URL('/api/v1/quote', 'http://ohmigo.test'));
+  queueMicrotask(() => { req.emit('data', payload); req.emit('end'); });
+  await new Promise(r => setTimeout(r, 20));
+  res.emit('close');
+  const outcome = await Promise.race([done.then(() => 'settled'), new Promise(r => setTimeout(() => r('still waiting'), 300))]);
+  release();
+  assert.equal(outcome, 'settled');
+});
+
+test('API estimates carry the shared-power assumption when the site has osm.sharedKw', async () => {
+  const raw = JSON.parse(readFileSync(new URL('./fixtures/chargers.json', import.meta.url), 'utf8'));
+  const siteId = raw.sites[0].id;
+  raw.sites[0].osm = { ...(raw.sites[0].osm || {}), sharedKw: 5 };
+  const ds2 = new Dataset(raw);
+  const h = createApiHandler({ getDataset: () => ds2, live, secret: SECRET, powBits: 8, quoteRpm: 50 });
+  const { token } = await mintToken(h);
+  const r = await invokeApi(h, {
+    method: 'POST',
+    path: '/api/v1/quote',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: { site_ids: [siteId], car: { batteryKwh: 58, startPct: 20, targetPct: 80, acKw: 11, dcKw: 120 } },
+  });
+  assert.equal(r.status, 200);
+  const site = r.json.sites[0];
+  assert.ok(site.assumptions.some(a => a.includes(siteId) && a.includes('5 kW')));
+  assert.ok(site.sockets.every(q => q.assumptions.some(a => a.includes(siteId) && a.includes('5 kW'))));
+});

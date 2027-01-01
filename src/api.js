@@ -25,7 +25,7 @@ import { withShared } from './live.js';
 import { socketKindKey } from './mcp.js';
 import { AUDIENCES } from './offers.js';
 import { MAX_SESSION_HOURS } from './profile.js';
-import { budgetSimulations, byBest, quotePoint, rankingSlot, simulationKey, tariffKey } from './quote.js';
+import { abortable, budgetSimulations, byBest, quotePoint, rankingSlot, simulationKey, tariffKey } from './quote.js';
 import { VERSION } from './version.js';
 
 export const MAX_API_BODY = 32 * 1024;
@@ -393,13 +393,17 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
 
       try {
         const result = await rankingSlot(controller.signal, async () => {
-          await live.ensure();
+          // Every wait inside the slot stops on abort: an abandoned request must not hold the
+          // slot for the 25 s live-feed wait or for a shared simulation someone else asked for.
+          await abortable(live.ensure(), controller.signal);
+          controller.signal.throwIfAborted();
           const status = withShared(live.snapshot(), ds.siteById);
           const liveInfo = live.info();
           const monthOpts = body.month_kwh
-            ? await expandMonthKwh(body.month_kwh, tariffKey, controller.signal)
-              .then(month => ({ monthKwh: month }), e => { if (e.ceme) return { monthKwh: null, monthKwhLost: true }; throw e; })
+            ? await abortable(expandMonthKwh(body.month_kwh, tariffKey, controller.signal)
+              .then(month => ({ monthKwh: month }), e => { if (e.ceme) return { monthKwh: null, monthKwhLost: true }; throw e; }), controller.signal)
             : {};
+          controller.signal.throwIfAborted();
           const simCache = new Map();
           const opts = {
             at,
@@ -451,6 +455,12 @@ export function createApiHandler({ getDataset, live, secret = SESSION_SECRET, po
             });
             const dropped = p.targets.length - targets.length;
             const quoted = (await Promise.all(targets.map(hit => quotePoint(hit, car, opts)))).filter(Boolean);
+            // The price assumes the socket's full power; where the sockets share less, the session
+            // can take longer with another car on (same assumption as the MCP tools).
+            if (p.site.osm?.sharedKw) {
+              const shared = t('assume.sharedKw', { site: p.site.id, kw: p.site.osm.sharedKw });
+              for (const q of quoted) q.assumptions.push(shared);
+            }
             const ordered = quoted.sort(byBest).slice(0, MAX_SOCKETS_PER_SITE).map(q => formatQuote(q, hasWallet));
             const top = ordered[0] ?? null;
             const assumptions = top?.assumptions ?? (targets.length && !quoted.length ? [t('err.tooLong', { hours: MAX_SESSION_HOURS, n: targets.length })] : []);
