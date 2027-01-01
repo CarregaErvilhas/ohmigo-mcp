@@ -17,6 +17,7 @@
 //     shared mobile carrier CGNAT IPs without tracking devices across days.
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { isIPv6 } from 'node:net';
 import { z } from 'zod';
 import { expandMonthKwh } from './ceme.js';
 import { envNumber } from './env.js';
@@ -258,17 +259,31 @@ function sendJson(res, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body));
 }
 
+// Collapse IPv6 addresses to their /64 prefix so a single subscriber rotating interface IDs shares one bucket.
+function normalizeClientIp(raw) {
+  const ip = String(raw || '').trim();
+  if (!ip) return 'unknown';
+  if (!isIPv6(ip)) return ip;
+  const zoneFree = ip.split('%')[0];
+  const [head, tail = ''] = zoneFree.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const fill = Math.max(0, 8 - left.length - right.length);
+  const full = [...left, ...Array(fill).fill('0'), ...right].slice(0, 4);
+  return `${full.map(h => h.padStart(4, '0')).join(':')}::/64`;
+}
+
 // Client IP behind N trusted proxies (Nth entry from the right of X-Forwarded-For, matching ceme-v2).
 function clientIp(req, trustProxy) {
   if (trustProxy > 0) {
     const xff = req.headers?.['x-forwarded-for'];
     if (typeof xff === 'string' && xff.trim()) {
       const parts = xff.split(',').map(s => s.trim()).filter(Boolean);
-      if (parts.length >= trustProxy) return parts[parts.length - trustProxy];
-      if (parts.length) return parts[0];
+      if (parts.length >= trustProxy) return normalizeClientIp(parts[parts.length - trustProxy]);
+      if (parts.length) return normalizeClientIp(parts[0]);
     }
   }
-  return req.socket?.remoteAddress || 'unknown';
+  return normalizeClientIp(req.socket?.remoteAddress || 'unknown');
 }
 
 export function createApiHandler({
@@ -277,11 +292,13 @@ export function createApiHandler({
   secret = SESSION_SECRET,
   powBits = POW_BITS,
   quoteRpm = QUOTE_RPM,
+  ipQuoteRpm = Math.max(quoteRpm * 10, 300),
   sessionRpm = SESSION_RPM,
   trustProxy = TRUST_PROXY,
 }) {
   const usedChallenges = new Map(); // challengeId -> expMs
   const rateBuckets = new Map(); // sid -> { count, resetAt }
+  const ipQuoteBuckets = new Map(); // clientIp -> { count, resetAt }
   const sessionBuckets = new Map(); // clientIp -> { count, resetAt }
 
   // Removes only expired records. Returns false when the map is still full: a full map never
@@ -381,6 +398,12 @@ export function createApiHandler({
       const session = match ? verifySessionToken(match[1], secret) : null;
       if (!session) {
         return sendJson(res, 401, { error: 'valid Bearer session token required' }, { 'www-authenticate': 'Bearer realm="ohmigo"' });
+      }
+      // Generous per-IP backstop checked before allocating a per-sid bucket, so one host with many
+      // minted tokens cannot fill rateBuckets while carrier CGNAT users stay unaffected.
+      const ipQuote = consumeBucket(ipQuoteBuckets, clientIp(req, trustProxy), ipQuoteRpm);
+      if (!ipQuote.allowed) {
+        return sendJson(res, 429, { error: 'rate limit exceeded', retryAfterSeconds: ipQuote.retryAfter }, { 'retry-after': String(ipQuote.retryAfter) });
       }
       const rate = consumeBucket(rateBuckets, session.sid, quoteRpm);
       if (!rate.allowed) {

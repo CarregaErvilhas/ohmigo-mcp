@@ -503,23 +503,53 @@ test('POST /api/v1/quote rejects unplug_at before or equal to start_time', async
   assert.ok(r.json.issues.some(i => i.path === 'unplug_at'));
 });
 
+test('POST /api/v1/quote enforces per-IP backstop across distinct sessions', async () => {
+  const limited = createApiHandler({ getDataset: () => ds, live, secret: SECRET, powBits: 8, quoteRpm: 10, ipQuoteRpm: 2, trustProxy: 2 });
+  const a = await mintToken(limited);
+  const b = await mintToken(limited);
+  const c = await mintToken(limited);
+  const xff = 'spoofed, client-flood, proxy-1';
+  const body = { site_ids: ['GLP-LRA-00156'], car: { batteryKwh: 58, startPct: 20, targetPct: 80 } };
+  const post = (token, hdr) => invokeApi(limited, {
+    method: 'POST',
+    path: '/api/v1/quote',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'x-forwarded-for': hdr },
+    body,
+  });
+  assert.equal((await post(a.token, xff)).status, 200);
+  assert.equal((await post(b.token, xff)).status, 200);
+  // Third distinct sid from the same client IP hits the per-IP backstop.
+  assert.equal((await post(c.token, xff)).status, 429);
+  // Another IP behind the same proxies can still quote.
+  assert.equal((await post(c.token, 'spoofed, client-other, proxy-1')).status, 200);
+});
+
 test('POST /api/v1/quote tags matching audience direct offers as yours', async () => {
-  const { token } = await mintToken();
-  const r = await invokeApi(api, {
+  const baseFixture = JSON.parse(readFileSync(new URL('./fixtures/chargers.json', import.meta.url), 'utf8'));
+  const horzSite = {
+    ...baseFixture.sites[0],
+    id: 'HRZ-LSB-00001',
+    code: 'HRZ-LSB-00001',
+    operator: 'Powerdot',
+    operatorId: 'HORZ',
+  };
+  const horzDs = new Dataset({ ...baseFixture, sites: [...baseFixture.sites, horzSite] });
+  const horzApi = createApiHandler({ getDataset: () => horzDs, live, secret: SECRET, powBits: 8, quoteRpm: 10 });
+  const { token } = await mintToken(horzApi);
+  const r = await invokeApi(horzApi, {
     method: 'POST',
     path: '/api/v1/quote',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: {
-      site_ids: ['GLP-LRA-00156'],
+      site_ids: ['HRZ-LSB-00001'],
       car: { batteryKwh: 58, startPct: 20, targetPct: 80, acKw: 11, dcKw: 120 },
       audiences: ['powerdot-staff'],
     },
   });
   assert.equal(r.status, 200);
   const opts = r.json.sites[0].options;
-  assert.ok(opts.length > 0);
-  for (const o of opts) {
-    if (o.audience === 'powerdot-staff') assert.equal(o.yours, true);
-    else assert.equal(o.yours, false);
-  }
+  const staff = opts.filter(o => o.audience === 'powerdot-staff');
+  assert.ok(staff.length > 0, 'expected at least one powerdot-staff offer at HORZ site');
+  for (const o of staff) assert.equal(o.yours, true);
+  for (const o of opts.filter(o => o.audience !== 'powerdot-staff')) assert.equal(o.yours, false);
 });
