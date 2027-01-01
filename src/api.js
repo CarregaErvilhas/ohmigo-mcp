@@ -202,7 +202,7 @@ const QuoteBody = z.object({
 function tagOption(opt, hasWallet, audienceSet) {
   if (!opt) return null;
   const cemeMine = hasWallet && Boolean(opt.listed) && !opt.notYours;
-  const directMine = Boolean(opt.audience && audienceSet?.has(opt.audience));
+  const directMine = !opt.notYours && Boolean(opt.audience && audienceSet?.has(opt.audience));
   return { ...opt, yours: cemeMine || directMine };
 }
 
