@@ -235,7 +235,11 @@ function distinctSiteSockets(site, points, live) {
     const cur = kinds.get(key);
     if (!cur || (!free(cur.point) && free(point))) kinds.set(key, { site, point });
   }
-  return [...kinds.values()].slice(0, MAX_TARGET_KINDS_PER_SITE);
+  const all = [...kinds.values()];
+  return {
+    targets: all.slice(0, MAX_TARGET_KINDS_PER_SITE),
+    capped: Math.max(0, all.length - MAX_TARGET_KINDS_PER_SITE),
+  };
 }
 
 function readApiJson(req) {
@@ -482,6 +486,7 @@ export function createApiHandler({
       const onClose = () => { if (!res.writableEnded) controller.abort(); };
       res.on('close', onClose);
 
+      let remaining = rate.remaining;
       try {
         const result = await rankingSlot(controller.signal, async () => {
           // Every wait inside the slot stops on abort: an abandoned request must not hold the
@@ -532,7 +537,8 @@ export function createApiHandler({
                 sockets: [],
               };
             }
-            return { siteId: site.id, site, targets: distinctSiteSockets(site, matchingPoints, status) };
+            const { targets, capped } = distinctSiteSockets(site, matchingPoints, status);
+            return { siteId: site.id, site, targets, capped };
           });
           const allTargets = prepared.flatMap(p => p.targets ?? []);
           const budget = budgetSimulations(allTargets, car, opts);
@@ -541,7 +547,10 @@ export function createApiHandler({
           // cannot sustain 40 uncached sims on every request.
           if (budget.uncachedCalls > 4) {
             const sidBucket = rateBuckets.get(session.sid);
-            if (sidBucket) sidBucket.count += Math.floor(budget.uncachedCalls / 4);
+            if (sidBucket) {
+              sidBucket.count += Math.floor(budget.uncachedCalls / 4);
+              remaining = Math.max(0, quoteRpm - sidBucket.count);
+            }
           }
 
           const sites = await Promise.all(prepared.map(async p => {
@@ -550,7 +559,7 @@ export function createApiHandler({
               const key = simulationKey(hit, car, opts);
               return !key || !budget.overCap.has(key);
             });
-            const dropped = p.targets.length - targets.length;
+            const dropped = (p.capped ?? 0) + (p.targets.length - targets.length);
             const quoted = (await Promise.all(targets.map(hit => quotePoint(hit, car, opts)))).filter(Boolean);
             // The price assumes the socket's full power; where the sockets share less, the session
             // can take longer with another car on (same assumption as the MCP tools).
@@ -605,7 +614,7 @@ export function createApiHandler({
             sites,
           };
         });
-        return sendJson(res, 200, result, { 'x-ratelimit-remaining': String(rate.remaining) });
+        return sendJson(res, 200, result, { 'x-ratelimit-remaining': String(remaining) });
       } catch (e) {
         if (e.busy) return sendJson(res, 503, { error: 'pricing queue busy, retry shortly' }, { 'retry-after': '5' });
         if (controller.signal.aborted) return;
