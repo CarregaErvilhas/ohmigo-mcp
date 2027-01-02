@@ -73,6 +73,29 @@ test('miio one at Powerdot: 45 % off the operator fee, in the total, and it beco
   assert.equal(q.promos.find(p => p.id === MIIO_PROMO.id).applied, true);
 });
 
+test('miio one at Enable: the operator fee at a fixed price per kWh, in the total', async () => {
+  const promo = { ...MIIO_PROMO, id: 'miio-enable-2027-01', network: 'Enable', target: 'OPC_FIXO', eurKwh: 0.1, pct: null };
+  sim = { ...SIM, data: [quote('miio-bt-miioonebi', 'miio', 'miio one', 8.5, { bundle: true, popular: false, promos: [promo] })] };
+  try {
+    // Another day: the quotes of `at` are already cached.
+    const q = await quotePoint({ site: site('ENBL'), point }, car, { at: new Date('2027-01-05T12:00:00Z'), tariffIds: ['miio-bt-miioonebi'], lang: 'en' });
+    assert.equal(q.headline.total, r2(8.5 + 0.1 * q.session.kwhBilled * 1.23));
+    assert.equal(q.headline.opcFixedEurKwhExVat, 0.1);
+    assert.deepEqual(q.headline.promos, [promo.id]);
+    assert.ok(q.assumptions.some(a => /^miio · miio one: no per-minute fee/.test(a)));
+    // A published per-minute fee: said to be counted only while some price has it.
+    const timed = { ...point, opc: { REGULAR: { flat: [1], energy: [0.2], time: [{ eur: 0.1, from: 0, to: null }] } } };
+    const said = async (data, day, tariffIds) => {
+      sim = { ...SIM, data };
+      const { assumptions } = await quotePoint({ site: site('ENBL'), point: timed }, car, { at: new Date(`${day}T12:00:00Z`), tariffIds, lang: 'en' });
+      return ['per-minute fee counted', 'no per-minute fee is counted'].map(x => assumptions.some(a => a.includes(x)));
+    };
+    const [one] = sim.data;
+    assert.deepEqual(await said([one], '2027-01-06', [one.id]), [false, true]);
+    assert.deepEqual(await said([one, quote('miio-bt-miiobihor', 'miio', 'miio sem subscrição', 10)], '2027-01-07', [one.id, 'miio-bt-miiobihor']), [true, true]);
+  } finally { sim = SIM; }
+});
+
 test('LUZiGÁS new-customer promotion: a tip, never in a total', async () => {
   const q = await quotePoint({ site: site('HORZ'), point }, car, { at, lang: 'pt' });
   const fee = 1 + 0.2 * q.session.kwhBilled;
