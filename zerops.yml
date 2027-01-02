@@ -4,6 +4,7 @@
 #   CEME_API_KEY  ceme-v2 API key (the value of ceme-v2's CEME_API_KEY)
 #   DATASET_URL   where chargers.json is published (docs/05-dataset.md)
 #   HEALTHZ_TOKEN unlocks the detail on /healthz (docs/06-run-and-deploy.md)
+#   OHMIGO_SESSION_SECRET signs /api/v1/* sessions; REQUIRED in production or /api/v1/* answers 503 (openssl rand -hex 32)
 #   HOST=0.0.0.0, PORT=3002
 zerops:
   - setup: mcp
@@ -49,8 +50,11 @@ zerops:
           workingDir: /var/www
           user: ohmigo
       envVariables:
+        NODE_ENV: "production"
         # Tell IndexNow about the sitemap's URLs on start (src/indexnow.js).
         INDEXNOW: "on"
+        # Cloudflare + Zerops load balancer sit ahead of Node (matches ceme-v2).
+        OHMIGO_TRUST_PROXY: "2"
       ports:
         - port: 3002
           httpSupport: true

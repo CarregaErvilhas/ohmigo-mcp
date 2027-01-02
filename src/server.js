@@ -21,6 +21,7 @@ import { createServer as createHttp } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { createApiHandler } from './api.js';
 import { cemeHealth } from './ceme.js';
 import { Dataset, DatasetRefused } from './data.js';
 import { envNumber, MAX_TIMER_MS } from './env.js';
@@ -168,7 +169,7 @@ const CORS = {
   'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id, authorization',
   'access-control-expose-headers': 'mcp-session-id, mcp-protocol-version, link, x-license-notice',
 };
-const corsOpen = path => path === '/mcp' || path.startsWith('/mcp/') || path === '/og.png' || path === '/llms.txt' || path === '/dados.json' || path === '/dados/postos.json'
+const corsOpen = path => path === '/mcp' || path.startsWith('/mcp/') || path.startsWith('/api/v1/') || path === '/og.png' || path === '/llms.txt' || path === '/dados.json' || path === '/dados/postos.json'
   || !!ICONS[path] || path.startsWith('/.well-known/');
 // Images go inside assistants' apps, some of which only load what says it may
 // be embedded elsewhere.
@@ -370,6 +371,10 @@ async function handle(req, res) {
   if (url.pathname === `/${INDEXNOW_KEY}.txt` && get) return sendPublic(res, INDEXNOW_KEY, 'text/plain; charset=utf-8');
   if (url.pathname === '/.well-known/security.txt' && get) return send(res, 200, securityTxt(), 'text/plain; charset=utf-8');
   if (url.pathname === '/.well-known/openai-apps-challenge' && get && OPENAI_APPS_CHALLENGE) return send(res, 200, OPENAI_APPS_CHALLENGE, 'text/plain; charset=utf-8');
+  if (url.pathname.startsWith('/api/v1/')) {
+    if (energy) return send(res, 404, { error: `The ohmigo API is at ${SITE_URL}/api/v1` });
+    return api(req, res, url);
+  }
   // A browser on a dead link gets a page with the way home; MCP clients and
   // scripts (which never put text/html first) keep the bare text.
   if (url.pathname !== '/mcp' && get && /^\s*text\/html/.test(req.headers.accept || '') && !url.pathname.startsWith('/.well-known/')) {
@@ -422,6 +427,7 @@ async function handle(req, res) {
 // reaches the user while a tool waits for the live feed.
 // It reports what it refuses here too (a version we don't speak, a malformed
 // request): one line each, since the text can come from the client.
+const api = createApiHandler({ getDataset: () => ds, live });
 const mcpError = e => console.error('[ohmigo] mcp:', JSON.stringify(String(e?.message ?? e).slice(0, 300)));
 const mcp = toNodeHandler(createMcpHandler(() => createServer(() => ds, live, usage), { onerror: mcpError }), { onerror: mcpError });
 

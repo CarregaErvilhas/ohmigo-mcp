@@ -463,7 +463,8 @@ const simArgs = ({ site }, { session, start, slices }, { detail = false, qa = fa
 // -> the quote, or null when the session would run past MAX_SESSION_HOURS.
 export async function quotePoint(hit, car, opts = {}) {
   const { site, point } = hit;
-  const { tariffIds, shown, live, lang, detail = false, qa = false, audiences = [], simCache = new Map() } = opts;
+  const { tariffIds, shown, live, lang, detail = false, qa = false, audiences = [], simCache = new Map(), signal } = opts;
+  signal?.throwIfAborted();
   const t = translator(lang);
   const planned = opts.plan ?? planSession(hit, car, opts);
   if (!planned) return null;
@@ -586,8 +587,10 @@ export async function quotePoint(hit, car, opts = {}) {
   if (!simCache.has(key)) simCache.set(key, simulate(simArgs(hit, planned, opts)));
   let sim;
   try {
-    sim = await simCache.get(key);
+    // Stop waiting when this caller aborts; the shared ceme-v2 call stays up for the others.
+    sim = await abortable(simCache.get(key), signal);
   } catch (e) {
+    if (signal?.aborted) throw e;
     if (!e.ceme) throw e;
     // ceme-v2 is down, or this server held the call back: the CEME prices
     // are missing, but the walk-up price, the direct offers and the status
@@ -736,6 +739,49 @@ const USABLE = new Set(['available', 'unknown', null]);
 const sortKey = q => q.best ? q.best.total : q.total ? 1e6 + q.total.eur : Infinity;
 export const byBest = (a, b) => sortKey(a) - sortKey(b);
 
+// Waits for `promise` but stops waiting (rejects with the abort reason) when `signal` aborts.
+// The shared work behind the promise keeps running for whoever else is waiting on it.
+export function abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason ?? new Error('aborted'));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(signal.reason ?? new Error('aborted'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      value => { signal.removeEventListener('abort', onAbort); resolve(value); },
+      error => { signal.removeEventListener('abort', onAbort); reject(error); },
+    );
+  });
+}
+
+// The charging-speed key of a socket's session: the same key means the same ceme-v2 call.
+export function simulationKey(hit, car, opts = {}) {
+  return planSession(hit, car, opts)?.key ?? null;
+}
+
+// The shared ceme-v2 simulation budget for callers that price many sockets themselves (rank
+// and the HTTP API): one simulate() per distinct charging speed, in the order given, at most
+// MAX_SIMS_PER_CALL calls that really go out (what the cache or ceme-v2 already covers is free).
+// Speeds past the cap go into `overCap`, so the caller leaves those sockets out instead of
+// starting more calls. An item may carry its own `plan` to avoid planning it twice.
+export function budgetSimulations(items, car, opts = {}) {
+  const simCache = opts.simCache ?? new Map();
+  const overCap = new Set();
+  const free = cemeOff();
+  let calls = 0;
+  for (const item of items) {
+    const planned = item.plan ?? planSession(item, car, opts);
+    const key = planned?.key;
+    if (!key || simCache.has(key) || overCap.has(key)) continue;
+    const args = simArgs(item, planned, opts);
+    const covered = free || isCovered(args);
+    if (!covered && calls >= MAX_SIMS_PER_CALL) { overCap.add(key); continue; }
+    if (!covered) calls++;
+    simCache.set(key, simulate(args));
+  }
+  return { simCache, overCap, uncachedCalls: calls };
+}
+
 // Ranks sites by `best` (see sortKey), one row per site (its cheapest
 // point). MOBI.E and the networks outside it share one list: no network is
 // preferred, the price decides. `tooLong` on the list counts the kinds of
@@ -760,7 +806,6 @@ export const byBest = (a, b) => sortKey(a) - sortKey(b);
 // `sitesPriced`: the candidates with something left.
 export async function rank(candidates, car, opts = {}) {
   const { signal } = opts;
-  const simCache = new Map();
   // One instant for the whole ranking: read per socket, a minute boundary in
   // the middle would change every session's slices.
   const at = opts.at ?? new Date();
@@ -781,18 +826,7 @@ export async function rank(candidates, car, opts = {}) {
   const kept = todo.filter(x => (!opts.maxMinutes || x.minutes <= opts.maxMinutes) && (!opts.availableOnly || USABLE.has(x.status)));
 
   signal?.throwIfAborted();
-  const overCap = new Set();
-  const free = cemeOff();
-  let calls = 0;
-  for (const x of kept) {
-    const key = x.plan?.key;
-    if (!key || simCache.has(key) || overCap.has(key)) continue;
-    const args = simArgs(x, x.plan, shared);
-    const covered = free || isCovered(args);
-    if (!covered && calls >= MAX_SIMS_PER_CALL) { overCap.add(key); continue; }
-    if (!covered) calls++;
-    simCache.set(key, simulate(args));
-  }
+  const { simCache, overCap } = budgetSimulations(kept, car, shared);
   // An abandoned ranking doesn't wait for a call someone else is sharing.
   await Promise.race([
     Promise.allSettled(simCache.values()),
