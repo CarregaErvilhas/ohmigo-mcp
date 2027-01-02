@@ -2,7 +2,7 @@
 //
 // Some CEMEs strike deals with a charger operator (OPC): LUZiGÁS takes
 // 0.12 €/kWh off its promotional tariff at Powerdot chargers for new sign-ups,
-// miio one takes 45 % off Powerdot's own fee, EDP charges UVE members one
+// miio one pays its own price per kWh for Enable's fee, EDP charges UVE members one
 // all-in price on its own network. Others hold anywhere: GoldEnergy gives its
 // electricity clients the first 7 kWh of each month. These are CEME offers,
 // so they live in ceme-v2 (PROMOS in its seed-data.js), next to the tariffs,
@@ -24,12 +24,15 @@
 //     signing up): almost nobody qualifies, so it never changes a price. It
 //     is listed as a tip, with what this session would cost if you did.
 //
-// Four targets:
+// Five targets:
 //   ENERGIA     ceme-v2 sends `totalEur`: the CEME part of the session with
 //               the discount already in (energy + TAR - discount, then IEC,
 //               EGME, VAT);
 //   OPC         `pct` off the operator's fee, which ohmigo computes (opc.js),
 //               so we apply it here;
+//   OPC_FIXO    the operator's fee becomes `eurKwh` per kWh (excl. VAT), with
+//               no activation or per-minute charge, wherever that's lower
+//               than the published fee;
 //   FINAL       ceme-v2 sends `totalEur` for the WHOLE session, operator fee
 //               included: it replaces the CEME + OPC sum. It's what you're
 //               billed, so it applies even where the usual sum is lower;
@@ -81,6 +84,7 @@ export function onNetwork(site, network, networks = NETWORKS) {
 const AMOUNT = {
   ENERGIA: (p, t) => t('promo.energy', { eur: t.num(p.eurKwh, 4, 2) }),
   OPC: (p, t) => t('promo.opc', { pct: t.num(p.pct, 1) }),
+  OPC_FIXO: (p, t) => t('promo.opcFixed', { eur: t.num(p.eurKwh, 4, 2) }),
   FINAL: (p, t) => t('promo.final', { eur: t.num(p.eurKwh, 4, 2) }),
   KWH_GRATIS: (p, t) => t('promo.free', { kwh: t.num(p.freeKwh, 1) }),
 };
@@ -115,23 +119,43 @@ export const appliesToCustomers = p => !p.newCustomers && (p.target !== 'KWH_GRA
 //   energyEur  ceme-v2's total for the tariff (energy part, VAT included)
 //   opc        { low, high } operator fee, excl. VAT (opc.js)
 //   vat        the region's VAT multiplier
+//   kwh        the kWh billed, for a fixed operator price (OPC_FIXO)
 // Energy discounts (and free kWh) don't stack: each `totalEur` is computed
-// alone, so take the lowest. OPC discounts don't either (take the biggest).
+// alone, so take the lowest. OPC discounts don't either (take the one that
+// leaves the lowest fee).
 // An energy and an OPC discount do stack: they cut different lines of the
 // bill. A FINAL price replaces the whole bill, so it wins over the rest
 // (the lowest, if two).
 // `applied` is the promotions that took effect, and the only ones anyone may
 // say are in the price: the others lost to one of these, or changed nothing
 // (free kWh all used, a discount on an operator fee nobody publishes).
-export function withPromos(promos, { energyEur, opc, vat }) {
+export function withPromos(promos, { energyEur, opc, vat, kwh }) {
   const lowest = (list, from) => list.filter(p => p.totalEur != null).reduce((m, p) => (p.totalEur < (m?.totalEur ?? from) ? p : m), null);
   const final = lowest(promos.filter(p => p.target === 'FINAL'), Infinity);
   if (final) return { energyEur: null, opcPct: 0, final: true, low: final.totalEur, high: final.totalEur, applied: [final] };
   const energy = lowest(promos.filter(p => p.target === 'ENERGIA' || p.target === 'KWH_GRATIS'), energyEur);
-  const fee = opc.high > 0 ? promos.filter(p => p.target === 'OPC' && p.pct > 0).reduce((m, p) => (p.pct > (m?.pct ?? 0) ? p : m), null) : null;
-  const eur = energy?.totalEur ?? energyEur, pct = fee?.pct ?? 0;
-  const k = 1 - Math.min(pct, 100) / 100;
-  return { energyEur: eur, opcPct: pct, low: r2(eur + opc.low * k * vat), high: r2(eur + opc.high * k * vat), applied: [energy, fee].filter(Boolean) };
+  // The operator fee each promotion leaves; the lowest wins, if it's lower
+  // than the published one.
+  const feeWith = p => {
+    if (p.target === 'OPC' && p.pct > 0) {
+      const k = 1 - Math.min(p.pct, 100) / 100;
+      return { low: opc.low * k, high: opc.high * k };
+    }
+    if (p.target === 'OPC_FIXO' && p.eurKwh > 0 && kwh > 0) {
+      const eur = p.eurKwh * kwh;
+      return { low: Math.min(opc.low, eur), high: Math.min(opc.high, eur) };
+    }
+    return null;
+  };
+  const cut = promos.reduce((m, p) => {
+    const fee = feeWith(p);
+    return fee && fee.high < m.fee.high ? { p, fee } : m;
+  }, { p: null, fee: opc });
+  const eur = energy?.totalEur ?? energyEur;
+  return {
+    energyEur: eur, opcPct: cut.p?.target === 'OPC' ? cut.p.pct : 0, ...(cut.p?.target === 'OPC_FIXO' && { opcEurKwh: cut.p.eurKwh }),
+    low: r2(eur + cut.fee.low * vat), high: r2(eur + cut.fee.high * vat), applied: [energy, cut.p].filter(Boolean),
+  };
 }
 
 // The promotion as the assistant sees it, with its label and note in the
@@ -153,6 +177,7 @@ export function promoOut(p, { quote, total, saving, applied, beaten }, t) {
     : t(p.network ? 'promo.note.all' : 'promo.note.allAny', { until: p.to, tariff })];
   if (beaten) notes.push(t('promo.note.beaten'));
   if (p.target === 'FINAL' && !beaten) notes.push(t('promo.note.final'));
+  if (p.target === 'OPC_FIXO' && !beaten) notes.push(t('promo.note.opcFixed'));
   let driverNote;
   if (p.target === 'KWH_GRATIS' && !beaten) {
     if (!p.monthKwhKnown) driverNote = [...notes, t('promo.note.freeUnknown.driver', { free: t.num(p.freeKwh, 1) })].join('; ');
@@ -184,11 +209,11 @@ export function promoOut(p, { quote, total, saving, applied, beaten }, t) {
 //   applied  Map: promotion id -> tariff ids whose shown total it took
 //            effect in (withPromos' `applied`)
 //   shown    tariff ids of the CEME options shown
-export function promoTips(quotes, site, { opc, vat, applied = new Map(), shown = new Set(), networks }, t) {
+export function promoTips(quotes, site, { opc, vat, kwh, applied = new Map(), shown = new Set(), networks }, t) {
   const inTotal = (p, q) => !!applied.get(p.id)?.has(q.id);
   const best = new Map();
   for (const q of quotes) {
-    const ctx = { energyEur: q.totalEur, opc, vat };
+    const ctx = { energyEur: q.totalEur, opc, vat, kwh };
     const here = promosHere(q, site, networks);
     if (!here.length) continue;
     const customers = here.filter(appliesToCustomers);

@@ -196,12 +196,13 @@ function cemeComponents(t, w) {
 // kwhByPeriod is there when the session crosses periods for this tariff
 // (each tariff has its own cycle, so one session can cross for one and not
 // for another): { VAZIO: 12.4, FORA_VAZIO: 20.1 }.
-//   opc: { low, high } operator fee excl. VAT; vat: the region's multiplier
+//   opc: { low, high } operator fee excl. VAT; vat: the region's multiplier;
+//   kwh: the kWh billed
 //   tr: the translator, for the note of a tariff billed by the session average
 //   unplugLocal: when the driver said they unplug, if after charging ends
-function cemeOption(t, { site, opc, vat, detail, tr, unplugLocal, feeType }) {
+function cemeOption(t, { site, opc, vat, kwh, detail, tr, unplugLocal, feeType }) {
   const promos = promosHere(t, site).filter(appliesToCustomers);
-  const w = withPromos(promos, { energyEur: t.totalEur, opc, vat });
+  const w = withPromos(promos, { energyEur: t.totalEur, opc, vat, kwh });
   return {
     kind: 'ceme', label: `${t.ceme} · ${t.name}`, total: w.high,
     ...(w.low !== w.high && { low: w.low }),
@@ -212,7 +213,7 @@ function cemeOption(t, { site, opc, vat, detail, tr, unplugLocal, feeType }) {
     // A tariff only for people who sign up now, often a dated campaign
     // (`until`: its last day). Never the headline or `best` by default.
     ...(t.newCustomers && { newCustomersOnly: true }), ...(t.valid_until && { until: t.valid_until }),
-    ...(w.applied.length && { promos: w.applied.map(p => p.id), ...(w.opcPct && { opcDiscountPct: w.opcPct }), ...(w.final && { opcIncluded: true }) }),
+    ...(w.applied.length && { promos: w.applied.map(p => p.id), ...(w.opcPct && { opcDiscountPct: w.opcPct }), ...(w.opcEurKwh && { opcFixedEurKwhExVat: w.opcEurKwh }), ...(w.final && { opcIncluded: true }) }),
     ...(t.billing === 'MEDIA_SESSAO' && sessionBilling(t, w, detail, tr, unplugLocal)),
     // The NAP's price on a socket MOBI.E has no tariff for is in this total
     // as a fee; it may already have the energy in it (feePlan).
@@ -653,7 +654,7 @@ export async function quotePoint(hit, car, opts = {}) {
   if (opc.low !== opc.high) base.assumptions.push(t('assume.feeRange'));
   if (plan?.time?.length && !base.assumptions.includes(minutesNote)) base.assumptions.push(minutesNote);
 
-  const ctx = { site, opc, vat, detail: want, tr: t, unplugLocal: base.session.unplugLocal, feeType: type };
+  const ctx = { site, opc, vat, kwh: session.kwh, detail: want, tr: t, unplugLocal: base.session.unplugLocal, feeType: type };
   const shownOpts = picked.options.map(o => cemeOption(o, ctx)).map(o => tariffIds?.length ? listed(o) : o);
   // The headline, now that promotions may have changed the order: with the
   // user's tariffs, the cheapest of them; otherwise the cheapest shown one
@@ -696,8 +697,9 @@ export async function quotePoint(hit, car, opts = {}) {
     for (const id of o.promos || []) applied.set(id, (applied.get(id) ?? new Set()).add(o.tariffId));
   }
   const shownIds = new Set(base.options.map(o => o.tariffId));
-  const tips = promoTips(applicable(quotes, point), site, { opc, vat, applied, shown: shownIds }, t);
+  const tips = promoTips(applicable(quotes, point), site, { opc, vat, kwh: session.kwh, applied, shown: shownIds }, t);
   for (const p of tips) if (p.applied) base.assumptions.push(t('assume.promo', { label: p.label, until: p.until }));
+  if (tips.some(p => p.applied && p.target === 'OPC_FIXO')) base.assumptions.push(t('assume.promoOpcFixed'));
   if (tips.length) base.promos = tips;
   // A promotion we can't price (promos.js) is a guess by omission: name it.
   for (const q of quotes) {

@@ -110,6 +110,32 @@ test('withPromos: applied names only the promotions that moved the total', () =>
   assert.deepEqual([noFee.applied, noFee.opcPct], [[], 0], 'no operator fee: nothing to discount');
 });
 
+const miioEnable = { ...miioOne, id: 'miio-enable-2027-01', network: 'Enable', target: 'OPC_FIXO', eurKwh: 0.2, pct: null, from: '2027-01-01', to: '2027-06-30' };
+
+test('withPromos: a fixed operator price per kWh replaces the fee only where it is lower', () => {
+  const at = (opc, promos = [miioEnable]) => withPromos(promos, { energyEur: 10, opc, vat: 1.23, kwh: 30 });
+  const r2 = x => Math.round(x * 100) / 100;
+  assert.deepEqual(at({ low: 9, high: 9 }), { energyEur: 10, opcPct: 0, opcEurKwh: 0.2, low: r2(10 + 6 * 1.23), high: r2(10 + 6 * 1.23), applied: [miioEnable] });
+  const cheap = at({ low: 5, high: 5 });
+  assert.deepEqual([cheap.high, cheap.applied], [r2(10 + 5 * 1.23), []], 'a lower published fee stays');
+  const mixed = at({ low: 5, high: 9 });
+  assert.deepEqual([mixed.low, mixed.high], [r2(10 + 5 * 1.23), r2(10 + 6 * 1.23)], 'an ambiguous fee: each end on its own');
+  assert.deepEqual(at({ low: 0, high: 0 }).applied, [], 'no published fee: nothing to replace');
+  // Next to a percentage: the one that leaves the lowest fee.
+  assert.deepEqual(at({ low: 9, high: 9 }, [miioOne, miioEnable]).applied, [miioOne], '45 % off 9 € = 4.95 €');
+  assert.deepEqual(at({ low: 20, high: 20 }, [miioOne, miioEnable]).applied, [miioEnable], '45 % off 20 € = 11 €');
+});
+
+test('promoTips: a fixed operator price, with its label and note', () => {
+  const quotes = [{ id: 'miio-bt-miioonebi', ceme: 'miio', name: 'miio one', totalEur: 7, promos: [miioEnable] }];
+  const ctx = { opc: { low: 9, high: 9 }, vat: 1.23, kwh: 30, applied: new Map([[miioEnable.id, new Set(['miio-bt-miioonebi'])]]) };
+  const [pt] = promoTips(quotes, { operatorId: 'ENBL' }, ctx, translator('pt'));
+  assert.equal(pt.label, 'miio nos postos Enable: tarifa do operador a 0,20 €/kWh, sem ativação (sem IVA)');
+  assert.deepEqual([pt.total, pt.saving, pt.applied], [14.38, 3.69, true]);
+  assert.match(pt.note, /mais cara/);
+  assert.deepEqual(promoTips(quotes, powerdot, ctx, translator('pt')), [], 'not at Powerdot');
+});
+
 test('an unknown target is skipped, with one warning per target', t => {
   const warn = t.mock.method(console, 'warn', () => {});
   const seen = target => warn.mock.calls.filter(c => c.arguments.join(' ').includes(target)).length;

@@ -73,6 +73,19 @@ test('miio one at Powerdot: 45 % off the operator fee, in the total, and it beco
   assert.equal(q.promos.find(p => p.id === MIIO_PROMO.id).applied, true);
 });
 
+test('miio one at Enable: the operator fee at a fixed price per kWh, in the total', async () => {
+  const promo = { ...MIIO_PROMO, id: 'miio-enable-2027-01', network: 'Enable', target: 'OPC_FIXO', eurKwh: 0.1, pct: null };
+  sim = { ...SIM, data: [quote('miio-bt-miioonebi', 'miio', 'miio one', 8.5, { bundle: true, popular: false, promos: [promo] })] };
+  try {
+    // Another day: the quotes of `at` are already cached.
+    const q = await quotePoint({ site: site('ENBL'), point }, car, { at: new Date('2027-01-05T12:00:00Z'), tariffIds: ['miio-bt-miioonebi'], lang: 'en' });
+    assert.equal(q.headline.total, r2(8.5 + 0.1 * q.session.kwhBilled * 1.23));
+    assert.equal(q.headline.opcFixedEurKwhExVat, 0.1);
+    assert.deepEqual(q.headline.promos, [promo.id]);
+    assert.ok(q.assumptions.some(a => /past its free time/.test(a)));
+  } finally { sim = SIM; }
+});
+
 test('LUZiGÁS new-customer promotion: a tip, never in a total', async () => {
   const q = await quotePoint({ site: site('HORZ'), point }, car, { at, lang: 'pt' });
   const fee = 1 + 0.2 * q.session.kwhBilled;
