@@ -82,7 +82,17 @@ test('miio one at Enable: the operator fee at a fixed price per kWh, in the tota
     assert.equal(q.headline.total, r2(8.5 + 0.1 * q.session.kwhBilled * 1.23));
     assert.equal(q.headline.opcFixedEurKwhExVat, 0.1);
     assert.deepEqual(q.headline.promos, [promo.id]);
-    assert.ok(q.assumptions.some(a => /past its free time/.test(a)));
+    assert.ok(q.assumptions.some(a => /^miio · miio one: no per-minute fee/.test(a)));
+    // A published per-minute fee: said to be counted only while some price has it.
+    const timed = { ...point, opc: { REGULAR: { flat: [1], energy: [0.2], time: [{ eur: 0.1, from: 0, to: null }] } } };
+    const said = async (data, day, tariffIds) => {
+      sim = { ...SIM, data };
+      const { assumptions } = await quotePoint({ site: site('ENBL'), point: timed }, car, { at: new Date(`${day}T12:00:00Z`), tariffIds, lang: 'en' });
+      return ['per-minute fee counted', 'no per-minute fee is counted'].map(x => assumptions.some(a => a.includes(x)));
+    };
+    const [one] = sim.data;
+    assert.deepEqual(await said([one], '2027-01-06', [one.id]), [false, true]);
+    assert.deepEqual(await said([one, quote('miio-bt-miiobihor', 'miio', 'miio sem subscrição', 10)], '2027-01-07', [one.id, 'miio-bt-miiobihor']), [true, true]);
   } finally { sim = SIM; }
 });
 

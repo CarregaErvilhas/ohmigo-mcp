@@ -699,7 +699,15 @@ export async function quotePoint(hit, car, opts = {}) {
   const shownIds = new Set(base.options.map(o => o.tariffId));
   const tips = promoTips(applicable(quotes, point), site, { opc, vat, kwh: session.kwh, applied, shown: shownIds }, t);
   for (const p of tips) if (p.applied) base.assumptions.push(t('assume.promo', { label: p.label, until: p.until }));
-  if (tips.some(p => p.applied && p.target === 'OPC_FIXO')) base.assumptions.push(t('assume.promoOpcFixed'));
+  // A fixed operator price (OPC_FIXO) has no per-minute fee in it: name the
+  // tariffs it holds for, and drop the sentence that says the fee is counted
+  // when no price shown has it any more.
+  const fixed = base.options.filter(o => o.opcFixedEurKwhExVat);
+  if (fixed.length) {
+    const counted = direct.some(x => x.eurPerMin) || adhoc || base.options.some(o => !o.opcFixedEurKwhExVat && !o.opcIncluded);
+    if (!counted) base.assumptions = base.assumptions.filter(a => a !== minutesNote);
+    base.assumptions.push(t('assume.promoOpcFixed', { tariffs: fixed.map(o => o.label).join(', ') }));
+  }
   if (tips.length) base.promos = tips;
   // A promotion we can't price (promos.js) is a guess by omission: name it.
   for (const q of quotes) {
